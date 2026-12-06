@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "warehouse/**"
+      - "index.html"
       - ".github/workflows/deploy-warehouse.yml"
   workflow_dispatch:
 
