@@ -1107,7 +1107,7 @@ function createDeliveryNotePdfBlob(doc){
    try{
     const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a5',compress:true});
     const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight();
-    const margin=6,contentW=pageW-margin*2;
+    const margin=5.5,contentW=pageW-margin*2;
     pdf.setProperties({title:'Surat Jalan '+String(doc.number||''),subject:'Surat Jalan PT Abdi Putra Pratama'});
     let y=5.5;
     const blue=[20,83,153],navy=[12,22,48],muted=[47,62,82];
@@ -1123,8 +1123,15 @@ function createDeliveryNotePdfBlob(doc){
      pdf.setFontSize(size);
      return pdf.splitTextToSize(String(text||'—'),width);
     }
+    function drawPageFrame(){
+     pdf.setDrawColor.apply(pdf,border);
+     pdf.setLineWidth(0.25);
+     pdf.roundedRect(1.5,1.5,pageW-3,pageH-3,1.8,1.8,'S');
+    }
+    drawPageFrame();
     function newPage(){
      pdf.addPage('a5','landscape');
+     drawPageFrame();
      y=10;
     }
     function drawLogo(){
@@ -1143,7 +1150,7 @@ function createDeliveryNotePdfBlob(doc){
     // Header: company branding at left, document title and number at right.
     drawLogo();
     setText(16,true,navy);
-    pdf.text('PT ABDI PUTRA PRATAMA',margin+31,y+6.8);
+    pdf.text('PT. ABDI PUTRA PRATAMA',margin+31,y+6.8);
     setText(8.5,false,muted);
     pdf.text('WAREHOUSE MANAGEMENT SYSTEM',margin+31,y+12.1);
 
@@ -1251,7 +1258,7 @@ function createDeliveryNotePdfBlob(doc){
      const rowH=Math.max(7.0,lineCount*4.1+2.3);
 
      // Keep enough space for the full signature block on the final page.
-     if(y+rowH+22>pageH-margin){
+     if(y+rowH+21.5>pageH-margin){
       newPage();
       widths=tableHeader();
      }
@@ -1305,10 +1312,10 @@ function createDeliveryNotePdfBlob(doc){
 
      pdf.setDrawColor(16,28,52);
      pdf.setLineWidth(0.35);
-     pdf.line(x+9,signatureLabelY+15,x+signatureW-9,signatureLabelY+15);
+     pdf.line(x+9,signatureLabelY+14.5,x+signatureW-9,signatureLabelY+14.5);
 
      setText(11.2,true,navy);
-     pdf.text(String(sig[1]||'—'),x+signatureW/2,signatureLabelY+19.5,{align:'center'});
+     pdf.text(String(sig[1]||'—'),x+signatureW/2,signatureLabelY+18.5,{align:'center'});
     });
 
     resolve(pdf.output('blob'));
