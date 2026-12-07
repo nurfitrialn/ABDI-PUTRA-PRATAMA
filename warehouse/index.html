@@ -1107,165 +1107,181 @@ function createDeliveryNotePdfBlob(doc){
   return new Promise(function(resolve,reject){
    try{
     const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a5',compress:true});
-    const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight();
+    const pageW=pdf.internal.pageSize.getWidth();
+    const pageH=pdf.internal.pageSize.getHeight();
     const margin=5.5,contentW=pageW-margin*2;
-    pdf.setProperties({title:'Surat Jalan '+String(doc.number||''),subject:'Surat Jalan PT Abdi Putra Pratama'});
-    let y=5.5;
-    const blue=[20,83,153],navy=[12,22,48],muted=[47,62,82];
+    const blue=[20,83,153],navy=[12,22,48],muted=[54,70,91];
     const border=[157,188,230],pale=[222,235,253],white=[255,255,255];
+    const lineFactor=1.12;
+    pdf.setProperties({title:'Surat Jalan '+String(doc.number||''),subject:'Surat Jalan PT Abdi Putra Pratama'});
+    let y=7;
 
     function setText(size,bold,color){
      pdf.setFont('helvetica',bold?'bold':'normal');
      pdf.setFontSize(size);
      pdf.setTextColor.apply(pdf,color||navy);
     }
-    function wrapped(text,width,size,bold){
+    function wrapped(value,width,size,bold){
      pdf.setFont('helvetica',bold?'bold':'normal');
      pdf.setFontSize(size);
-     return pdf.splitTextToSize(String(text||'—'),width);
+     return pdf.splitTextToSize(String(value||'—'),Math.max(5,width));
     }
-    function drawPageFrame(){
+    function drawFrame(){
      pdf.setDrawColor.apply(pdf,border);
      pdf.setLineWidth(0.25);
      pdf.roundedRect(1.5,1.5,pageW-3,pageH-3,1.8,1.8,'S');
     }
-    drawPageFrame();
-    function newPage(){
-     pdf.addPage('a5','landscape');
-     drawPageFrame();
-     y=10;
-    }
-    function drawLogo(){
+    drawFrame();
+
+    function drawLogo(x,top){
      const logo=document.querySelector('.delivery-company img');
      if(!logo||!logo.complete||!logo.naturalWidth)return;
      try{
-      const c=document.createElement('canvas');
-      c.width=500;c.height=300;
-      const cx=c.getContext('2d');
-      cx.clearRect(0,0,c.width,c.height);
-      cx.drawImage(logo,0,0,c.width,c.height);
-      pdf.addImage(c.toDataURL('image/png'),'PNG',margin,y,25,15);
-     }catch(e){}
+      const canvas=document.createElement('canvas');
+      canvas.width=500;canvas.height=300;
+      const context=canvas.getContext('2d');
+      context.drawImage(logo,0,0,canvas.width,canvas.height);
+      pdf.addImage(canvas.toDataURL('image/png'),'PNG',x,top,25,15);
+     }catch(error){}
     }
 
-    // Header: company branding at left, document title and number at right.
-    drawLogo();
-    setText(16,true,navy);
-    pdf.text('PT. ABDI PUTRA PRATAMA',margin+31,y+6.8);
-    setText(8.5,false,muted);
-    pdf.text('WAREHOUSE MANAGEMENT SYSTEM',margin+31,y+12.1);
-
-    setText(20,true,blue);
-    pdf.text('SURAT JALAN',pageW-margin,y+5.8,{align:'right'});
-    setText(11.5,true,navy);
-    pdf.text(String(doc.number||'—'),pageW-margin,y+11.7,{align:'right'});
+    // Header: fixed positions prevent the title from colliding with the company name.
+    drawLogo(margin,y);
+    setText(15.5,true,navy);
+    pdf.text('PT. ABDI PUTRA PRATAMA',margin+30,y+6.5);
     setText(8.2,false,muted);
+    pdf.text('WAREHOUSE MANAGEMENT SYSTEM',margin+30,y+11.8);
+    setText(19,true,blue);
+    pdf.text('SURAT JALAN',pageW-margin,y+5.8,{align:'right'});
+    setText(10.4,true,navy);
+    pdf.text(String(doc.number||'—'),pageW-margin,y+11.5,{align:'right'});
+    setText(7.7,false,muted);
     pdf.text('Tanggal: '+String(doc.date||'—'),pageW-margin,y+16.3,{align:'right'});
-
-    y=26;
+    y=27;
     pdf.setDrawColor.apply(pdf,blue);
-    pdf.setLineWidth(0.8);
+    pdf.setLineWidth(0.75);
     pdf.line(margin,y,pageW-margin,y);
 
-    // Sender and receiver boxes use one shared height, based on the longer address.
-    y=30;
-    const cardTop=y,gap=4,colW=(contentW-gap)/2;
-    function measureAddressCard(name,address){
-     const nameLines=wrapped(name,colW-20,9.4,false);
-     const addressLines=wrapped(address,colW-20,9.2,false);
-     const nameY=cardTop+10.5;
-     const plantY=nameY+Math.max(4.2,nameLines.length*4.0);
-     const addressY=plantY+4.5;
-     const cardH=addressY-cardTop+Math.max(0,addressLines.length-1)*4.0+4.8;
-     return {nameLines:nameLines,addressLines:addressLines,nameY:nameY,plantY:plantY,addressY:addressY,height:cardH};
+    // Measure both party cards with exactly the same column and line-height rules.
+    const cardTop=31,gap=5,colW=(contentW-gap)/2;
+    const cardPadX=3.3,labelW=16.2,valueW=colW-cardPadX*2-labelW-1.5;
+    const cardTitleSize=10.5,labelSize=8.0,valueSize=8.4;
+    const valueLineStep=valueSize*0.3528*lineFactor;
+    function makePartyLayout(name,plant,address){
+     let cursor=cardTop+10.2;
+     const rows=[
+      {label:'Nama:',value:name||'—',size:valueSize,bold:false},
+      {label:'Gudang:',value:plant||'—',size:valueSize,bold:false},
+      {label:'Alamat:',value:address||'—',size:valueSize,bold:false}
+     ];
+     const positioned=rows.map(function(row){
+      const lines=wrapped(row.value,valueW,row.size,row.bold);
+      const step=row.size*0.3528*lineFactor;
+      const height=Math.max(1,lines.length)*step+1.0;
+      const result={label:row.label,lines:lines,size:row.size,bold:row.bold,baseline:cursor,step:step};
+      cursor+=height;
+      return result;
+     });
+     return {rows:positioned,height:cursor-cardTop+2.0};
     }
-    const senderLayout=measureAddressCard(doc.sender,doc.senderAddress);
-    const receiverLayout=measureAddressCard(doc.receiver,doc.receiverAddress);
-    const sharedCardHeight=Math.max(32,senderLayout.height,receiverLayout.height);
+    const senderLayout=makePartyLayout(doc.sender,doc.from,doc.senderAddress);
+    const receiverLayout=makePartyLayout(doc.receiver,doc.to,doc.receiverAddress);
+    const sharedCardHeight=Math.max(30,senderLayout.height,receiverLayout.height);
 
-    function addressCard(x,title,name,plant,layout){
+    function drawPartyCard(x,title,layout){
      pdf.setFillColor.apply(pdf,white);
      pdf.setDrawColor.apply(pdf,border);
      pdf.setLineWidth(0.35);
      pdf.roundedRect(x,cardTop,colW,sharedCardHeight,1.8,1.8,'FD');
-
-     setText(11.5,true,blue);
-     pdf.text(title.toUpperCase(),x+3.5,cardTop+5.5);
-
-     const labelX=x+3.5,valueX=x+16.5;
-     setText(9.1,true,navy);
-     pdf.text('Nama:',labelX,layout.nameY);
-     setText(9.4,false,navy);
-     pdf.text(layout.nameLines,valueX,layout.nameY);
-
-     setText(9.1,true,navy);
-     pdf.text('Gudang:',labelX,layout.plantY);
-     setText(9.4,false,navy);
-     pdf.text(String(plant||'—'),valueX,layout.plantY);
-
-     setText(9.1,true,navy);
-     pdf.text('Alamat:',labelX,layout.addressY);
-     setText(9.2,false,navy);
-     pdf.text(layout.addressLines,valueX,layout.addressY);
+     setText(cardTitleSize,true,blue);
+     pdf.text(title.toUpperCase(),x+cardPadX,cardTop+6.1);
+     layout.rows.forEach(function(row){
+      setText(labelSize,true,navy);
+      pdf.text(row.label,x+cardPadX,row.baseline);
+      setText(row.size,row.bold,navy);
+      pdf.text(row.lines,x+cardPadX+labelW,row.baseline,{lineHeightFactor:lineFactor});
+     });
     }
-    addressCard(margin,'Pengirim',doc.sender,doc.from,senderLayout);
-    addressCard(margin+colW+gap,'Penerima',doc.receiver,doc.to,receiverLayout);
-    y=cardTop+sharedCardHeight+3.5;
+    drawPartyCard(margin,'Pengirim',senderLayout);
+    drawPartyCard(margin+colW+gap,'Penerima',receiverLayout);
 
-    // Date, operator and notes. Use aligned label / colon / value columns.
+    y=cardTop+sharedCardHeight+4.0;
+
+    // Metadata uses consistent label, colon and value columns.
+    const metaLabelW=31,metaValueX=margin+35.2;
     const metadata=[
      ['Tanggal Surat Jalan',doc.date||'—'],
      ['Nama Operator',doc.operator||'—'],
      ['Keterangan',doc.notes||'—']
     ];
     metadata.forEach(function(row){
-     setText(10.1,true,navy);
+     const lines=wrapped(row[1],contentW-36,9.0,false);
+     const step=9.0*0.3528*lineFactor;
+     setText(8.7,true,navy);
      pdf.text(row[0],margin,y);
-     pdf.text(':',margin+29.5,y);
-     setText(10.1,false,navy);
-     const lines=wrapped(row[1],contentW-35,10.1,false);
-     pdf.text(lines,margin+34,y);
-     y+=Math.max(4.7,lines.length*4.2);
+     pdf.text(':',margin+metaLabelW,y);
+     setText(9.0,false,navy);
+     pdf.text(lines,metaValueX,y,{lineHeightFactor:lineFactor});
+     y+=Math.max(4.2,lines.length*step+0.5);
     });
-    y+=2;
+    y+=2.0;
 
-    // Table with the five requested columns and a stronger blue header.
-    function tableHeader(){
-     const widths=[12,33,35,79,contentW-12-33-35-79];
-     const heads=['NO','KODE BARANG','KATEGORI','NAMA BARANG','QUANTITY'];
-     const headerH=7.5;
+    // Five fixed table columns. Header is redrawn on every continuation page.
+    const widths=[10,32,36,78,contentW-10-32-36-78];
+    const heads=['NO','KODE BARANG','KATEGORI','NAMA BARANG','QUANTITY'];
+    const headerH=8.0;
+    function drawTableHeader(){
      pdf.setFillColor.apply(pdf,pale);
      pdf.setDrawColor.apply(pdf,border);
      pdf.setLineWidth(0.3);
      pdf.rect(margin,y,contentW,headerH,'FD');
      let x=margin;
-     heads.forEach(function(label,i){
-      setText(10.2,true,blue);
-      pdf.text(label,x+widths[i]/2,y+5.0,{align:'center'});
-      x+=widths[i];
+     heads.forEach(function(label,index){
+      setText(8.3,true,blue);
+      pdf.text(label,x+widths[index]/2,y+5.25,{align:'center'});
+      x+=widths[index];
      });
      x=margin;
-     for(let i=0;i<widths.length-1;i++){
-      x+=widths[i];
+     widths.slice(0,-1).forEach(function(width){
+      x+=width;
       pdf.line(x,y,x,y+headerH);
-     }
+     });
      y+=headerH;
-     return widths;
     }
-    let widths=tableHeader();
+    function drawContinuationHeading(){
+     y=11;
+     setText(10.5,true,blue);
+     pdf.text('SURAT JALAN - LANJUTAN',margin,y);
+     setText(8.2,true,navy);
+     pdf.text(String(doc.number||'—'),pageW-margin,y,{align:'right'});
+     y+=4;
+     pdf.setDrawColor.apply(pdf,border);
+     pdf.line(margin,y,pageW-margin,y);
+     y+=3;
+    }
+    function newTablePage(){
+     pdf.addPage('a5','landscape');
+     drawFrame();
+     drawContinuationHeading();
+     drawTableHeader();
+    }
+    drawTableHeader();
 
-    (doc.items||[]).forEach(function(item,index){
-     const codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3,9.3,false);
-     const categoryLines=wrapped(canonicalCategory(item.category),widths[2]-3,8.8,false);
-     const nameLines=wrapped(item.name,widths[3]-5,9.7,false);
-     const qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[4]-3,10,true);
-     const lineCount=Math.max(codeLines.length,categoryLines.length,nameLines.length,qtyLines.length);
-     const rowH=Math.max(7.0,lineCount*4.1+2.3);
+    const items=doc.items||[];
+    items.forEach(function(item,index){
+     const codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3.0,8.1,false);
+     const categoryLines=wrapped(canonicalCategory(item.category),widths[2]-3.0,7.7,false);
+     const nameLines=wrapped(item.name,widths[3]-5.0,8.6,false);
+     const qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[4]-3.0,8.6,true);
+     const maxLines=Math.max(codeLines.length,categoryLines.length,nameLines.length,qtyLines.length);
+     const rowStep=8.4*0.3528*lineFactor;
+     const rowH=Math.max(6.6,(maxLines-1)*rowStep+4.1);
+     const lastItem=index===items.length-1;
+     const signatureReserve=lastItem?24.5:4.0;
+     const bottomLimit=pageH-margin;
 
-     // Keep enough space for the full signature block on the final page.
-     if(y+rowH+21.5>pageH-margin){
-      newPage();
-      widths=tableHeader();
+     if(y+rowH+signatureReserve>bottomLimit){
+      newTablePage();
      }
 
      pdf.setFillColor.apply(pdf,white);
@@ -1273,54 +1289,50 @@ function createDeliveryNotePdfBlob(doc){
      pdf.setLineWidth(0.28);
      pdf.rect(margin,y,contentW,rowH,'FD');
 
-     const firstBaseline=y+rowH/2+1.1;
+     const allCells=[codeLines,categoryLines,nameLines,qtyLines];
+     const cellFonts=[8.1,7.7,8.6,8.6];
      let x=margin;
-
-     setText(9.6,false,navy);
-     pdf.text(String(index+1),x+widths[0]/2,firstBaseline,{align:'center'});
+     setText(8.5,false,navy);
+     pdf.text(String(index+1),x+widths[0]/2,y+rowH/2+1.0,{align:'center'});
      x+=widths[0];
 
-     setText(9.3,false,navy);
-     pdf.text(codeLines,x+widths[1]/2-(0),firstBaseline-((codeLines.length-1)*2.05),{align:'center'});
-     x+=widths[1];
+     allCells.forEach(function(lines,cellIndex){
+      const cellWidth=widths[cellIndex+1];
+      const step=cellFonts[cellIndex]*0.3528*lineFactor;
+      const blockHeight=(lines.length-1)*step;
+      const baseline=y+(rowH-blockHeight)/2+1.0;
+      setText(cellFonts[cellIndex],cellIndex===3,navy);
+      if(cellIndex===2)pdf.text(lines,x+2.5,baseline,{lineHeightFactor:lineFactor});
+      else pdf.text(lines,x+cellWidth/2,baseline,{align:'center',lineHeightFactor:lineFactor});
+      x+=cellWidth;
+     });
 
-     setText(8.8,false,navy);
-     pdf.text(categoryLines,x+widths[2]/2,firstBaseline-((categoryLines.length-1)*2.05),{align:'center'});
-     x+=widths[2];
-
-     setText(9.7,false,navy);
-     pdf.text(nameLines,x+3,firstBaseline-((nameLines.length-1)*2.05));
-     x+=widths[3];
-
-     setText(10,true,navy);
-     pdf.text(qtyLines,x+widths[4]/2,firstBaseline-((qtyLines.length-1)*2.05),{align:'center'});
-
-     let vx=margin;
-     for(let i=0;i<widths.length-1;i++){
-      vx+=widths[i];
-      pdf.line(vx,y,vx,y+rowH);
-     }
+     x=margin;
+     widths.slice(0,-1).forEach(function(width){
+      x+=width;
+      pdf.line(x,y,x,y+rowH);
+     });
      y+=rowH;
     });
 
-    // Signature area follows the reference: centered labels, long signing lines, names below.
-    let signatureLabelY=y+3.5;
-    if(signatureLabelY+21.5>pageH-margin){
-     newPage();
-     signatureLabelY=18;
-    }
+    // Signature block is a single aligned row below the table.
     const signatureGap=22,signatureW=(contentW-signatureGap)/2;
-    [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,index){
+    let signatureTop=y+2.5;
+    const signatureHeight=24.5;
+    if(signatureTop+signatureHeight>pageH-margin){
+     newPage();
+     signatureTop=y+2.5;
+    }
+    [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(signature,index){
      const x=margin+index*(signatureW+signatureGap);
-     setText(10.5,false,navy);
-     pdf.text(sig[0],x+signatureW/2,signatureLabelY,{align:'center'});
-
+     setText(9.1,false,navy);
+     pdf.text(signature[0],x+signatureW/2,signatureTop+4.0,{align:'center'});
      pdf.setDrawColor(16,28,52);
      pdf.setLineWidth(0.35);
-     pdf.line(x+9,signatureLabelY+14.5,x+signatureW-9,signatureLabelY+14.5);
-
-     setText(11.2,true,navy);
-     pdf.text(String(sig[1]||'—'),x+signatureW/2,signatureLabelY+18.5,{align:'center'});
+     pdf.line(x+9,signatureTop+16.0,x+signatureW-9,signatureTop+16.0);
+     const signerLines=wrapped(signature[1]||'—',signatureW-12,9.0,true);
+     setText(9.0,true,navy);
+     pdf.text(signerLines,x+signatureW/2,signatureTop+20.0,{align:'center',lineHeightFactor:lineFactor});
     });
 
     resolve(pdf.output('blob'));
@@ -1335,7 +1347,7 @@ function prepareDeliveryNotePdfFile(doc){
  }
  const task=createDeliveryNotePdfBlob(doc).then(function(blob){
   const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
-  const file=new File([blob],'Surat-Jalan-'+safe+'_KOTAK-SAMA.pdf',{type:'application/pdf'});
+  const file=new File([blob],'Surat-Jalan-'+safe+'_FORMAT-RAPI.pdf',{type:'application/pdf'});
   deliveryPdfCache[doc.id]=file;
   return file;
  }).catch(function(error){
