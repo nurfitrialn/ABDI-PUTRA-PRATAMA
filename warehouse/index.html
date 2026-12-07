@@ -1112,7 +1112,7 @@ function createDeliveryNotePdfBlob(doc){
     const margin=5.5,contentW=pageW-margin*2;
     const blue=[20,83,153],navy=[12,22,48],muted=[54,70,91];
     const border=[157,188,230],pale=[222,235,253],white=[255,255,255];
-    const lineFactor=1.12;
+    const lineFactor=1.04;
     pdf.setProperties({title:'Surat Jalan '+String(doc.number||''),subject:'Surat Jalan PT Abdi Putra Pratama'});
     let y=7;
 
@@ -1163,9 +1163,9 @@ function createDeliveryNotePdfBlob(doc){
     pdf.line(margin,y,pageW-margin,y);
 
     // Measure both party cards with exactly the same column and line-height rules.
-    const cardTop=31,gap=5,colW=(contentW-gap)/2;
+    const cardTop=30,gap=5,colW=(contentW-gap)/2;
     const cardPadX=3.3,labelW=16.2,valueW=colW-cardPadX*2-labelW-1.5;
-    const cardTitleSize=10.5,labelSize=8.0,valueSize=8.4;
+    const cardTitleSize=10.2,labelSize=7.9,valueSize=8.2;
     const valueLineStep=valueSize*0.3528*lineFactor;
     function makePartyLayout(name,plant,address){
      let cursor=cardTop+10.2;
@@ -1177,7 +1177,7 @@ function createDeliveryNotePdfBlob(doc){
      const positioned=rows.map(function(row){
       const lines=wrapped(row.value,valueW,row.size,row.bold);
       const step=row.size*0.3528*lineFactor;
-      const height=Math.max(1,lines.length)*step+1.0;
+      const height=Math.max(1,lines.length)*step+0.8;
       const result={label:row.label,lines:lines,size:row.size,bold:row.bold,baseline:cursor,step:step};
       cursor+=height;
       return result;
@@ -1186,7 +1186,7 @@ function createDeliveryNotePdfBlob(doc){
     }
     const senderLayout=makePartyLayout(doc.sender,doc.from,doc.senderAddress);
     const receiverLayout=makePartyLayout(doc.receiver,doc.to,doc.receiverAddress);
-    const sharedCardHeight=Math.max(30,senderLayout.height,receiverLayout.height);
+    const sharedCardHeight=Math.max(27.5,senderLayout.height,receiverLayout.height);
 
     function drawPartyCard(x,title,layout){
      pdf.setFillColor.apply(pdf,white);
@@ -1205,7 +1205,7 @@ function createDeliveryNotePdfBlob(doc){
     drawPartyCard(margin,'Pengirim',senderLayout);
     drawPartyCard(margin+colW+gap,'Penerima',receiverLayout);
 
-    y=cardTop+sharedCardHeight+4.0;
+    y=cardTop+sharedCardHeight+3.2;
 
     // Metadata uses consistent label, colon and value columns.
     const metaLabelW=31,metaValueX=margin+35.2;
@@ -1215,21 +1215,21 @@ function createDeliveryNotePdfBlob(doc){
      ['Keterangan',doc.notes||'—']
     ];
     metadata.forEach(function(row){
-     const lines=wrapped(row[1],contentW-36,9.0,false);
-     const step=9.0*0.3528*lineFactor;
-     setText(8.7,true,navy);
+     const lines=wrapped(row[1],contentW-36,8.8,false);
+     const step=8.8*0.3528*lineFactor;
+     setText(8.5,true,navy);
      pdf.text(row[0],margin,y);
      pdf.text(':',margin+metaLabelW,y);
-     setText(9.0,false,navy);
+     setText(8.8,false,navy);
      pdf.text(lines,metaValueX,y,{lineHeightFactor:lineFactor});
-     y+=Math.max(4.2,lines.length*step+0.5);
+     y+=Math.max(3.7,lines.length*step+0.4);
     });
-    y+=2.0;
+    y+=1.5;
 
     // Five fixed table columns. Header is redrawn on every continuation page.
     const widths=[10,32,36,78,contentW-10-32-36-78];
     const heads=['NO','KODE BARANG','KATEGORI','NAMA BARANG','QUANTITY'];
-    const headerH=8.0;
+    const headerH=7.5;
     function drawTableHeader(){
      pdf.setFillColor.apply(pdf,pale);
      pdf.setDrawColor.apply(pdf,border);
@@ -1238,7 +1238,7 @@ function createDeliveryNotePdfBlob(doc){
      let x=margin;
      heads.forEach(function(label,index){
       setText(8.3,true,blue);
-      pdf.text(label,x+widths[index]/2,y+5.25,{align:'center'});
+      pdf.text(label,x+widths[index]/2,y+4.95,{align:'center'});
       x+=widths[index];
      });
      x=margin;
@@ -1275,9 +1275,9 @@ function createDeliveryNotePdfBlob(doc){
      const qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[4]-3.0,8.6,true);
      const maxLines=Math.max(codeLines.length,categoryLines.length,nameLines.length,qtyLines.length);
      const rowStep=8.4*0.3528*lineFactor;
-     const rowH=Math.max(6.6,(maxLines-1)*rowStep+4.1);
+     const rowH=Math.max(6.0,(maxLines-1)*rowStep+3.9);
      const lastItem=index===items.length-1;
-     const signatureReserve=lastItem?24.5:4.0;
+     const signatureReserve=lastItem?24.0:4.0;
      const bottomLimit=pageH-margin;
 
      if(y+rowH+signatureReserve>bottomLimit){
@@ -1317,8 +1317,8 @@ function createDeliveryNotePdfBlob(doc){
 
     // Signature block is a single aligned row below the table.
     const signatureGap=22,signatureW=(contentW-signatureGap)/2;
-    let signatureTop=y+2.5;
-    const signatureHeight=24.5;
+    let signatureTop=y+1.5;
+    const signatureHeight=22.5;
     if(signatureTop+signatureHeight>pageH-margin){
      newPage();
      signatureTop=y+2.5;
@@ -1326,13 +1326,13 @@ function createDeliveryNotePdfBlob(doc){
     [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(signature,index){
      const x=margin+index*(signatureW+signatureGap);
      setText(9.1,false,navy);
-     pdf.text(signature[0],x+signatureW/2,signatureTop+4.0,{align:'center'});
+     pdf.text(signature[0],x+signatureW/2,signatureTop+3.8,{align:'center'});
      pdf.setDrawColor(16,28,52);
      pdf.setLineWidth(0.35);
-     pdf.line(x+9,signatureTop+16.0,x+signatureW-9,signatureTop+16.0);
+     pdf.line(x+9,signatureTop+14.8,x+signatureW-9,signatureTop+14.8);
      const signerLines=wrapped(signature[1]||'—',signatureW-12,9.0,true);
      setText(9.0,true,navy);
-     pdf.text(signerLines,x+signatureW/2,signatureTop+20.0,{align:'center',lineHeightFactor:lineFactor});
+     pdf.text(signerLines,x+signatureW/2,signatureTop+18.5,{align:'center',lineHeightFactor:lineFactor});
     });
 
     resolve(pdf.output('blob'));
@@ -1347,7 +1347,7 @@ function prepareDeliveryNotePdfFile(doc){
  }
  const task=createDeliveryNotePdfBlob(doc).then(function(blob){
   const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
-  const file=new File([blob],'Surat-Jalan-'+safe+'_FORMAT-RAPI.pdf',{type:'application/pdf'});
+  const file=new File([blob],'Surat-Jalan-'+safe+'_FORMAT-FINAL.pdf',{type:'application/pdf'});
   deliveryPdfCache[doc.id]=file;
   return file;
  }).catch(function(error){
