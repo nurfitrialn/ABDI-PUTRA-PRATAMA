@@ -480,7 +480,7 @@ function updateStockLimitFields(){
  document.getElementById('stock-limit-hint').textContent=limits?'Batas tersimpan untuk '+plant+': minimum '+fmt(Number(limits.min))+' dan maksimum '+fmt(Number(limits.max))+' '+unit+'. Anda dapat memperbaruinya di sini.':'Batas stok belum diatur untuk barang dan gudang ini. Pengaturan tidak menambah transaksi stok.';
 }
 function saveStockLimits(){
- const name=document.getElementById('item').value.trim().replace(/\\s+/g,' '),category=document.getElementById('category').value,unit=document.getElementById('unit').value,plant=document.querySelector('input[name="plant"]:checked').value;
+ const name=document.getElementById('item').value.trim().replace(/\s+/g,' '),category=document.getElementById('category').value,unit=document.getElementById('unit').value,plant=document.querySelector('input[name="plant"]:checked').value;
  const minRaw=document.getElementById('stock-min').value,maxRaw=document.getElementById('stock-max').value,min=Number(minRaw),max=Number(maxRaw),notice=document.getElementById('notice');
  if(!name||!category||!unit){notice.className='notice error';notice.textContent='Pilih kategori, satuan, dan nama barang sebelum menyimpan batas stok.';return}
  if(minRaw===''||maxRaw===''||!Number.isFinite(min)||!Number.isFinite(max)||min<0||max<=0||min>=max){notice.className='notice error';notice.textContent='Isi stok minimum dan maksimum dengan angka yang valid. Stok minimum harus lebih kecil dari stok maksimum.';return}
