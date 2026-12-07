@@ -813,10 +813,23 @@ const PLANT_ADDRESSES={
 };
 function getPlantAddress(plant){return PLANT_ADDRESSES[plant]||''}
 function generateDeliveryNoteNumber(date){
- const compact=String(date||new Date().toISOString().slice(0,10)).replace(/-/g,'');
- const prefix='SJ/APP/'+compact+'/';let max=0;
- deliveryNotes.forEach(function(doc){if(String(doc.number||'').startsWith(prefix)){const n=Number(String(doc.number).slice(prefix.length));if(Number.isFinite(n)&&n>max)max=n}});
- return prefix+String(max+1).padStart(3,'0');
+ const parts=String(date||new Date().toISOString().slice(0,10)).split('-');
+ const year=parts[0],month=Number(parts[1]);
+ const romanMonths=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+ const roman=romanMonths[month-1]||'I';
+ let max=0;
+ deliveryNotes.forEach(function(doc){
+  const docDate=String(doc.date||'');
+  if(docDate.slice(0,7)!==String(year)+'-'+String(parts[1]))return;
+  const number=String(doc.number||'');
+  const current=number.match(/^SJ-INT\/APP\/(\d+)\/([IVXLCDM]+)\/(\d{4})$/);
+  if(current&&current[2]===roman&&current[3]===String(year)){
+   const n=Number(current[1]);if(Number.isFinite(n)&&n>max)max=n;return;
+  }
+  const legacy=number.match(/^SJ\/APP\/\d{8}\/(\d+)$/);
+  if(legacy){const n=Number(legacy[1]);if(Number.isFinite(n)&&n>max)max=n}
+ });
+ return 'SJ-INT/APP/'+String(max+1).padStart(3,'0')+'/'+roman+'/'+year;
 }
 function updateTransferDocumentNumber(){document.getElementById('transfer-doc-no').value=generateDeliveryNoteNumber(document.getElementById('transfer-date').value)}
 function syncTransferAddresses(){
@@ -897,7 +910,7 @@ function getActiveDeliveryNote(){return deliveryNotes.find(function(d){return St
 function buildDeliveryNoteHtml(doc){
  if(!doc)return '';
  const rows=(doc.items||[]).map(function(item,index){return '<tr><td>'+(index+1)+'</td><td>'+esc(item.code||codeFor(item.name,item.unit,item.category))+'</td><td>'+esc(canonicalCategory(item.category))+'</td><td>'+esc(item.name)+'</td><td>'+fmt(item.qty)+' '+esc(item.unit)+'</td></tr>'}).join('');
- return '<div class="delivery-note-sheet"><div class="delivery-sheet-header"><div class="delivery-company"><img src="assets/logo-app.svg" alt="Logo APP"><div><strong>PT ABDI PUTRA PRATAMA</strong><small>WAREHOUSE MANAGEMENT SYSTEM</small></div></div><div class="delivery-sheet-title"><strong>SURAT JALAN</strong><span>'+esc(doc.number)+'</span></div></div><div class="delivery-meta-grid"><div class="delivery-meta-box"><h4>Pengirim</h4><p><b>Nama:</b> '+esc(doc.sender)+'</p><p><b>Gudang:</b> '+esc(doc.from)+'</p><p><b>Alamat:</b> '+esc(doc.senderAddress)+'</p></div><div class="delivery-meta-box"><h4>Penerima</h4><p><b>Nama:</b> '+esc(doc.receiver)+'</p><p><b>Gudang:</b> '+esc(doc.to)+'</p><p><b>Alamat:</b> '+esc(doc.receiverAddress)+'</p></div></div><div class="delivery-meta-line"><b>Tanggal Surat Jalan</b><span>'+esc(doc.date)+'</span></div><div class="delivery-meta-line"><b>Nama Operator</b><span>'+esc(doc.operator||'—')+'</span></div><div class="delivery-meta-line"><b>Keterangan</b><span>'+esc(doc.notes||'—')+'</span></div><table class="delivery-note-table"><thead><tr><th style="width:45px">No</th><th style="width:115px">Kode Barang</th><th style="width:125px">Kategori</th><th>Nama Barang</th><th style="width:135px">Quantity</th></tr></thead><tbody>'+rows+'</tbody></table><div class="delivery-note-footer"><div class="delivery-signature">Pengirim<div class="signature-space"></div><strong>'+esc(doc.sender)+'</strong></div><div class="delivery-signature">Penerima<div class="signature-space"></div><strong>'+esc(doc.receiver)+'</strong></div></div></div>';
+ return '<div class="delivery-note-sheet"><div class="delivery-sheet-header"><div class="delivery-company"><img src="assets/logo-app.svg" alt="Logo APP"><div><strong>PT ABDI PUTRA PRATAMA</strong><small>WAREHOUSE MANAGEMENT SYSTEM</small></div></div><div class="delivery-sheet-title"><strong>SURAT JALAN</strong><span>'+esc(doc.number)+'</span></div></div><div class="delivery-meta-grid"><div class="delivery-meta-box"><h4>Pengirim</h4><p><b>Nama:</b> '+esc(doc.sender)+'</p><p><b>Gudang:</b> '+esc(doc.from)+'</p><p><b>Alamat:</b> '+esc(doc.senderAddress)+'</p></div><div class="delivery-meta-box"><h4>Penerima</h4><p><b>Nama:</b> '+esc(doc.receiver)+'</p><p><b>Gudang:</b> '+esc(doc.to)+'</p><p><b>Alamat:</b> '+esc(doc.receiverAddress)+'</p></div></div><div class="delivery-meta-line"><b>Tanggal Surat Jalan</b><span>'+esc(doc.date)+'</span></div><div class="delivery-meta-line"><b>Nama Operator</b><span>'+esc(doc.operator||'—')+'</span></div><div class="delivery-meta-line"><b>Keterangan</b><span>'+esc(doc.notes||'—')+'</span></div><table class="delivery-note-table"><thead><tr><th style="width:45px">No</th><th style="width:115px">Kode Barang</th><th style="width:125px">Kategori</th><th>Nama Barang</th><th style="width:135px">Quantity</th></tr></thead><tbody>'+rows+'</tbody></table><div class="delivery-note-footer"><div class="delivery-signature">Pengirim<div class="signature-space"></div></div><div class="delivery-signature">Penerima<div class="signature-space"></div></div></div></div>';
 }
 function drawDeliveryNoteHistory(){
  const panel=document.getElementById('delivery-note-panel');if(!panel)return;
@@ -1087,7 +1100,7 @@ function createDeliveryNotePdfBlob(doc){
    try{
     const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a5',compress:true});
     const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight(),margin=9,contentW=pageW-margin*2;
-    pdf.setProperties({title:'Surat Jalan A5 Landscape Revisi 2 - '+String(doc.number||''),subject:'Surat Jalan PT Abdi Putra Pratama'});
+    pdf.setProperties({title:'Surat Jalan '+String(doc.number||''),subject:'Surat Jalan PT Abdi Putra Pratama'});
     let y=8;
     const blue=[21,91,145],navy=[23,58,94],muted=[91,113,135],pale=[234,242,249],line=[205,219,232];
     function setText(size,bold,color){pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor.apply(pdf,color||navy)}
@@ -1165,23 +1178,17 @@ function createDeliveryNotePdfBlob(doc){
      y+=rowH;
     });
 
-    // Blok tanda tangan dimulai jelas di bawah tabel, bukan di dalam baris terakhir.
-    let signatureLabelY=y+18;
-    if(signatureLabelY+30>pageH-margin){
+    // Area tanda tangan mengikuti contoh PDF: label saja, ruang kosong untuk tanda tangan manual.
+    let signatureLabelY=y+9;
+    if(signatureLabelY+24>pageH-margin){
      newPage();
      signatureLabelY=18;
     }
     const sigGap=18,sigW=(contentW-sigGap)/2;
-    [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,i){
+    [['Pengirim'],['Penerima']].forEach(function(sig,i){
      const x=margin+i*(sigW+sigGap);
      setText(7,true,muted);
      pdf.text(sig[0],x+sigW/2,signatureLabelY,{align:'center'});
-     pdf.setDrawColor(125,145,165);
-     pdf.setLineWidth(0.35);
-     pdf.line(x+8,signatureLabelY+10,x+sigW-8,signatureLabelY+10);
-     const signatureName=wrapped(String(sig[1]||'-'),sigW-10,7,true);
-     setText(7,true,navy);
-     pdf.text(signatureName,x+sigW/2,signatureLabelY+14,{align:'center'});
     });
     const pageCount=pdf.getNumberOfPages();
     for(let page=1;page<=pageCount;page++){
