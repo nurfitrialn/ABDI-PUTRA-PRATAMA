@@ -218,10 +218,9 @@ input,select,textarea{font-size:16px;min-height:44px}
 .delivery-sheet-title{text-align:right}
 .delivery-sheet-title strong{display:block;font-size:22px;letter-spacing:.08em;color:#174f7e}
 .delivery-sheet-title span{font-size:13px;font-weight:800}
-.delivery-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
-.delivery-meta-box{border:1px solid #dce5ee;border-radius:9px;padding:12px}
-.delivery-meta-grid{align-items:stretch}
-.delivery-meta-grid>.delivery-meta-box{height:100%;box-sizing:border-box}
+.delivery-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch;gap:14px;margin:18px 0}
+.delivery-meta-box{border:1px solid #dce5ee;border-radius:9px;padding:12px;min-height:32mm;height:100%;box-sizing:border-box}
+.delivery-meta-grid>.delivery-meta-box{align-self:stretch}
 .delivery-meta-box h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;color:#42617e;letter-spacing:.06em}
 .delivery-meta-box p{margin:3px 0;font-size:12px;line-height:1.5}
 .delivery-meta-line{display:grid;grid-template-columns:112px 1fr;gap:8px;font-size:12px;margin:5px 0}
@@ -1182,7 +1181,7 @@ function createDeliveryNotePdfBlob(doc){
     }
     const senderLayout=measureAddressCard(doc.sender,doc.senderAddress);
     const receiverLayout=measureAddressCard(doc.receiver,doc.receiverAddress);
-    const sharedCardHeight=Math.max(senderLayout.height,receiverLayout.height);
+    const sharedCardHeight=Math.max(32,senderLayout.height,receiverLayout.height);
 
     function addressCard(x,title,name,plant,layout){
      pdf.setFillColor.apply(pdf,white);
@@ -1336,7 +1335,7 @@ function prepareDeliveryNotePdfFile(doc){
  }
  const task=createDeliveryNotePdfBlob(doc).then(function(blob){
   const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
-  const file=new File([blob],'Surat-Jalan-'+safe+'.pdf',{type:'application/pdf'});
+  const file=new File([blob],'Surat-Jalan-'+safe+'_KOTAK-SAMA.pdf',{type:'application/pdf'});
   deliveryPdfCache[doc.id]=file;
   return file;
  }).catch(function(error){
