@@ -2187,7 +2187,7 @@ document.getElementById('cloud-register-form').addEventListener('submit',async f
   const result=await warehouseSupabase.auth.signUp({
    email:email,
    password:password,
-   options:{data:{full_name:fullName,npk:npk,plant:plant}}
+   options:{emailRedirectTo:'https://nurfitrialn.github.io/ABDI-PUTRA-PRATAMA/',data:{full_name:fullName,npk:npk,plant:plant}}
   });
   if(result.error)throw result.error;
   if(result.data&&result.data.session){
