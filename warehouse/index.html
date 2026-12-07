@@ -91,6 +91,56 @@ input,select,textarea{font-size:16px;min-height:44px}
  .main{background-attachment:scroll;background-position:center top}
 }
 
+
+/* Dashboard category and stock-limit charts */
+.dashboard-chart-panel{margin-bottom:18px}
+.chart-legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px;color:var(--muted);font-size:12px;font-weight:700}
+.chart-legend span{display:inline-flex;align-items:center;gap:7px}
+.legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.legend-dot.plant-one{background:#1768ad}
+.legend-dot.plant-two{background:#69a8d8}
+.category-chart{display:grid;gap:17px}
+.category-chart-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;align-items:center}
+.category-chart-name{font-size:13px;font-weight:800;color:var(--ink)}
+.category-chart-name small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+.category-bars{display:grid;gap:6px}
+.category-bar-line{display:grid;grid-template-columns:54px minmax(60px,1fr) 74px;gap:9px;align-items:center;font-size:11px;color:var(--muted)}
+.category-bar-track{height:10px;background:#edf2f8;border-radius:99px;overflow:hidden}
+.category-bar-fill{height:100%;border-radius:99px;min-width:0;transition:width .25s ease}
+.category-bar-fill.plant-one{background:#1768ad}
+.category-bar-fill.plant-two{background:#69a8d8}
+.category-bar-value{text-align:right;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.chart-note{font-size:11px;color:var(--muted);margin:16px 0 0;line-height:1.5}
+.stock-status-summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.stock-status-pill{border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;background:#eef3f8;color:#516477}
+.stock-status-pill.low{background:#fff0ef;color:#b42318}
+.stock-status-pill.ok{background:#eaf7ef;color:#247546}
+.stock-status-pill.high{background:#fff5e6;color:#a15c00}
+.stock-limit-chart{display:grid;gap:12px}
+.stock-limit-row{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.stock-limit-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:9px}
+.stock-limit-name{font-weight:800;font-size:13px;color:var(--ink)}
+.stock-limit-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.stock-limit-current{font-weight:900;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stock-limit-track{position:relative;height:12px;border-radius:99px;background:#edf2f8;overflow:visible;margin:9px 0 7px}
+.stock-limit-fill{height:100%;border-radius:99px;min-width:0}
+.stock-limit-fill.low{background:#e05b55}
+.stock-limit-fill.ok{background:#35a46a}
+.stock-limit-fill.high{background:#e5a13b}
+.stock-limit-marker{position:absolute;top:-4px;height:20px;width:2px;background:#263b53;border-radius:2px;z-index:2}
+.stock-limit-scale{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--muted)}
+.stock-limit-state{font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.stock-limit-state.low{background:#fff0ef;color:#b42318}
+.stock-limit-state.ok{background:#eaf7ef;color:#247546}
+.stock-limit-state.high{background:#fff5e6;color:#a15c00}
+.stock-limit-empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px;text-align:center}
+@media(max-width:680px){
+ .category-chart-row{grid-template-columns:1fr;gap:7px}
+ .category-bar-line{grid-template-columns:48px minmax(50px,1fr) 66px}
+ .stock-limit-row{padding:10px}
+ .stock-limit-head{align-items:flex-start}
+}
+
 </style>
 </head>
 <body>
@@ -121,6 +171,15 @@ input,select,textarea{font-size:16px;min-height:44px}
   <div class="stat"><div class="stat-head">Stok Plant 1 <span class="stat-icon">⌂</span></div><strong id="s-p1">0</strong><small>Total kuantitas di Plant 1</small></div>
   <div class="stat"><div class="stat-head">Stok Plant 2 <span class="stat-icon">⌂</span></div><strong id="s-p2">0</strong><small>Total kuantitas di Plant 2</small></div>
  </div>
+
+ <div class="panel dashboard-chart-panel">
+  <div class="panel-head"><div><h2>Komposisi Stok per Kategori dan Gudang</h2><p>Perbandingan kuantitas Plant 1 dan Plant 2 untuk setiap kategori</p></div><span class="tag">PLANT 1 vs PLANT 2</span></div>
+  <div class="panel-body"><div class="chart-legend"><span><i class="legend-dot plant-one"></i>Plant 1</span><span><i class="legend-dot plant-two"></i>Plant 2</span></div><div id="category-chart" class="category-chart" aria-live="polite"></div><p class="chart-note">Catatan: grafik menjumlahkan angka quantity per kategori. Satuan barang dapat berbeda (pcs, kg, liter, dan lainnya), sehingga angka ini merupakan akumulasi kuantitas, bukan konversi ke satuan yang sama.</p></div>
+ </div>
+ <div class="panel dashboard-chart-panel">
+  <div class="panel-head"><div><h2>Monitoring Batas Stok</h2><p>Perbandingan stok aktual dengan batas minimum dan maksimum Consumable, Material, dan Maintenance</p></div><span class="tag">MIN–MAX CONTROL</span></div>
+  <div class="panel-body"><div class="stock-status-summary" id="stock-status-summary"></div><div id="stock-limit-chart" class="stock-limit-chart" aria-live="polite"></div><p class="chart-note">Batas stok diatur per nama barang dan per gudang melalui menu Input Barang. Stok di bawah minimum perlu pengadaan; stok di atas maksimum perlu evaluasi pembelian atau pemakaian.</p></div>
+ </div>
  <div class="layout">
   <div class="panel"><div class="panel-head"><div><h2>Ringkasan Persediaan</h2><p>Barang yang sama digabung dari kedua lokasi</p></div><button class="btn secondary" onclick="go('report')">Lihat laporan →</button></div><div class="table-wrap"><table><thead><tr><th>Kode Barang</th><th>Nama Barang</th><th>Kategori</th><th>Plant 1</th><th>Plant 2</th><th>Total</th></tr></thead><tbody id="dashboard-rows"></tbody></table></div></div>
   <div class="panel"><div class="panel-head"><div><h2>Aktivitas Terbaru</h2><p>Catatan input terakhir</p></div></div><div class="panel-body" id="recent"></div></div>
@@ -138,6 +197,9 @@ input,select,textarea{font-size:16px;min-height:44px}
      <div class="field full"><label>Lokasi Gudang *</label><div class="plant-row"><label class="plant-option"><input type="radio" name="plant" value="Plant 1" checked><span><b>Plant 1</b><br><span class="hint">Gudang Plant 1</span></span></label><label class="plant-option"><input type="radio" name="plant" value="Plant 2"><span><b>Plant 2</b><br><span class="hint">Gudang Plant 2</span></span></label></div></div>
      <div class="field"><label for="qty">Jumlah Barang *</label><input type="number" id="qty" min="0.01" step="any" placeholder="Contoh: 100" required></div>
      <div class="field"><label for="date">Tanggal Pencatatan *</label><input type="date" id="date" required></div>
+     <div class="field"><label for="stock-min">Stok Minimum</label><input type="number" id="stock-min" min="0" step="any" placeholder="Contoh: 20"><div class="hint">Batas bawah stok di gudang terpilih.</div></div>
+     <div class="field"><label for="stock-max">Stok Maksimum</label><input type="number" id="stock-max" min="0.01" step="any" placeholder="Contoh: 100"><div class="hint">Batas atas stok di gudang terpilih.</div></div>
+     <div class="field full"><div class="hint" id="stock-limit-hint">Atur batas minimum dan maksimum untuk barang dan gudang yang dipilih. Batas dapat disimpan tanpa menambah transaksi stok.</div><button class="btn secondary" type="button" onclick="saveStockLimits()">Simpan Batas Stok</button></div>
      <div class="field"><label for="operator-name">Nama Operator</label><input id="operator-name" placeholder="Nama petugas"></div>
      <div class="field"><label for="notes">Keterangan</label><input id="notes" placeholder="Catatan tambahan (opsional)"></div>
     </div>
@@ -148,7 +210,8 @@ input,select,textarea{font-size:16px;min-height:44px}
    <div class="tip"><b>01 · Pilih kategori</b><span>Tentukan jenis barang sesuai klasifikasi yang tersedia.</span></div>
    <div class="tip"><b>02 · Masukkan nama barang</b><span>Pilih nama yang disarankan atau masukkan nama barang baru.</span></div>
    <div class="tip"><b>03 · Tentukan lokasi</b><span>Pilih Plant 1 atau Plant 2. Stok tiap lokasi tetap dicatat terpisah.</span></div>
-   <div class="tip"><b>04 · Simpan data</b><span>Laporan keseluruhan otomatis menjumlahkan barang yang sama dari kedua plant.</span></div>
+   <div class="tip"><b>04 · Atur stok minimum dan maksimum</b><span>Tetapkan batas untuk tiap barang pada Plant 1 atau Plant 2. Gunakan tombol Simpan Batas Stok untuk menyimpan pengaturan tanpa menambah quantity.</span></div>
+   <div class="tip"><b>05 · Simpan data</b><span>Laporan keseluruhan otomatis menjumlahkan barang yang sama dari kedua plant.</span></div>
    <div style="display:grid;gap:9px;margin-top:15px"><div class="hint">✓ Rekap total stok otomatis</div><div class="hint">✓ Stok per plant tetap terpisah</div><div class="hint">✓ Saran nama barang otomatis</div></div>
   </div></div>
  </div>
@@ -227,9 +290,16 @@ input,select,textarea{font-size:16px;min-height:44px}
 </div></main></div>
 <script>
 const STORAGE_KEY='warehouse_app_pt_abdi_putra_pratama_v1';
+const STOCK_LIMITS_KEY='warehouse_stock_limits_pt_app_v1';
+let stockLimits=readStockLimits();
 let records=readRecords();
 ensureCodes();
 function readRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return []}}
+function readStockLimits(){try{const value=JSON.parse(localStorage.getItem(STOCK_LIMITS_KEY)||'{}');return value&&typeof value==='object'?value:{}}catch(e){return {}}}
+function stockLimitKey(name,unit,plant){return cleanKey(name)+'|'+cleanKey(unit)+'|'+plant}
+function getStockLimit(name,unit,plant){return stockLimits[stockLimitKey(name,unit,plant)]||null}
+function persistStockLimits(){try{localStorage.setItem(STOCK_LIMITS_KEY,JSON.stringify(stockLimits));drawStockLimitChart();return true}catch(e){alert('Batas stok tidak dapat disimpan pada browser ini. Periksa ruang penyimpanan browser.');return false}}
+
 function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records));render()}catch(e){alert('Penyimpanan browser penuh atau tidak tersedia. Export data secara berkala.')}} 
 function cleanKey(s){return String(s||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('id-ID')}
 function canonicalCategory(value){const v=String(value||'').trim().toLocaleLowerCase('id-ID');if(v==='consumable'||v==='perlengkapan'||v==='lainnya')return 'Consumable';if(v==='material / bahan baku'||v==='bahan baku/material'||v==='material'||v==='bahan baku')return 'Bahan Baku/Material';if(v==='maintenance'||v==='spare part'||v==='tools / peralatan'||v==='tools'||v==='peralatan')return 'Maintenance';if(v==='barang jadi')return 'Barang Jadi';if(v==='work in progress'||v==='wip'||v==='barang setengah jadi')return 'Work In Progress';if(v==='asset'||v==='aset')return 'Asset';return 'Consumable'}
@@ -249,10 +319,60 @@ function render(){const sums=grouped(),p1=sums.reduce(function(s,x){return s+x.p
  document.getElementById('dashboard-rows').innerHTML=sums.length?sums.slice(0,8).map(function(x){return '<tr><td><span class="tag">'+esc(x.code)+'</span></td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.category)+'</td><td>'+fmt(x.p1)+' '+esc(x.unit)+'</td><td>'+fmt(x.p2)+' '+esc(x.unit)+'</td><td class="num">'+fmt(x.p1+x.p2)+' '+esc(x.unit)+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Belum ada data persediaan. Silakan mulai input barang.</td></tr>';
  const recent=records.slice().reverse().slice(0,5);document.getElementById('recent').innerHTML=recent.length?recent.map(function(r){const label=r.movementType==='TRANSFER_OUT'?'Pindah keluar':r.movementType==='TRANSFER_IN'?'Pindah masuk':'Barang masuk';return '<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #edf1ed"><div><b style="font-size:13px">'+esc(r.name)+'</b><div class="hint">'+esc(label)+' · '+esc(r.plant)+' · '+esc(r.date)+'</div></div><span class="tag">'+(Number(r.qty)<0?'−':'+')+fmt(Math.abs(Number(r.qty)))+' '+esc(r.unit)+'</span></div>'}).join(''):'<div class="empty">Belum ada aktivitas input.</div>';
  const names=Array.from(new Set(records.map(function(r){return r.name}))).sort(function(a,b){return a.localeCompare(b,'id')});document.getElementById('known-items').innerHTML=names.map(function(n){return '<option value="'+esc(n)+'"></option>'}).join('');
- drawInventory();drawReport();
+ drawInventory();drawReport();drawCategoryChart();drawStockLimitChart();
 }
 
 function stockAt(name,unit,plant,source){return (source||records).filter(function(r){return cleanKey(r.name)===cleanKey(name)&&cleanKey(r.unit)===cleanKey(unit)&&r.plant===plant}).reduce(function(sum,r){return sum+Number(r.qty||0)},0)}
+
+function drawCategoryChart(){
+ const categories=['Consumable','Bahan Baku/Material','Maintenance','Work In Progress','Barang Jadi','Asset'];
+ const totals={};categories.forEach(function(c){totals[c]={p1:0,p2:0,items:0}});
+ grouped().forEach(function(x){const c=canonicalCategory(x.category);if(!totals[c])return;totals[c].p1+=x.p1;totals[c].p2+=x.p2;totals[c].items+=1});
+ const max=Math.max(1,...categories.map(function(c){return Math.max(totals[c].p1,totals[c].p2)}));
+ const labels={'Consumable':'CS · Consumable','Bahan Baku/Material':'BB · Bahan Baku / Material','Maintenance':'MTC · Maintenance','Work In Progress':'WIP · Work In Progress','Barang Jadi':'BJ · Barang Jadi','Asset':'AST · Asset'};
+ document.getElementById('category-chart').innerHTML=categories.map(function(c){
+  const x=totals[c],w1=Math.max(0,x.p1/max*100),w2=Math.max(0,x.p2/max*100);
+  return '<div class="category-chart-row"><div class="category-chart-name">'+labels[c]+'<small>'+x.items+' jenis barang terdaftar</small></div><div class="category-bars"><div class="category-bar-line"><span>Plant 1</span><div class="category-bar-track"><div class="category-bar-fill plant-one" style="width:'+w1+'%"></div></div><span class="category-bar-value">'+fmt(x.p1)+'</span></div><div class="category-bar-line"><span>Plant 2</span><div class="category-bar-track"><div class="category-bar-fill plant-two" style="width:'+w2+'%"></div></div><span class="category-bar-value">'+fmt(x.p2)+'</span></div></div></div>'
+ }).join('');
+}
+function drawStockLimitChart(){
+ const monitored=['Consumable','Bahan Baku/Material','Maintenance'];
+ const items=grouped().filter(function(x){return monitored.includes(canonicalCategory(x.category))});
+ const rows=[];let unconfigured=0,low=0,ok=0,high=0;
+ items.forEach(function(item){['Plant 1','Plant 2'].forEach(function(plant){
+  const limits=getStockLimit(item.name,item.unit,plant);
+  if(!limits){unconfigured++;return}
+  const min=Number(limits.min),max=Number(limits.max),current=stockAt(item.name,item.unit,plant);
+  if(!Number.isFinite(min)||!Number.isFinite(max)||max<=min)return;
+  const status=current<min?'low':current>max?'high':'ok';
+  if(status==='low')low++;else if(status==='high')high++;else ok++;
+  const width=Math.min(100,Math.max(0,current/max*100)),marker=Math.min(100,Math.max(0,min/max*100));
+  const state=status==='low'?'Di bawah minimum':status==='high'?'Di atas maksimum':'Dalam rentang';
+  rows.push('<div class="stock-limit-row"><div class="stock-limit-head"><div><div class="stock-limit-name">'+esc(item.name)+'</div><div class="stock-limit-meta">'+esc(item.category)+' · '+plant+' · '+esc(item.unit)+'</div></div><div style="display:flex;align-items:center;gap:8px"><span class="stock-limit-current">'+fmt(current)+' '+esc(item.unit)+'</span><span class="stock-limit-state '+status+'">'+state+'</span></div></div><div class="stock-limit-track"><div class="stock-limit-fill '+status+'" style="width:'+width+'%"></div><span class="stock-limit-marker" style="left:'+marker+'%" title="Batas minimum: '+fmt(min)+'"></span></div><div class="stock-limit-scale"><span>Min: '+fmt(min)+' '+esc(item.unit)+'</span><span>Max: '+fmt(max)+' '+esc(item.unit)+'</span></div></div>');
+ })});
+ document.getElementById('stock-status-summary').innerHTML='<span class="stock-status-pill low">Di bawah minimum: '+low+'</span><span class="stock-status-pill ok">Dalam rentang: '+ok+'</span><span class="stock-status-pill high">Di atas maksimum: '+high+'</span>';
+ const note=unconfigured?' '+unconfigured+' pasangan barang–gudang belum memiliki batas stok.':'';
+ document.getElementById('stock-limit-chart').innerHTML=rows.length?rows.join(''):'<div class="stock-limit-empty">Belum ada batas stok untuk Consumable, Material, dan Maintenance. Atur Stok Minimum dan Stok Maksimum melalui menu Input Barang.'+(items.length?' Terdapat '+unconfigured+' pasangan barang–gudang yang belum diatur.':' Belum ada barang pada kategori yang dipantau.')+'</div>';
+ if(rows.length&&unconfigured){document.getElementById('stock-limit-chart').insertAdjacentHTML('beforeend','<div class="chart-note">'+note+'</div>')}
+}
+function updateStockLimitFields(){
+ const name=document.getElementById('item').value.trim(),unit=document.getElementById('unit').value,plant=document.querySelector('input[name="plant"]:checked').value;
+ const limits=name&&unit?getStockLimit(name,unit,plant):null;
+ document.getElementById('stock-min').value=limits?limits.min:'';
+ document.getElementById('stock-max').value=limits?limits.max:'';
+ document.getElementById('stock-limit-hint').textContent=limits?'Batas tersimpan untuk '+plant+': minimum '+fmt(Number(limits.min))+' dan maksimum '+fmt(Number(limits.max))+' '+unit+'. Anda dapat memperbaruinya di sini.':'Batas stok belum diatur untuk barang dan gudang ini. Pengaturan tidak menambah transaksi stok.';
+}
+function saveStockLimits(){
+ const name=document.getElementById('item').value.trim().replace(/\\s+/g,' '),category=document.getElementById('category').value,unit=document.getElementById('unit').value,plant=document.querySelector('input[name="plant"]:checked').value;
+ const minRaw=document.getElementById('stock-min').value,maxRaw=document.getElementById('stock-max').value,min=Number(minRaw),max=Number(maxRaw),notice=document.getElementById('notice');
+ if(!name||!category||!unit){notice.className='notice error';notice.textContent='Pilih kategori, satuan, dan nama barang sebelum menyimpan batas stok.';return}
+ if(minRaw===''||maxRaw===''||!Number.isFinite(min)||!Number.isFinite(max)||min<0||max<=0||min>=max){notice.className='notice error';notice.textContent='Isi stok minimum dan maksimum dengan angka yang valid. Stok minimum harus lebih kecil dari stok maksimum.';return}
+ stockLimits[stockLimitKey(name,unit,plant)]={min:min,max:max,updatedAt:new Date().toISOString()};
+ if(!persistStockLimits())return;
+ notice.className='notice ok';notice.textContent='Batas stok '+name+' untuk '+plant+' berhasil disimpan tanpa menambah transaksi barang.';
+ document.getElementById('stock-limit-hint').textContent='Batas tersimpan untuk '+plant+': minimum '+fmt(min)+' dan maksimum '+fmt(max)+' '+unit+'.';
+}
+
 function drawInventory(){const q=cleanKey(document.getElementById('inventory-search').value),pl=document.getElementById('inventory-plant').value;const rows=records.filter(function(r){return cleanKey(r.name).includes(q)&&(!pl||r.plant===pl)}).slice().reverse();document.getElementById('inventory-rows').innerHTML=rows.length?rows.map(function(r){const kind=r.movementType==='TRANSFER_OUT'?'Pindah Keluar':r.movementType==='TRANSFER_IN'?'Pindah Masuk':'Barang Masuk';return '<tr><td>'+esc(r.date)+'</td><td>'+esc(kind)+'</td><td><span class="tag">'+esc(codeFor(r.name,r.unit,r.category))+'</span></td><td><strong>'+esc(r.name)+'</strong></td><td>'+esc(r.category)+'</td><td><span class="tag">'+esc(r.plant)+'</span></td><td class="num">'+(Number(r.qty)<0?'−':'')+fmt(Math.abs(Number(r.qty)))+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.operator||'—')+'</td><td><button class="btn danger" type="button" onclick="deleteRecord('+Number(r.id)+')">Hapus</button></td></tr>'}).join(''):'<tr><td colspan="10" class="empty">Data persediaan belum tersedia.</td></tr>'}
 function deleteRecord(id){const target=records.find(function(r){return Number(r.id)===Number(id)});if(!target)return;const isMove=!!target.movementId;const removing=isMove?records.filter(function(r){return r.movementId===target.movementId}):[target];const remaining=records.filter(function(r){return !removing.some(function(x){return Number(x.id)===Number(r.id)})});const plants=['Plant 1','Plant 2'];for(let i=0;i<plants.length;i++){const after=stockAt(target.name,target.unit,plants[i],remaining);if(after<0){alert('Catatan tidak dapat dihapus karena akan membuat stok '+plants[i]+' menjadi minus setelah memperhitungkan perpindahan berikutnya. Hapus atau koreksi transaksi terkait terlebih dahulu.');return}}const msg=isMove?'Hapus seluruh transaksi perpindahan '+target.name+' ('+target.movementId+')? Stok kedua plant akan dikembalikan seperti sebelum mutasi.':'Hapus catatan barang "'+target.name+'" dari '+target.plant+' sebanyak '+fmt(target.qty)+' '+target.unit+'?';if(!confirm(msg+' Tindakan ini tidak dapat dibatalkan.'))return;records=remaining;persist();}
 function updateTransferStock(){const name=document.getElementById('transfer-item').value.trim(),from=document.getElementById('transfer-from').value;const stockEl=document.getElementById('transfer-stock');if(!name){stockEl.className='notice';stockEl.textContent='Pilih barang untuk melihat stok tersedia di gudang asal.';return}const row=records.find(function(r){return cleanKey(r.name)===cleanKey(name)});if(!row){stockEl.className='notice error';stockEl.textContent='Nama barang belum terdaftar. Input barang terlebih dahulu.';return}const available=stockAt(row.name,row.unit,from);stockEl.className=available>0?'notice ok':'notice error';stockEl.textContent='Stok tersedia di '+from+': '+fmt(available)+' '+row.unit;}
@@ -264,11 +384,25 @@ document.getElementById('import-file').addEventListener('change',invalidateImpor
 document.getElementById('transfer-item').addEventListener('input',updateTransferStock);document.getElementById('transfer-from').addEventListener('change',updateTransferStock);document.getElementById('transfer-form').addEventListener('submit',processTransfer);document.getElementById('transfer-form').addEventListener('reset',function(){setTimeout(function(){document.getElementById('transfer-notice').className='notice';document.getElementById('transfer-stock').className='notice';document.getElementById('transfer-stock').textContent='Pilih barang untuk melihat stok tersedia di gudang asal.';document.getElementById('transfer-date').value=new Date().toISOString().slice(0,10)},0)});
 const itemInput=document.getElementById('item');function updateCodePreview(){const name=itemInput.value.trim(),category=document.getElementById('category').value,unit=document.getElementById('unit').value,preview=document.getElementById('code-preview');if(!name||!category){preview.textContent='Kode barang: akan dibuat otomatis setelah kategori dan nama barang dipilih.';return}preview.textContent='Kode barang otomatis: '+codeFor(name,unit,category)}
 itemInput.addEventListener('input',function(){const old=records.find(function(r){return cleanKey(r.name)===cleanKey(itemInput.value)}),hint=document.getElementById('item-hint');if(old){document.getElementById('category').value=canonicalCategory(old.category);document.getElementById('unit').value=old.unit;hint.textContent='Barang lama ditemukan. Kategori dan satuan sebelumnya telah dipilih otomatis.';hint.style.color='#34734a'}else{hint.textContent='Nama barang lama akan muncul sebagai saran otomatis saat diketik.';hint.style.color=''}updateCodePreview()});
-document.getElementById('category').addEventListener('change',updateCodePreview);
-document.getElementById('unit').addEventListener('change',updateCodePreview);
-document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();const name=itemInput.value.trim().replace(/\s+/g,' '),category=document.getElementById('category').value,unit=document.getElementById('unit').value,qty=Number(document.getElementById('qty').value),plant=document.querySelector('input[name="plant"]:checked').value,old=records.find(function(r){return cleanKey(r.name)===cleanKey(name)}),notice=document.getElementById('notice');if(!name||!category||!unit||!Number.isFinite(qty)||qty<=0){notice.className='notice error';notice.textContent='Periksa kembali semua kolom wajib dan jumlah barang.';return}if(old&&old.unit!==unit){notice.className='notice error';notice.textContent='Barang ini sebelumnya dicatat dengan satuan '+old.unit+'. Gunakan satuan yang sama agar laporan tidak salah hitung.';return}if(old&&canonicalCategory(old.category)!==canonicalCategory(category)){notice.className='notice error';notice.textContent='Nama barang ini sudah terdaftar pada kategori '+canonicalCategory(old.category)+'. Kategori lama akan digunakan agar data tetap konsisten.';document.getElementById('category').value=canonicalCategory(old.category);updateCodePreview();return}
- records.push({id:Date.now(),code:codeFor(name,unit,category),name:name,category:canonicalCategory(category),unit:unit,qty:qty,plant:plant,date:document.getElementById('date').value,operator:document.getElementById('operator-name').value.trim(),notes:document.getElementById('notes').value.trim()});persist();notice.className='notice ok';notice.textContent='Data '+name+' berhasil disimpan untuk '+plant+'. Laporan keseluruhan sudah diperbarui.';document.getElementById('qty').value='';document.getElementById('notes').value='';});
-document.getElementById('form').addEventListener('reset',function(){setTimeout(function(){document.getElementById('notice').className='notice';document.getElementById('date').value=new Date().toISOString().slice(0,10);document.getElementById('item-hint').textContent='Nama barang lama akan muncul sebagai saran otomatis saat diketik';updateCodePreview()},0)});
+document.getElementById('category').addEventListener('change',function(){updateCodePreview();updateStockLimitFields()});
+document.getElementById('unit').addEventListener('change',updateStockLimitFields);
+itemInput.addEventListener('change',updateStockLimitFields);
+document.querySelectorAll('input[name="plant"]').forEach(function(r){r.addEventListener('change',updateStockLimitFields)});
+
+document.getElementById('form').addEventListener('submit',function(e){
+ e.preventDefault();
+ const name=itemInput.value.trim().replace(/\\s+/g,' '),category=document.getElementById('category').value,unit=document.getElementById('unit').value,qty=Number(document.getElementById('qty').value),plant=document.querySelector('input[name="plant"]:checked').value,old=records.find(function(r){return cleanKey(r.name)===cleanKey(name)}),notice=document.getElementById('notice');
+ const minRaw=document.getElementById('stock-min').value,maxRaw=document.getElementById('stock-max').value,min=Number(minRaw),max=Number(maxRaw);
+ if(!name||!category||!unit||!Number.isFinite(qty)||qty<=0){notice.className='notice error';notice.textContent='Periksa kembali semua kolom wajib dan jumlah barang.';return}
+ if(old&&old.unit!==unit){notice.className='notice error';notice.textContent='Barang ini sebelumnya dicatat dengan satuan '+old.unit+'. Gunakan satuan yang sama agar laporan tidak salah hitung.';return}
+ if(old&&canonicalCategory(old.category)!==canonicalCategory(category)){notice.className='notice error';notice.textContent='Nama barang ini sudah terdaftar pada kategori '+canonicalCategory(old.category)+'. Kategori lama akan digunakan agar data tetap konsisten.';document.getElementById('category').value=canonicalCategory(old.category);updateCodePreview();return}
+ if((minRaw!==''||maxRaw!=='')&&(minRaw===''||maxRaw===''||!Number.isFinite(min)||!Number.isFinite(max)||min<0||max<=0||min>=max)){notice.className='notice error';notice.textContent='Stok minimum dan maksimum harus diisi dengan angka valid. Minimum harus lebih kecil dari maksimum.';return}
+ if(minRaw!==''&&maxRaw!==''){stockLimits[stockLimitKey(name,unit,plant)]={min:min,max:max,updatedAt:new Date().toISOString()};if(!persistStockLimits())return}
+ records.push({id:Date.now(),code:codeFor(name,unit,category),name:name,category:canonicalCategory(category),unit:unit,qty:qty,plant:plant,date:document.getElementById('date').value,operator:document.getElementById('operator-name').value.trim(),notes:document.getElementById('notes').value.trim()});
+ persist();notice.className='notice ok';notice.textContent='Data '+name+' berhasil disimpan untuk '+plant+'.'+(minRaw!==''?' Batas stok minimum dan maksimum juga diperbarui.':' Laporan keseluruhan sudah diperbarui.');
+ document.getElementById('qty').value='';document.getElementById('notes').value='';
+});
+document.getElementById('form').addEventListener('reset',function(){setTimeout(function(){document.getElementById('notice').className='notice';document.getElementById('date').value=new Date().toISOString().slice(0,10);document.getElementById('item-hint').textContent='Nama barang lama akan muncul sebagai saran otomatis saat diketik';updateCodePreview();updateStockLimitFields()},0)});
 
 let pendingImportRows=[];
 let pendingImportFile='';
