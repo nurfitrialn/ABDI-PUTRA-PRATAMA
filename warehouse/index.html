@@ -566,6 +566,37 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
  #page-dashboard .dashboard-stats .stat,#page-dashboard .dashboard-action{transition:none}
 }
 
+
+/* Warehouse user profile */
+.profile-trigger{display:inline-flex;align-items:center;gap:8px;padding:3px 8px 3px 3px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--ink);font:inherit;cursor:pointer;min-width:0;transition:background .18s,border-color .18s}
+.profile-trigger:hover,.profile-trigger:focus-visible{background:#f1f7fb;border-color:#dceaf4;outline:none}
+.profile-trigger .avatar{flex:0 0 33px}
+.profile-trigger-name{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700}
+.profile-trigger-caret{color:#8293a2;font-size:13px;margin-left:1px}
+.warehouse-profile-card{width:min(100%,620px)}
+.warehouse-profile-card .cloud-admin-head{align-items:flex-start}
+.warehouse-profile-card .cloud-admin-head h2{margin:3px 0 4px;font-size:21px}
+.warehouse-profile-card .cloud-admin-head .subtitle{margin:0;font-size:12px}
+.warehouse-profile-identity{display:flex;align-items:center;gap:13px;padding:14px 16px;margin:15px 0 18px;border:1px solid #e3edf5;border-radius:13px;background:linear-gradient(115deg,#f5f9fd,#fff)}
+.warehouse-profile-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#1768ad,#0d3b67);color:#fff;font-size:16px;font-weight:900;letter-spacing:.03em;box-shadow:0 5px 12px rgba(23,104,173,.2)}
+.warehouse-profile-identity strong{display:block;color:#193d5c;font-size:14px}
+.warehouse-profile-identity span{display:block;margin-top:4px;color:#7b8d9d;font-size:11px}
+.warehouse-profile-form{display:grid;gap:11px}
+.warehouse-profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.warehouse-profile-form .field input{min-width:0}
+.warehouse-profile-form .field input:disabled{background:#f2f5f8;color:#718397;cursor:not-allowed}
+.warehouse-profile-note{margin:0;padding:10px 12px;border-radius:9px;background:#f5f8fb;color:#718397;font-size:11px;line-height:1.55}
+.warehouse-profile-footer{display:flex;justify-content:flex-end;gap:8px;align-items:center}
+.warehouse-profile-password{margin-top:22px;padding-top:18px;border-top:1px solid #e7edf3}
+.warehouse-profile-password h3{margin:0;color:#1b3d5a;font-size:14px}
+.warehouse-profile-password>div>p{margin:4px 0 12px;color:#7a8b9b;font-size:11px}
+@media(max-width:650px){
+ .profile-trigger-name{max-width:100px}
+ .warehouse-profile-card{padding:17px}
+ .warehouse-profile-grid{grid-template-columns:1fr}
+ .warehouse-profile-card .cloud-admin-head{align-items:flex-start}
+}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -587,7 +618,7 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
  <div class="side-foot">INVENTORY MANAGEMENT SYSTEM<br>PLANT 1 &nbsp;•&nbsp; PLANT 2</div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><button id="operator-admin-button" class="btn secondary hidden" type="button" onclick="warehouseAdminOpen()">Persetujuan Akun</button><div class="avatar">WH</div><span id="cloud-user-label">Operator Warehouse</span><button class="btn secondary cloud-signout" type="button" onclick="warehouseCloudSignOut()">Keluar</button></div></header>
+<header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><button id="operator-admin-button" class="btn secondary hidden" type="button" onclick="warehouseAdminOpen()">Persetujuan Akun</button><button id="warehouse-profile-trigger" class="profile-trigger" type="button" onclick="warehouseProfileOpen()" aria-label="Buka profil saya" title="Profil Saya"><span class="avatar" id="cloud-user-avatar">WH</span><span class="profile-trigger-name" id="cloud-user-label">Operator Warehouse</span><span class="profile-trigger-caret">⌄</span></button><button class="btn secondary cloud-signout" type="button" onclick="warehouseCloudSignOut()">Keluar</button></div></header>
 <div class="content">
 <section id="page-dashboard" class="page">
  <div class="welcome dashboard-hero">
@@ -919,6 +950,41 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
     <thead><tr><th>Nama</th><th>NPK</th><th>Email</th><th>Lokasi</th><th>Tanggal Daftar</th><th>Tindakan</th></tr></thead>
     <tbody id="warehouse-admin-pending-rows"><tr><td colspan="6" class="cloud-admin-empty">Memuat pendaftaran...</td></tr></tbody>
    </table>
+  </div>
+ </div>
+</div>
+
+<div id="warehouse-profile-modal" class="cloud-admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="warehouse-profile-title" onclick="if(event.target===this)warehouseProfileClose()">
+ <div class="cloud-admin-card warehouse-profile-card">
+  <div class="cloud-admin-head">
+   <div><span class="panel-kicker">ACCOUNT SETTINGS</span><h2 id="warehouse-profile-title">Profil Saya</h2><p class="subtitle">Perbarui informasi akun Warehouse Anda.</p></div>
+   <button class="btn secondary" type="button" onclick="warehouseProfileClose()">Tutup</button>
+  </div>
+  <div class="warehouse-profile-identity">
+   <div class="warehouse-profile-avatar" id="warehouse-profile-avatar">WH</div>
+   <div><strong id="warehouse-profile-summary-name">Operator Warehouse</strong><span id="warehouse-profile-summary-role">Operator</span></div>
+  </div>
+  <form id="warehouse-profile-form" class="warehouse-profile-form">
+   <div class="warehouse-profile-grid">
+    <div class="field"><label for="warehouse-profile-name">Nama lengkap</label><input id="warehouse-profile-name" type="text" maxlength="120" autocomplete="name" required></div>
+    <div class="field"><label for="warehouse-profile-npk">NPK</label><input id="warehouse-profile-npk" type="text" maxlength="40" autocomplete="off" required></div>
+    <div class="field"><label for="warehouse-profile-email">Email login</label><input id="warehouse-profile-email" type="email" readonly disabled></div>
+    <div class="field"><label for="warehouse-profile-plant">Lokasi gudang</label><input id="warehouse-profile-plant" type="text" readonly disabled></div>
+   </div>
+   <p class="warehouse-profile-note">Email login dan lokasi gudang ditampilkan sebagai informasi akun. Perubahan keduanya perlu melalui Admin Warehouse agar identitas dan penempatan operator tetap terverifikasi.</p>
+   <div id="warehouse-profile-message" class="cloud-gate-message" aria-live="polite"></div>
+   <div class="warehouse-profile-footer"><button class="btn secondary" type="button" onclick="warehouseProfileClose()">Batal</button><button id="warehouse-profile-save" class="btn primary" type="submit">Simpan Perubahan</button></div>
+  </form>
+  <div class="warehouse-profile-password">
+   <div><h3>Keamanan Akun</h3><p>Ganti password untuk menjaga keamanan akun Anda.</p></div>
+   <form id="warehouse-profile-password-form" class="warehouse-profile-form">
+    <div class="warehouse-profile-grid">
+     <div class="field"><label for="warehouse-profile-new-password">Password baru</label><input id="warehouse-profile-new-password" type="password" minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter" required></div>
+     <div class="field"><label for="warehouse-profile-confirm-password">Konfirmasi password baru</label><input id="warehouse-profile-confirm-password" type="password" minlength="8" autocomplete="new-password" placeholder="Ulangi password baru" required></div>
+    </div>
+    <div id="warehouse-profile-password-message" class="cloud-gate-message" aria-live="polite"></div>
+    <div class="warehouse-profile-footer"><button id="warehouse-profile-password-save" class="btn secondary" type="submit">Perbarui Password</button></div>
+   </form>
   </div>
  </div>
 </div>
@@ -2146,6 +2212,8 @@ function warehouseCloudAfterReady(){
  warehouseCloudStatus('Cloud aktif · revisi '+warehouseCloudRevision,'ready');
  const label=document.getElementById('cloud-user-label');
  if(label)label.textContent=warehouseCloudProfile&&warehouseCloudProfile.full_name?warehouseCloudProfile.full_name:(warehouseCloudUser&&warehouseCloudUser.email?warehouseCloudUser.email:'Operator Warehouse');
+ const userAvatar=document.getElementById('cloud-user-avatar');
+ if(userAvatar)userAvatar.textContent=warehouseProfileInitials(warehouseCloudProfile&&warehouseCloudProfile.full_name);
  const adminButton=document.getElementById('operator-admin-button');
  if(adminButton)adminButton.classList.toggle('hidden',!(warehouseCloudProfile&&warehouseCloudProfile.role==='admin'));
 }
@@ -2428,6 +2496,93 @@ document.getElementById('cloud-register-form').addEventListener('submit',async f
   message.textContent=/duplicate|unique|already registered|user already/i.test(raw)?'Email atau NPK sudah terdaftar. Periksa kembali data yang digunakan.':raw;
  }finally{
   button.disabled=false;button.textContent='Daftar akun operator';
+ }
+});
+
+
+function warehouseProfileInitials(name){
+ const words=String(name||'WH').trim().split(/\\s+/).filter(Boolean);
+ if(!words.length)return 'WH';
+ return words.length===1?words[0].slice(0,2).toUpperCase():(words[0][0]+words[words.length-1][0]).toUpperCase();
+}
+function warehouseProfileRoleLabel(profile){
+ if(!profile)return 'Pengguna Warehouse';
+ return profile.role==='admin'?'Administrator':'Operator Warehouse';
+}
+function warehouseProfileOpen(){
+ if(!warehouseCloudUser||!warehouseCloudProfile){
+  alert('Profil belum tersedia. Silakan login kembali.');
+  return;
+ }
+ document.getElementById('warehouse-profile-name').value=warehouseCloudProfile.full_name||'';
+ document.getElementById('warehouse-profile-npk').value=warehouseCloudProfile.npk||'';
+ document.getElementById('warehouse-profile-email').value=warehouseCloudProfile.email||warehouseCloudUser.email||'';
+ document.getElementById('warehouse-profile-plant').value=warehouseCloudProfile.plant||'Belum ditentukan';
+ document.getElementById('warehouse-profile-summary-name').textContent=warehouseCloudProfile.full_name||'Pengguna Warehouse';
+ document.getElementById('warehouse-profile-summary-role').textContent=warehouseProfileRoleLabel(warehouseCloudProfile)+' · '+(warehouseCloudProfile.plant||'Lokasi belum ditentukan');
+ document.getElementById('warehouse-profile-avatar').textContent=warehouseProfileInitials(warehouseCloudProfile.full_name);
+ document.getElementById('warehouse-profile-message').textContent='';
+ document.getElementById('warehouse-profile-password-message').textContent='';
+ document.getElementById('warehouse-profile-new-password').value='';
+ document.getElementById('warehouse-profile-confirm-password').value='';
+ document.getElementById('warehouse-profile-modal').classList.remove('hidden');
+}
+function warehouseProfileClose(){
+ document.getElementById('warehouse-profile-modal').classList.add('hidden');
+}
+document.getElementById('warehouse-profile-form').addEventListener('submit',async function(event){
+ event.preventDefault();
+ const fullName=document.getElementById('warehouse-profile-name').value.trim();
+ const npk=document.getElementById('warehouse-profile-npk').value.trim().toUpperCase();
+ const button=document.getElementById('warehouse-profile-save');
+ const message=document.getElementById('warehouse-profile-message');
+ message.textContent='';
+ if(fullName.length<2||fullName.length>120){message.textContent='Nama lengkap harus terdiri dari 2 sampai 120 karakter.';return;}
+ if(npk.length<2||npk.length>40){message.textContent='NPK harus terdiri dari 2 sampai 40 karakter.';return;}
+ button.disabled=true;button.textContent='Menyimpan...';
+ try{
+  const result=await warehouseSupabase.rpc('update_my_warehouse_profile',{p_full_name:fullName,p_npk:npk});
+  if(result.error)throw result.error;
+  warehouseCloudProfile=Object.assign({},warehouseCloudProfile,{full_name:result.data.full_name,npk:result.data.npk});
+  const label=document.getElementById('cloud-user-label');
+  if(label)label.textContent=warehouseCloudProfile.full_name;
+  const avatar=document.getElementById('cloud-user-avatar');
+  if(avatar)avatar.textContent=warehouseProfileInitials(warehouseCloudProfile.full_name);
+  document.getElementById('warehouse-profile-avatar').textContent=warehouseProfileInitials(warehouseCloudProfile.full_name);
+  document.getElementById('warehouse-profile-summary-name').textContent=warehouseCloudProfile.full_name;
+  document.getElementById('warehouse-profile-summary-role').textContent=warehouseProfileRoleLabel(warehouseCloudProfile)+' · '+(warehouseCloudProfile.plant||'Lokasi belum ditentukan');
+  message.style.color='#267044';
+  message.textContent='Profil berhasil diperbarui.';
+ }catch(error){
+  message.style.color='#a34336';
+  const raw=error&&error.message?error.message:'Profil gagal diperbarui.';
+  message.textContent=/NPK_ALREADY_USED|duplicate key|unique constraint/i.test(raw)?'NPK tersebut sudah digunakan akun lain. Periksa kembali NPK Anda.':raw;
+ }finally{
+  button.disabled=false;button.textContent='Simpan Perubahan';
+ }
+});
+document.getElementById('warehouse-profile-password-form').addEventListener('submit',async function(event){
+ event.preventDefault();
+ const password=document.getElementById('warehouse-profile-new-password').value;
+ const confirmation=document.getElementById('warehouse-profile-confirm-password').value;
+ const button=document.getElementById('warehouse-profile-password-save');
+ const message=document.getElementById('warehouse-profile-password-message');
+ message.textContent='';
+ if(password.length<8){message.textContent='Password baru minimal 8 karakter.';return;}
+ if(password!==confirmation){message.textContent='Konfirmasi password belum sama.';return;}
+ button.disabled=true;button.textContent='Memperbarui...';
+ try{
+  const result=await warehouseSupabase.auth.updateUser({password:password});
+  if(result.error)throw result.error;
+  document.getElementById('warehouse-profile-new-password').value='';
+  document.getElementById('warehouse-profile-confirm-password').value='';
+  message.style.color='#267044';
+  message.textContent='Password berhasil diperbarui.';
+ }catch(error){
+  message.style.color='#a34336';
+  message.textContent=error&&error.message?error.message:'Password gagal diperbarui.';
+ }finally{
+  button.disabled=false;button.textContent='Perbarui Password';
  }
 });
 
