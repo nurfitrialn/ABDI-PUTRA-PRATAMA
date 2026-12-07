@@ -426,8 +426,8 @@ input,select,textarea{font-size:16px;min-height:44px}
   </div></div>
  </div>
  <div id="delivery-note-panel" class="panel delivery-note-panel hidden">
-  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="downloadDeliveryNoteImage()">Unduh Foto PNG</button><button class="btn primary" type="button" onclick="shareDeliveryNoteWhatsApp()">Bagikan Foto via WhatsApp</button><button class="btn" type="button" onclick="printDeliveryNote()">Cetak / PDF</button></div></div>
-  <div class="panel-body"><div id="delivery-note-print"></div><div class="hint delivery-share-hint">Foto PNG disiapkan otomatis. Pada perangkat yang mendukung berbagi file, pilih WhatsApp dari menu berbagi. Pada komputer, unduh foto lalu lampirkan di WhatsApp Web.</div></div>
+  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="downloadDeliveryNotePdf()">Unduh PDF Surat Jalan</button><button class="btn primary" type="button" onclick="shareDeliveryNoteWhatsApp()">Kirim PDF via WhatsApp</button><button class="btn" type="button" onclick="printDeliveryNote()">Cetak / PDF</button></div></div>
+  <div class="panel-body"><div id="delivery-note-print"></div><div class="hint delivery-share-hint">Surat Jalan dibuat sebagai file PDF. Pada perangkat yang mendukung berbagi file, pilih WhatsApp dari menu berbagi. Pada komputer, PDF diunduh lalu lampirkan di WhatsApp Web.</div></div>
   <div class="delivery-history-wrap"><div class="delivery-section-title">Riwayat Surat Jalan</div><div id="delivery-note-history"></div></div>
  </div>
 </section>
@@ -471,6 +471,7 @@ let deliveryNotes=readDeliveryNotes();
 let transferDraftItems=[];
 let activeDeliveryNoteId=null;
 let deliveryImageCache={};
+let deliveryPdfCache={};
 ensureCodes();
 function readRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return []}}
 function readStockLimits(){try{const value=JSON.parse(localStorage.getItem(STOCK_LIMITS_KEY)||'{}');return value&&typeof value==='object'?value:{}}catch(e){return {}}}
@@ -807,7 +808,7 @@ function drawDeliveryNoteHistory(){
  const panel=document.getElementById('delivery-note-panel');if(!panel)return;
  if(!deliveryNotes.length){panel.classList.add('hidden');return}
  panel.classList.remove('hidden');
- const doc=getActiveDeliveryNote();document.getElementById('delivery-note-print').innerHTML=buildDeliveryNoteHtml(doc);if(doc)prepareDeliveryNoteImage(doc).catch(function(){});
+ const doc=getActiveDeliveryNote();document.getElementById('delivery-note-print').innerHTML=buildDeliveryNoteHtml(doc);if(doc)prepareDeliveryNoteImage(doc).catch(function(){});if(doc)prepareDeliveryNotePdfFile(doc).catch(function(){});
  const history=deliveryNotes.slice().reverse().slice(0,10);
  document.getElementById('delivery-note-history').innerHTML=history.map(function(d){return '<div class="delivery-history-row"><div><strong>'+esc(d.number)+'</strong><span>'+esc(d.date)+' · '+esc(d.from)+' → '+esc(d.to)+' · '+(d.items||[]).length+' jenis barang</span></div><button type="button" data-delivery-note-id="'+esc(d.id)+'">Lihat Surat Jalan</button></div>'}).join('');
  document.querySelectorAll('[data-delivery-note-id]').forEach(function(button){button.addEventListener('click',function(){viewDeliveryNote(this.dataset.deliveryNoteId)})});
@@ -878,6 +879,143 @@ function prepareDeliveryNoteImage(doc){
   const fileName=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_')+'.png';
   const file=new File([blob],fileName,{type:'image/png'});deliveryImageCache[doc.id]=file;return file;
  });
+}
+function loadJsPDF(){
+ if(window.jspdf&&window.jspdf.jsPDF)return Promise.resolve(window.jspdf.jsPDF);
+ if(window.__warehouseJsPDFLoading)return window.__warehouseJsPDFLoading;
+ window.__warehouseJsPDFLoading=new Promise(function(resolve,reject){
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+  script.onload=function(){if(window.jspdf&&window.jspdf.jsPDF)resolve(window.jspdf.jsPDF);else reject(new Error('Library PDF tidak berhasil dimuat'))};
+  script.onerror=function(){reject(new Error('Library PDF tidak dapat diunduh. Periksa koneksi internet lalu coba kembali'))};
+  document.head.appendChild(script);
+ });
+ return window.__warehouseJsPDFLoading;
+}
+function createDeliveryNotePdfBlob(doc){
+ return loadJsPDF().then(function(jsPDF){
+  return new Promise(function(resolve,reject){
+   try{
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+    const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight(),margin=14,contentW=pageW-margin*2;
+    let y=15;
+    const blue=[21,91,145],navy=[23,58,94],muted=[91,113,135],pale=[234,242,249],line=[205,219,232];
+    function setText(size,bold,color){pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor.apply(pdf,color||navy)}
+    function newPage(){pdf.addPage();y=17}
+    function ensureSpace(height){if(y+height>pageH-margin){newPage();return true}return false}
+    function wrapped(text,width,size,bold){
+     pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);
+     return pdf.splitTextToSize(String(text||'-'),width);
+    }
+    function drawLogo(){
+     const logo=document.querySelector('.delivery-company img');
+     if(!logo||!logo.complete||!logo.naturalWidth)return;
+     try{
+      const c=document.createElement('canvas');c.width=360;c.height=220;
+      const cx=c.getContext('2d');cx.clearRect(0,0,c.width,c.height);cx.drawImage(logo,0,0,c.width,c.height);
+      pdf.addImage(c.toDataURL('image/png'),'PNG',margin,y,27,16);
+     }catch(e){}
+    }
+    drawLogo();
+    setText(15,true,navy);pdf.text('PT ABDI PUTRA PRATAMA',margin+32,y+6);
+    setText(7,true,muted);pdf.text('WAREHOUSE MANAGEMENT SYSTEM',margin+32,y+11);
+    setText(17,true,blue);pdf.text('SURAT JALAN',pageW-margin,y+5,{align:'right'});
+    setText(9,true,navy);pdf.text(String(doc.number||'-'),pageW-margin,y+11,{align:'right'});
+    setText(8,false,muted);pdf.text('Tanggal: '+String(doc.date||'-'),pageW-margin,y+16,{align:'right'});
+    y+=23;pdf.setDrawColor.apply(pdf,blue);pdf.setLineWidth(0.8);pdf.line(margin,y,pageW-margin,y);y+=7;
+
+    const gap=5,colW=(contentW-gap)/2,cardTop=y;
+    function addressCard(x,title,name,plant,address){
+     const inner=colW-8,nameLines=wrapped(name,inner-19,8,false),addressLines=wrapped(address,inner-19,7.5,false);
+     const cardH=16+nameLines.length*4+addressLines.length*3.7+12;
+     pdf.setFillColor(247,250,253);pdf.setDrawColor.apply(pdf,line);pdf.roundedRect(x,cardTop,colW,cardH,2,2,'FD');
+     setText(8,true,blue);pdf.text(title.toUpperCase(),x+4,cardTop+6);
+     setText(7,true,muted);pdf.text('Nama',x+4,cardTop+12);
+     setText(8,false,navy);pdf.text(nameLines,x+22,cardTop+12);
+     let ay=cardTop+12+nameLines.length*4+3;
+     setText(7,true,muted);pdf.text('Gudang',x+4,ay);
+     setText(8,false,navy);pdf.text(String(plant||'-'),x+22,ay);
+     ay+=5;setText(7,true,muted);pdf.text('Alamat',x+4,ay);
+     setText(7.5,false,navy);pdf.text(addressLines,x+22,ay);
+     return cardH;
+    }
+    const senderH=addressCard(margin,'Pengirim',doc.sender,doc.from,doc.senderAddress);
+    const receiverH=addressCard(margin+colW+gap,'Penerima',doc.receiver,doc.to,doc.receiverAddress);
+    y=cardTop+Math.max(senderH,receiverH)+7;
+    [['Nama Operator',doc.operator||'-'],['Keterangan',doc.notes||'-']].forEach(function(row){
+     const labelW=31,lines=wrapped(row[1],contentW-labelW-2,8,false),rowH=Math.max(5,lines.length*4+1);
+     ensureSpace(rowH+2);setText(7.5,true,muted);pdf.text(row[0]+':',margin,y);
+     setText(8,false,navy);pdf.text(lines,margin+labelW,y);y+=rowH+2;
+    });
+    y+=3;
+    function tableHeader(){
+     const widths=[10,34,contentW-10-34-40,40],heads=['No','Kode Barang','Nama Barang','Quantity'];
+     pdf.setFillColor.apply(pdf,pale);pdf.setDrawColor.apply(pdf,line);pdf.rect(margin,y,contentW,8,'FD');
+     let x=margin;heads.forEach(function(label,i){setText(7.5,true,navy);pdf.text(label,i===2?x+2:x+widths[i]/2,y+5.2,{align:i===2?'left':'center'});x+=widths[i]});y+=8;
+     return widths;
+    }
+    let widths=tableHeader();
+    (doc.items||[]).forEach(function(item,index){
+     const nameLines=wrapped(item.name,widths[2]-4,8,false),codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3,7.5,false),qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[3]-3,8,true);
+     const rowH=Math.max(9,Math.max(nameLines.length,codeLines.length,qtyLines.length)*4+4);
+     if(y+rowH>pageH-margin){newPage();widths=tableHeader()}
+     pdf.setDrawColor.apply(pdf,line);pdf.setFillColor(index%2?252:255,index%2?253:255,index%2?255:255);pdf.rect(margin,y,contentW,rowH,'FD');
+     let x=margin;const cells=[String(index+1),null,null,null];
+     setText(8,false,navy);pdf.text(cells[0],x+widths[0]/2,y+rowH/2+1,{align:'center'});x+=widths[0];
+     setText(7.5,false,navy);pdf.text(codeLines,x+widths[1]/2,y+rowH/2-((codeLines.length-1)*2)+1,{align:'center'});x+=widths[1];
+     setText(8,false,navy);pdf.text(nameLines,x+2,y+rowH/2-((nameLines.length-1)*2)+1);x+=widths[2];
+     setText(8,true,navy);pdf.text(qtyLines,x+widths[3]/2,y+rowH/2-((qtyLines.length-1)*2)+1,{align:'center'});
+     let vx=margin;for(let i=0;i<widths.length-1;i++){vx+=widths[i];pdf.line(vx,y,vx,y+rowH)}
+     y+=rowH;
+    });
+    ensureSpace(10);pdf.setFillColor(242,246,250);pdf.setDrawColor.apply(pdf,line);pdf.rect(margin,y,contentW,9,'FD');
+    setText(8,true,navy);pdf.text('Total Jenis Barang',pageW-margin-48,y+6,{align:'right'});
+    pdf.text(String((doc.items||[]).length)+' item',pageW-margin-4,y+6,{align:'right'});y+=18;
+    ensureSpace(35);
+    const sigGap=14,sigW=(contentW-sigGap)/2;
+    [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,i){
+     const x=margin+i*(sigW+sigGap);setText(8,false,navy);pdf.text(sig[0],x+sigW/2,y,{align:'center'});
+     pdf.setDrawColor(125,145,165);pdf.line(x+8,y+27,x+sigW-8,y+27);
+     setText(8,true,navy);pdf.text(String(sig[1]||'-'),x+sigW/2,y+32,{align:'center',maxWidth:sigW-5});
+    });
+    const pageCount=pdf.getNumberOfPages();
+    for(let page=1;page<=pageCount;page++){pdf.setPage(page);setText(7,false,muted);pdf.text('PT ABDI PUTRA PRATAMA | '+String(doc.number||''),margin,pageH-6);pdf.text('Halaman '+page+' / '+pageCount,pageW-margin,pageH-6,{align:'right'})}
+    resolve(pdf.output('blob'));
+   }catch(error){reject(error)}
+  });
+ });
+}
+function prepareDeliveryNotePdfFile(doc){
+ if(!doc)return Promise.reject(new Error('Surat Jalan tidak ditemukan'));
+ if(deliveryPdfCache[doc.id])return Promise.resolve(deliveryPdfCache[doc.id]);
+ return createDeliveryNotePdfBlob(doc).then(function(blob){
+  const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
+  const file=new File([blob],'Surat-Jalan-'+safe+'.pdf',{type:'application/pdf'});
+  deliveryPdfCache[doc.id]=file;return file;
+ });
+}
+function downloadDeliveryNotePdf(){
+ const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat diunduh.');return}
+ prepareDeliveryNotePdfFile(doc).then(function(file){
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},5000);
+ }).catch(function(err){alert('PDF Surat Jalan gagal dibuat: '+err.message)});
+}
+function shareDeliveryNoteWhatsApp(){
+ const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat dibagikan.');return}
+ const lines=['SURAT JALAN PT ABDI PUTRA PRATAMA','No. Surat Jalan: '+doc.number,'Tanggal: '+doc.date,'Pengirim: '+doc.sender+' ('+doc.from+')','Penerima: '+doc.receiver+' ('+doc.to+')','Daftar barang:'].concat((doc.items||[]).map(function(item,index){return (index+1)+'. '+item.code+' - '+item.name+' - '+fmt(item.qty)+' '+item.unit})).concat(['File PDF Surat Jalan dilampirkan.']);
+ const message=encodeURIComponent(lines.join('\n'));
+ const existing=deliveryPdfCache[doc.id];
+ if(existing&&navigator.share&&navigator.canShare&&navigator.canShare({files:[existing]})){
+  navigator.share({files:[existing],title:'Surat Jalan '+doc.number,text:'Surat Jalan PT Abdi Putra Pratama '+doc.number}).catch(function(err){if(err&&err.name!=='AbortError')alert('Berbagi file PDF tidak berhasil. Gunakan tombol Unduh PDF Surat Jalan, lalu lampirkan PDF di WhatsApp.')});
+  return;
+ }
+ const waWindow=window.open('about:blank','_blank');
+ prepareDeliveryNotePdfFile(doc).then(function(file){
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},7000);
+  const waUrl='https://wa.me/?text='+message;
+  if(waWindow)waWindow.location.href=waUrl;else window.open(waUrl,'_blank','noopener');
+  alert('PDF Surat Jalan berhasil diunduh. Di WhatsApp, buka chat tujuan lalu lampirkan file PDF yang baru diunduh sebelum mengirim.');
+ }).catch(function(err){if(waWindow)waWindow.close();alert('PDF Surat Jalan gagal dibuat: '+err.message)});
 }
 function downloadDeliveryNoteImage(){
  const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat diunduh.');return}
