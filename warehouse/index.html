@@ -216,7 +216,7 @@ input,select,textarea{font-size:16px;min-height:44px}
  .delivery-history-row{align-items:flex-start;flex-direction:column}
 }
 @media print{
- @page{size:A5 portrait;margin:9mm}
+ @page{size:A5 landscape;margin:7mm}
  body.print-delivery .sidebar,body.print-delivery .topbar,body.print-delivery .foot{display:none!important}
  body.print-delivery .app,body.print-delivery .main,body.print-delivery .content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
  body.print-delivery #page-transfer{display:block!important;visibility:visible!important;position:static!important}
@@ -226,7 +226,7 @@ input,select,textarea{font-size:16px;min-height:44px}
  body.print-delivery #delivery-note-panel .panel-body{display:block!important;padding:0!important}
  body.print-delivery #delivery-note-print{display:block!important;visibility:visible!important}
  body.print-delivery #delivery-note-print *{visibility:visible!important}
- body.print-delivery .delivery-note-sheet{max-width:none;border:0;padding:12mm}
+ body.print-delivery .delivery-note-sheet{width:100%;max-width:none;box-sizing:border-box;border:0;padding:4mm}
 }
 
 /* Multi-select and bulk inventory editing */
@@ -426,8 +426,8 @@ input,select,textarea{font-size:16px;min-height:44px}
   </div></div>
  </div>
  <div id="delivery-note-panel" class="panel delivery-note-panel hidden">
-  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="downloadDeliveryNotePdf()">Unduh PDF A5</button><button class="btn primary" type="button" onclick="shareDeliveryNoteWhatsApp()">Unduh PDF & Buka WhatsApp</button><button class="btn" type="button" onclick="printDeliveryNote()">Cetak A5 / PDF</button></div></div>
-  <div class="panel-body"><div id="delivery-note-print"></div><div class="hint delivery-share-hint">Klik Unduh PDF & Buka WhatsApp untuk mengunduh dokumen dan membuka WhatsApp Web dengan pesan Surat Jalan yang sudah disiapkan. Lampirkan PDF yang terunduh sebelum menekan kirim.</div></div>
+  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="downloadDeliveryNotePdf()">Unduh PDF A5 Landscape</button><button class="btn primary" type="button" onclick="shareDeliveryNoteWhatsApp()">Unduh PDF A5 Landscape & Buka WhatsApp</button><button class="btn" type="button" onclick="printDeliveryNote()">Cetak A5 Landscape / PDF</button></div></div>
+  <div class="panel-body"><div id="delivery-note-print"></div><div class="hint delivery-share-hint">Klik Unduh PDF A5 Landscape & Buka WhatsApp untuk mengunduh dokumen dan membuka WhatsApp Web dengan pesan Surat Jalan yang sudah disiapkan. Lampirkan PDF yang terunduh sebelum menekan kirim.</div></div>
   <div class="delivery-history-wrap"><div class="delivery-section-title">Riwayat Surat Jalan</div><div id="delivery-note-history"></div></div>
  </div>
 </section>
@@ -896,90 +896,97 @@ function createDeliveryNotePdfBlob(doc){
  return loadJsPDF().then(function(jsPDF){
   return new Promise(function(resolve,reject){
    try{
-    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a5',compress:true});
-    const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight(),margin=14,contentW=pageW-margin*2;
-    let y=15;
+    const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a5',compress:true});
+    const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight(),margin=9,contentW=pageW-margin*2;
+    let y=8;
     const blue=[21,91,145],navy=[23,58,94],muted=[91,113,135],pale=[234,242,249],line=[205,219,232];
     function setText(size,bold,color){pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor.apply(pdf,color||navy)}
-    function newPage(){pdf.addPage();y=17}
-    function ensureSpace(height){if(y+height>pageH-margin){newPage();return true}return false}
+    function newPage(){pdf.addPage('a5','landscape');y=9}
     function wrapped(text,width,size,bold){
      pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);
      return pdf.splitTextToSize(String(text||'-'),width);
     }
+    function ensureSpace(height){if(y+height>pageH-margin){newPage();return true}return false}
     function drawLogo(){
      const logo=document.querySelector('.delivery-company img');
      if(!logo||!logo.complete||!logo.naturalWidth)return;
      try{
       const c=document.createElement('canvas');c.width=360;c.height=220;
       const cx=c.getContext('2d');cx.clearRect(0,0,c.width,c.height);cx.drawImage(logo,0,0,c.width,c.height);
-      pdf.addImage(c.toDataURL('image/png'),'PNG',margin,y,27,16);
+      pdf.addImage(c.toDataURL('image/png'),'PNG',margin,y,23,14);
      }catch(e){}
     }
     drawLogo();
-    setText(15,true,navy);pdf.text('PT ABDI PUTRA PRATAMA',margin+32,y+6);
-    setText(7,true,muted);pdf.text('WAREHOUSE MANAGEMENT SYSTEM',margin+32,y+11);
-    setText(17,true,blue);pdf.text('SURAT JALAN',pageW-margin,y+5,{align:'right'});
-    setText(9,true,navy);pdf.text(String(doc.number||'-'),pageW-margin,y+11,{align:'right'});
-    setText(8,false,muted);pdf.text('Tanggal: '+String(doc.date||'-'),pageW-margin,y+16,{align:'right'});
-    y+=23;pdf.setDrawColor.apply(pdf,blue);pdf.setLineWidth(0.8);pdf.line(margin,y,pageW-margin,y);y+=7;
+    setText(12,true,navy);pdf.text('PT ABDI PUTRA PRATAMA',margin+28,y+5);
+    setText(6.3,true,muted);pdf.text('WAREHOUSE MANAGEMENT SYSTEM',margin+28,y+9.5);
+    setText(15,true,blue);pdf.text('SURAT JALAN',pageW-margin,y+4.5,{align:'right'});
+    setText(8,true,navy);pdf.text(String(doc.number||'-'),pageW-margin,y+9.5,{align:'right'});
+    setText(7,false,muted);pdf.text('Tanggal: '+String(doc.date||'-'),pageW-margin,y+14,{align:'right'});
+    y+=18;pdf.setDrawColor.apply(pdf,blue);pdf.setLineWidth(0.7);pdf.line(margin,y,pageW-margin,y);y+=4;
 
     const gap=5,colW=(contentW-gap)/2,cardTop=y;
     function addressCard(x,title,name,plant,address){
-     const inner=colW-8,nameLines=wrapped(name,inner-19,8,false),addressLines=wrapped(address,inner-19,7.5,false);
-     const cardH=16+nameLines.length*4+addressLines.length*3.7+12;
-     pdf.setFillColor(247,250,253);pdf.setDrawColor.apply(pdf,line);pdf.roundedRect(x,cardTop,colW,cardH,2,2,'FD');
-     setText(8,true,blue);pdf.text(title.toUpperCase(),x+4,cardTop+6);
-     setText(7,true,muted);pdf.text('Nama',x+4,cardTop+12);
-     setText(8,false,navy);pdf.text(nameLines,x+22,cardTop+12);
-     let ay=cardTop+12+nameLines.length*4+3;
-     setText(7,true,muted);pdf.text('Gudang',x+4,ay);
-     setText(8,false,navy);pdf.text(String(plant||'-'),x+22,ay);
-     ay+=5;setText(7,true,muted);pdf.text('Alamat',x+4,ay);
-     setText(7.5,false,navy);pdf.text(addressLines,x+22,ay);
+     const nameLines=wrapped(name,colW-30,6.8,false),addressLines=wrapped(address,colW-30,6.3,false);
+     const cardH=Math.max(25,15+nameLines.length*3.1+addressLines.length*3.0+7);
+     pdf.setFillColor(247,250,253);pdf.setDrawColor.apply(pdf,line);pdf.roundedRect(x,cardTop,colW,cardH,1.5,1.5,'FD');
+     setText(6.8,true,blue);pdf.text(title.toUpperCase(),x+3,cardTop+4.5);
+     let rowY=cardTop+9;
+     setText(6.2,true,muted);pdf.text('Nama',x+3,rowY);
+     setText(6.8,false,navy);pdf.text(nameLines,x+19,rowY);
+     rowY+=Math.max(3.4,nameLines.length*3.1);
+     setText(6.2,true,muted);pdf.text('Gudang',x+3,rowY);
+     setText(6.8,false,navy);pdf.text(String(plant||'-'),x+19,rowY);
+     rowY+=3.4;setText(6.2,true,muted);pdf.text('Alamat',x+3,rowY);
+     setText(6.3,false,navy);pdf.text(addressLines,x+19,rowY);
      return cardH;
     }
     const senderH=addressCard(margin,'Pengirim',doc.sender,doc.from,doc.senderAddress);
     const receiverH=addressCard(margin+colW+gap,'Penerima',doc.receiver,doc.to,doc.receiverAddress);
-    y=cardTop+Math.max(senderH,receiverH)+7;
+    y=cardTop+Math.max(senderH,receiverH)+4;
+
     [['Nama Operator',doc.operator||'-'],['Keterangan',doc.notes||'-']].forEach(function(row){
-     const labelW=31,lines=wrapped(row[1],contentW-labelW-2,8,false),rowH=Math.max(5,lines.length*4+1);
-     ensureSpace(rowH+2);setText(7.5,true,muted);pdf.text(row[0]+':',margin,y);
-     setText(8,false,navy);pdf.text(lines,margin+labelW,y);y+=rowH+2;
+     const labelW=27,lines=wrapped(row[1],contentW-labelW-2,6.8,false),rowH=Math.max(3.6,lines.length*3.2);
+     ensureSpace(rowH+1);setText(6.4,true,muted);pdf.text(row[0]+':',margin,y);
+     setText(6.8,false,navy);pdf.text(lines,margin+labelW,y);y+=rowH+1;
     });
-    y+=3;
+    y+=2;
     function tableHeader(){
-     const widths=[10,34,contentW-10-34-40,40],heads=['No','Kode Barang','Nama Barang','Quantity'];
-     pdf.setFillColor.apply(pdf,pale);pdf.setDrawColor.apply(pdf,line);pdf.rect(margin,y,contentW,8,'FD');
-     let x=margin;heads.forEach(function(label,i){setText(7.5,true,navy);pdf.text(label,i===2?x+2:x+widths[i]/2,y+5.2,{align:i===2?'left':'center'});x+=widths[i]});y+=8;
+     const widths=[9,31,contentW-9-31-35,35],heads=['No','Kode Barang','Nama Barang','Quantity'];
+     pdf.setFillColor.apply(pdf,pale);pdf.setDrawColor.apply(pdf,line);pdf.rect(margin,y,contentW,7,'FD');
+     let x=margin;heads.forEach(function(label,i){setText(6.8,true,navy);pdf.text(label,i===2?x+2:x+widths[i]/2,y+4.7,{align:i===2?'left':'center'});x+=widths[i]});y+=7;
      return widths;
     }
     let widths=tableHeader();
     (doc.items||[]).forEach(function(item,index){
-     const nameLines=wrapped(item.name,widths[2]-4,8,false),codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3,7.5,false),qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[3]-3,8,true);
-     const rowH=Math.max(9,Math.max(nameLines.length,codeLines.length,qtyLines.length)*4+4);
-     if(y+rowH>pageH-margin){newPage();widths=tableHeader()}
+     const nameLines=wrapped(item.name,widths[2]-4,7,false),codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3,6.7,false),qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[3]-3,7,true);
+     const rowH=Math.max(7.2,Math.max(nameLines.length,codeLines.length,qtyLines.length)*3.3+2.6);
+     if(y+rowH+39>pageH-margin){newPage();widths=tableHeader()}
      pdf.setDrawColor.apply(pdf,line);pdf.setFillColor(index%2?252:255,index%2?253:255,index%2?255:255);pdf.rect(margin,y,contentW,rowH,'FD');
-     let x=margin;const cells=[String(index+1),null,null,null];
-     setText(8,false,navy);pdf.text(cells[0],x+widths[0]/2,y+rowH/2+1,{align:'center'});x+=widths[0];
-     setText(7.5,false,navy);pdf.text(codeLines,x+widths[1]/2,y+rowH/2-((codeLines.length-1)*2)+1,{align:'center'});x+=widths[1];
-     setText(8,false,navy);pdf.text(nameLines,x+2,y+rowH/2-((nameLines.length-1)*2)+1);x+=widths[2];
-     setText(8,true,navy);pdf.text(qtyLines,x+widths[3]/2,y+rowH/2-((qtyLines.length-1)*2)+1,{align:'center'});
+     let x=margin;
+     setText(6.8,false,navy);pdf.text(String(index+1),x+widths[0]/2,y+rowH/2+1,{align:'center'});x+=widths[0];
+     setText(6.7,false,navy);pdf.text(codeLines,x+widths[1]/2,y+rowH/2-((codeLines.length-1)*1.65)+1,{align:'center'});x+=widths[1];
+     setText(7,false,navy);pdf.text(nameLines,x+2,y+rowH/2-((nameLines.length-1)*1.65)+1);x+=widths[2];
+     setText(7,true,navy);pdf.text(qtyLines,x+widths[3]/2,y+rowH/2-((qtyLines.length-1)*1.65)+1,{align:'center'});
      let vx=margin;for(let i=0;i<widths.length-1;i++){vx+=widths[i];pdf.line(vx,y,vx,y+rowH)}
      y+=rowH;
     });
-    ensureSpace(10);pdf.setFillColor(242,246,250);pdf.setDrawColor.apply(pdf,line);pdf.rect(margin,y,contentW,9,'FD');
-    setText(8,true,navy);pdf.text('Total Jenis Barang',pageW-margin-48,y+6,{align:'right'});
-    pdf.text(String((doc.items||[]).length)+' item',pageW-margin-4,y+6,{align:'right'});y+=18;
-    ensureSpace(35);
-    const sigGap=14,sigW=(contentW-sigGap)/2;
+
+    ensureSpace(39);
+    pdf.setFillColor(242,246,250);pdf.setDrawColor.apply(pdf,line);pdf.rect(margin,y,contentW,7,'FD');
+    setText(7,true,navy);pdf.text('Total Jenis Barang',pageW-margin-44,y+4.7,{align:'right'});
+    pdf.text(String((doc.items||[]).length)+' item',pageW-margin-3,y+4.7,{align:'right'});y+=12;
+
+    const sigGap=18,sigW=(contentW-sigGap)/2;
     [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,i){
-     const x=margin+i*(sigW+sigGap);setText(8,false,navy);pdf.text(sig[0],x+sigW/2,y,{align:'center'});
-     pdf.setDrawColor(125,145,165);pdf.line(x+8,y+27,x+sigW-8,y+27);
-     setText(8,true,navy);pdf.text(String(sig[1]||'-'),x+sigW/2,y+32,{align:'center',maxWidth:sigW-5});
+     const x=margin+i*(sigW+sigGap);setText(7,false,navy);pdf.text(sig[0],x+sigW/2,y,{align:'center'});
+     pdf.setDrawColor(125,145,165);pdf.line(x+8,y+17,x+sigW-8,y+17);
+     setText(7,true,navy);pdf.text(String(sig[1]||'-'),x+sigW/2,y+21,{align:'center',maxWidth:sigW-5});
     });
     const pageCount=pdf.getNumberOfPages();
-    for(let page=1;page<=pageCount;page++){pdf.setPage(page);setText(7,false,muted);pdf.text('PT ABDI PUTRA PRATAMA | '+String(doc.number||''),margin,pageH-6);pdf.text('Halaman '+page+' / '+pageCount,pageW-margin,pageH-6,{align:'right'})}
+    for(let page=1;page<=pageCount;page++){
+     pdf.setPage(page);setText(6,false,muted);pdf.text('PT ABDI PUTRA PRATAMA | '+String(doc.number||''),margin,pageH-4);
+     pdf.text('Halaman '+page+' / '+pageCount,pageW-margin,pageH-4,{align:'right'});
+    }
     resolve(pdf.output('blob'));
    }catch(error){reject(error)}
   });
