@@ -358,6 +358,95 @@ body.cloud-lock .app{display:none}
  .operator{gap:6px}
 }
 
+/* Refreshed warehouse login cover */
+body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
+.cloud-gate{
+ position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
+ padding:24px;
+ background:#173b57 url("assets/warehouse-login-bg.svg") center center/cover no-repeat;
+ isolation:isolate;overflow-y:auto;
+}
+.cloud-gate::before{
+ content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:linear-gradient(90deg,rgba(5,28,49,.34),rgba(8,38,65,.18) 48%,rgba(5,28,49,.32));
+}
+.cloud-gate.hidden{display:none}
+.cloud-gate-card{
+ position:relative;z-index:1;width:min(100%,470px);max-height:calc(100vh - 40px);overflow:auto;
+ background:rgba(255,255,255,.97);border:1px solid rgba(220,235,247,.95);
+ border-radius:22px;padding:27px 30px 30px;box-shadow:0 26px 90px rgba(3,22,40,.36);
+ backdrop-filter:blur(14px);
+}
+.cloud-gate-card::after{
+ content:"";position:absolute;left:0;right:0;bottom:0;height:8px;border-radius:0 0 22px 22px;
+ background:linear-gradient(90deg,#0a3e7d 0%,#4da6e5 48%,#0755a5 100%);
+}
+.cloud-gate-brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin:0 0 18px}
+.cloud-gate-logo{width:108px;height:58px;margin:0 0 10px;background:transparent;border-radius:0;display:flex;align-items:center;justify-content:center}
+.cloud-gate-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.cloud-gate-card h1{
+ margin:0 0 7px;font-size:21px;line-height:1.2;letter-spacing:.015em;color:#153b63;
+ font-weight:850;text-align:center;
+}
+.cloud-gate-brand .eyebrow{
+ order:3;margin-top:2px;text-align:center;color:#1768ad;font-size:10px;font-weight:900;
+ letter-spacing:.19em;line-height:1.5;
+}
+.cloud-gate-intro,.cloud-gate-card p{color:#62768a;font-size:13px;line-height:1.6}
+.cloud-gate-intro{text-align:center;margin:0 auto 14px;max-width:360px}
+.cloud-gate-panel{position:relative;margin-top:14px}
+.cloud-gate-panel.hidden{display:none}
+.cloud-login-form{display:grid;gap:13px}
+.cloud-login-form .btn{width:100%;margin-top:3px}
+#cloud-login-submit{min-height:46px;font-size:15px;font-weight:800;letter-spacing:.01em;background:linear-gradient(135deg,#1768ad,#0b4f91);box-shadow:0 8px 18px rgba(15,83,145,.18)}
+#cloud-login-submit:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.cloud-auth-switch{display:block;width:100%;border:0;background:transparent;color:#1768ad;font-size:12px;font-weight:800;padding:9px 4px;margin-top:6px}
+.cloud-auth-switch:hover{text-decoration:underline}
+.cloud-gate-foot{text-align:center;margin-top:8px;padding-top:12px;border-top:1px solid #e6edf4;color:#718397;font-size:11px}
+.cloud-register-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.cloud-register-grid .field.full{grid-column:1/-1}
+.cloud-register-grid .field input,.cloud-register-grid .field select{width:100%}
+.cloud-gate-message{min-height:18px;color:#a34336;font-size:12px}
+.cloud-callout{padding:13px 14px;border-radius:10px;background:#edf7ef;color:#276541;font-size:13px}
+.cloud-callout.warning{background:#fff5e8;color:#895709}
+.cloud-callout p{margin:4px 0 0;color:inherit}
+.cloud-gate-panel>p{margin:12px 0;color:#52677e}
+.cloud-wide-button{width:100%;margin-top:9px}
+#cloud-seed-button,#cloud-use-remote-button{width:100%;margin-top:7px}
+.cloud-gate-progress{min-height:70px;display:flex;align-items:center;gap:13px;color:#24435f}
+.cloud-spinner{width:23px;height:23px;border:3px solid #dbe8f5;border-top-color:#1768ad;border-radius:50%;animation:cloud-spin .8s linear infinite}
+@keyframes cloud-spin{to{transform:rotate(360deg)}}
+.cloud-status-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #d7e4ef;background:#f7fafc;color:#4f657b;border-radius:20px;padding:6px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.cloud-status-pill i{width:8px;height:8px;border-radius:50%;background:#9aa8b6}
+.cloud-status-pill.ready{background:#eef8f0;border-color:#cfe8d4;color:#25663f}
+.cloud-status-pill.ready i{background:#28a15b}
+.cloud-status-pill.pending{background:#fff6e8;border-color:#f3dfbd;color:#8b5a0a}
+.cloud-status-pill.pending i{background:#d69a24}
+.cloud-status-pill.error{background:#fff0ee;border-color:#f1d1cc;color:#a13e35}
+.cloud-status-pill.error i{background:#d14c43}
+.cloud-signout{padding:7px 10px;min-height:32px;font-size:11px}
+@media(max-width:680px){
+ .cloud-gate{padding:13px;background-position:center center}
+ .cloud-gate-card{width:min(100%,460px);max-height:calc(100vh - 26px);padding:22px 19px 26px;border-radius:17px}
+ .cloud-gate-card::after{border-radius:0 0 17px 17px}
+ .cloud-gate-card h1{font-size:19px}
+ .cloud-gate-logo{width:90px;height:49px;margin-bottom:8px}
+ .cloud-gate-brand{margin-bottom:14px}
+ .cloud-register-grid{grid-template-columns:1fr}
+ .cloud-register-grid .field.full{grid-column:auto}
+ .cloud-status-pill{padding:6px 8px;font-size:10px}
+ .cloud-signout{padding:6px 8px;min-height:31px;font-size:10px}
+ .operator{gap:6px}
+}
+@media(max-height:700px){
+ .cloud-gate{align-items:flex-start}
+ .cloud-gate-card{margin:auto 0}
+}
+@media(prefers-reduced-motion:reduce){
+ .cloud-gate{background-position:center center}
+ #cloud-login-submit{transition:none}
+}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -607,16 +696,18 @@ body.cloud-lock .app{display:none}
 
 <div id="cloud-gate" class="cloud-gate" role="dialog" aria-modal="true" aria-labelledby="cloud-gate-title">
  <div class="cloud-gate-card">
-  <div class="cloud-gate-logo"><img src="assets/logo-app.svg" alt="Logo APP"></div>
-  <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div>
-  <h1 id="cloud-gate-title">PT ABDI PUTRA PRATAMA</h1>
+  <div class="cloud-gate-brand">
+   <div class="cloud-gate-logo"><img src="assets/logo-app.svg" alt="Logo APP PT Abdi Putra Pratama"></div>
+   <h1 id="cloud-gate-title">PT ABDI PUTRA PRATAMA</h1>
+   <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div>
+  </div>
   <p class="cloud-gate-intro" id="cloud-gate-intro">Masuk menggunakan akun warehouse untuk membuka data bersama dari komputer dan smartphone.</p>
 
   <section id="cloud-panel-login" class="cloud-gate-panel">
    <form id="cloud-login-form" class="cloud-login-form">
     <div class="field"><label for="cloud-login-email">Email operator</label><input id="cloud-login-email" type="email" autocomplete="username" placeholder="nama@perusahaan.com" required></div>
     <div class="field"><label for="cloud-login-password">Password</label><input id="cloud-login-password" type="password" autocomplete="current-password" placeholder="Masukkan password" required></div>
-    <button id="cloud-login-submit" class="btn primary" type="submit">Masuk & Hubungkan</button>
+    <button id="cloud-login-submit" class="btn primary" type="submit">Masuk</button>
     <div id="cloud-login-message" class="cloud-gate-message" aria-live="polite"></div>
    </form>
    <button id="cloud-register-open" class="cloud-auth-switch" type="button">Belum punya akun? Daftar sebagai operator</button>
@@ -2285,7 +2376,7 @@ document.getElementById('cloud-login-form').addEventListener('submit',async func
   message.style.color='#a34336';
   message.textContent=error&&error.message?error.message:'Login gagal. Periksa email dan password.';
  }finally{
-  button.disabled=false;button.textContent='Masuk & Hubungkan';
+  button.disabled=false;button.textContent='Masuk';
  }
 });
 document.getElementById('cloud-seed-button').addEventListener('click',warehouseCloudSeedInitial);
