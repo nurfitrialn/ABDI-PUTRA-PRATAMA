@@ -1164,15 +1164,15 @@ function createDeliveryNotePdfBlob(doc){
 
     // Measure both party cards with exactly the same column and line-height rules.
     const cardTop=30,gap=5,colW=(contentW-gap)/2;
-    const cardPadX=3.3,labelW=16.2,valueW=colW-cardPadX*2-labelW-1.5;
+    const cardPadX=3.3,labelW=16.2,valueGapAfterColon=1.5,valueW=colW-cardPadX*2-labelW-valueGapAfterColon;
     const cardTitleSize=10.2,labelSize=7.9,valueSize=8.2;
     const valueLineStep=valueSize*0.3528*lineFactor;
     function makePartyLayout(name,plant,address){
      let cursor=cardTop+10.2;
      const rows=[
-      {label:'Nama:',value:name||'—',size:valueSize,bold:false},
-      {label:'Gudang:',value:plant||'—',size:valueSize,bold:false},
-      {label:'Alamat:',value:address||'—',size:valueSize,bold:false}
+      {label:'Nama',value:name||'—',size:valueSize,bold:false},
+      {label:'Gudang',value:plant||'—',size:valueSize,bold:false},
+      {label:'Alamat',value:address||'—',size:valueSize,bold:false}
      ];
      const positioned=rows.map(function(row){
       const lines=wrapped(row.value,valueW,row.size,row.bold);
@@ -1198,8 +1198,11 @@ function createDeliveryNotePdfBlob(doc){
      layout.rows.forEach(function(row){
       setText(labelSize,true,navy);
       pdf.text(row.label,x+cardPadX,row.baseline);
+      // Titik dua diletakkan pada satu koordinat tetap untuk semua label.
+      pdf.text(':',x+cardPadX+labelW-1.5,row.baseline);
       setText(row.size,row.bold,navy);
-      pdf.text(row.lines,x+cardPadX+labelW,row.baseline,{lineHeightFactor:lineFactor});
+      // Semua nilai dimulai dari posisi yang sama setelah kolom titik dua.
+      pdf.text(row.lines,x+cardPadX+labelW+valueGapAfterColon,row.baseline,{lineHeightFactor:lineFactor});
      });
     }
     drawPartyCard(margin,'Pengirim',senderLayout);
@@ -1347,7 +1350,7 @@ function prepareDeliveryNotePdfFile(doc){
  }
  const task=createDeliveryNotePdfBlob(doc).then(function(blob){
   const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
-  const file=new File([blob],'Surat-Jalan-'+safe+'_FORMAT-FINAL.pdf',{type:'application/pdf'});
+  const file=new File([blob],'Surat-Jalan-'+safe+'_TITIK-DUA-SELARAS.pdf',{type:'application/pdf'});
   deliveryPdfCache[doc.id]=file;
   return file;
  }).catch(function(error){
