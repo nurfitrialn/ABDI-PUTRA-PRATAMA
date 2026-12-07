@@ -447,6 +447,125 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
  #cloud-login-submit{transition:none}
 }
 
+
+/* Dashboard refresh: clearer hierarchy, focused analytics and responsive layout */
+#page-dashboard{--dash-navy:#0d3154;--dash-blue:#1768ad;--dash-sky:#6eafe0;--dash-line:#e1eaf2}
+#page-dashboard .dashboard-hero{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;
+ gap:24px;margin:0 0 20px;padding:25px 28px;border:1px solid rgba(207,225,240,.75);
+ border-radius:20px;background:linear-gradient(118deg,#102f50 0%,#174d78 54%,#246a9d 100%);
+ box-shadow:0 14px 32px rgba(17,55,87,.16);color:#fff;
+}
+#page-dashboard .dashboard-hero::before{
+ content:"";position:absolute;inset:0;z-index:-1;opacity:.12;
+ background:radial-gradient(circle at 82% 18%,#fff 0 1px,transparent 2px),linear-gradient(130deg,transparent 40%,rgba(255,255,255,.16));
+ background-size:24px 24px,100% 100%;
+}
+#page-dashboard .dashboard-hero::after{
+ content:"";position:absolute;right:-65px;bottom:-150px;width:420px;height:300px;z-index:-1;
+ border:1px solid rgba(255,255,255,.12);border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 60px rgba(255,255,255,.025);
+}
+#page-dashboard .dashboard-hero .eyebrow{color:#a8d5f8;font-size:10px;letter-spacing:.2em}
+#page-dashboard .dashboard-hero .title{margin:7px 0 8px;color:#fff;font-size:30px;letter-spacing:-.045em}
+#page-dashboard .dashboard-hero .subtitle{max-width:600px;color:rgba(239,247,255,.78);font-size:13px;line-height:1.55}
+.dashboard-hero-actions{display:flex;flex-direction:column;align-items:flex-end;gap:12px;flex-shrink:0}
+#page-dashboard .date-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:8px 12px;color:#f2f8fd;font-size:11px;font-weight:700;backdrop-filter:blur(8px)}
+.dashboard-quick-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#page-dashboard .dashboard-action{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:8px 12px;border:1px solid rgba(255,255,255,.22);border-radius:9px;background:#fff;color:#15466f;font-size:11px;font-weight:850;box-shadow:0 5px 14px rgba(3,23,43,.12)}
+#page-dashboard .dashboard-action span{font-size:15px;line-height:1}
+#page-dashboard .dashboard-action-light{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.28);box-shadow:none}
+#page-dashboard .dashboard-action:hover{transform:translateY(-1px);filter:brightness(1.04)}
+#page-dashboard .dashboard-stats{gap:14px;margin-bottom:18px}
+#page-dashboard .dashboard-stats .stat{
+ position:relative;isolation:isolate;overflow:hidden;min-height:128px;padding:17px 18px 15px;
+ border:1px solid #e1eaf2;border-radius:16px;background:linear-gradient(155deg,#fff 0%,#fbfdff 100%);
+ box-shadow:0 7px 20px rgba(24,58,86,.055);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+#page-dashboard .dashboard-stats .stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#1768ad}
+#page-dashboard .dashboard-stats .stat::after{content:"";position:absolute;right:-28px;bottom:-40px;width:115px;height:115px;border-radius:50%;background:rgba(23,104,173,.035);z-index:-1}
+#page-dashboard .dashboard-stats .stat:hover{transform:translateY(-3px);border-color:#c8dcec;box-shadow:0 12px 25px rgba(24,58,86,.09)}
+#page-dashboard .dashboard-stats .stat-head{font-size:11px;font-weight:750;color:#62778a;letter-spacing:.015em}
+#page-dashboard .dashboard-stats .stat-icon{width:36px;height:36px;border-radius:11px;background:#eaf3fb;color:#155d98;font-size:16px}
+#page-dashboard .dashboard-stats .stat strong{margin:9px 0 2px;color:#102f4e;font-size:31px;line-height:1.1;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#page-dashboard .dashboard-stats .stat small{display:flex;align-items:center;gap:7px;color:#7b8d9e;font-size:10px}
+#page-dashboard .stat-trend-dot{width:6px;height:6px;border-radius:50%;background:#39a875;display:inline-block;box-shadow:0 0 0 3px #39a87518}
+#page-dashboard .dashboard-stats .stat-total::before{background:#2783bf}
+#page-dashboard .dashboard-stats .stat-total .stat-icon{background:#e8f4fc;color:#2783bf}
+#page-dashboard .dashboard-stats .stat-plant-one::before{background:#239b82}
+#page-dashboard .dashboard-stats .stat-plant-one .stat-icon{background:#e8f7f3;color:#239b82}
+#page-dashboard .dashboard-stats .stat-plant-two::before{background:#d99a36}
+#page-dashboard .dashboard-stats .stat-plant-two .stat-icon{background:#fff5e5;color:#b97816}
+#page-dashboard .dashboard-insights{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);gap:16px;align-items:stretch;margin-bottom:17px}
+#page-dashboard .dashboard-insights .dashboard-chart-panel{margin:0;min-width:0;border:1px solid #e1eaf2;border-radius:16px;box-shadow:0 7px 22px rgba(24,58,86,.055)}
+#page-dashboard .dashboard-insights .panel-head{min-height:76px;padding:15px 18px;background:linear-gradient(180deg,#fff,#fbfdff);border-bottom:1px solid #e9eff5}
+#page-dashboard .dashboard-insights .panel-head h2{margin-top:3px;color:#183b5b;font-size:14px;letter-spacing:-.015em}
+#page-dashboard .dashboard-insights .panel-head p{color:#8292a1;font-size:10px}
+#page-dashboard .panel-kicker{display:block;color:#4a8ab8;font-size:9px;font-weight:900;letter-spacing:.15em}
+#page-dashboard .dashboard-insights .panel-head .tag{border:1px solid #d8e8f4;border-radius:999px;background:#f1f7fc;color:#24638f;font-size:9px;padding:6px 9px;white-space:nowrap}
+#page-dashboard .dashboard-insights .panel-body{padding:15px 17px 16px}
+#page-dashboard .chart-legend{margin-bottom:12px;font-size:10px}
+#page-dashboard .legend-dot{width:8px;height:8px}
+#page-dashboard .category-chart{gap:13px}
+#page-dashboard .category-chart-row{grid-template-columns:minmax(126px, .36fr) minmax(0,1fr);gap:12px}
+#page-dashboard .category-chart-name{font-size:11px;line-height:1.35}
+#page-dashboard .category-chart-name small{font-size:9px;margin-top:3px}
+#page-dashboard .category-bar-line{grid-template-columns:47px minmax(40px,1fr) 58px;gap:7px;font-size:9px}
+#page-dashboard .category-bar-track{height:8px;background:#edf3f8}
+#page-dashboard .category-bar-value{font-size:10px}
+#page-dashboard .chart-note{margin-top:12px;padding-top:10px;border-top:1px solid #edf2f6;color:#8796a4;font-size:9px;line-height:1.5}
+#page-dashboard .stock-status-summary{gap:6px;margin-bottom:10px}
+#page-dashboard .stock-status-pill{padding:5px 8px;font-size:9px}
+#page-dashboard .stock-limit-chart{gap:8px;max-height:290px;overflow:auto;padding-right:4px;scrollbar-width:thin}
+#page-dashboard .stock-limit-row{padding:9px 10px;border-color:#e9eff5;border-radius:10px;background:#fcfdff}
+#page-dashboard .stock-limit-name{font-size:10px}
+#page-dashboard .stock-limit-meta{font-size:9px}
+#page-dashboard .stock-limit-current{font-size:10px}
+#page-dashboard .stock-limit-track{height:8px;margin:7px 0 6px}
+#page-dashboard .stock-limit-status{font-size:9px}
+#page-dashboard .layout{grid-template-columns:minmax(0,1.45fr) minmax(290px,.75fr);gap:16px;align-items:start}
+#page-dashboard .layout>.panel{border:1px solid #e1eaf2;border-radius:16px;box-shadow:0 7px 22px rgba(24,58,86,.055)}
+#page-dashboard .layout .panel-head{padding:15px 17px;background:linear-gradient(180deg,#fff,#fbfdff)}
+#page-dashboard .layout .panel-head h2{font-size:14px;color:#183b5b}
+#page-dashboard .layout .panel-head p{font-size:10px}
+#page-dashboard .layout .panel-head .btn{padding:8px 11px;font-size:10px;border-radius:8px}
+#page-dashboard .layout th{background:#f4f8fc;color:#718396;font-size:9px;padding:10px 12px}
+#page-dashboard .layout td{padding:11px 12px;font-size:11px;border-color:#edf2f6}
+#page-dashboard .layout td strong{font-size:10px}
+#page-dashboard #recent>div{padding:11px 0!important;border-bottom:1px solid #edf2f6!important}
+#page-dashboard #recent>div:last-child{border-bottom:0!important}
+#page-dashboard #recent>div>div b{color:#254964;font-size:11px!important}
+#page-dashboard #recent .hint{font-size:9px;color:#8797a6}
+#page-dashboard #recent .tag{align-self:center;background:#edf6fc;color:#286a9d;border-radius:8px;font-size:9px}
+@media(max-width:1120px){
+ #page-dashboard .dashboard-insights{grid-template-columns:1fr}
+ #page-dashboard .dashboard-stock-panel .stock-limit-chart{max-height:340px}
+}
+@media(max-width:850px){
+ #page-dashboard .dashboard-hero{align-items:flex-start;flex-direction:column;padding:21px}
+ #page-dashboard .dashboard-hero-actions{width:100%;align-items:flex-start}
+ #page-dashboard .dashboard-quick-actions{justify-content:flex-start}
+ #page-dashboard .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-dashboard .layout{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+ #page-dashboard .dashboard-hero{padding:18px;border-radius:15px}
+ #page-dashboard .dashboard-hero .title{font-size:24px}
+ #page-dashboard .dashboard-hero .subtitle{font-size:11px}
+ #page-dashboard .dashboard-stats{gap:9px}
+ #page-dashboard .dashboard-stats .stat{min-height:112px;padding:13px 12px}
+ #page-dashboard .dashboard-stats .stat strong{font-size:25px}
+ #page-dashboard .dashboard-stats .stat-head{font-size:10px}
+ #page-dashboard .dashboard-insights .panel-head{padding:13px}
+ #page-dashboard .dashboard-insights .panel-body{padding:13px}
+ #page-dashboard .category-chart-row{grid-template-columns:1fr;gap:6px}
+ #page-dashboard .category-bar-line{grid-template-columns:48px minmax(30px,1fr) 52px}
+ #page-dashboard .layout .panel-head{align-items:flex-start}
+ #page-dashboard .date-chip{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #page-dashboard .dashboard-stats .stat,#page-dashboard .dashboard-action{transition:none}
+}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -471,21 +590,36 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
 <header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><button id="operator-admin-button" class="btn secondary hidden" type="button" onclick="warehouseAdminOpen()">Persetujuan Akun</button><div class="avatar">WH</div><span id="cloud-user-label">Operator Warehouse</span><button class="btn secondary cloud-signout" type="button" onclick="warehouseCloudSignOut()">Keluar</button></div></header>
 <div class="content">
 <section id="page-dashboard" class="page">
- <div class="welcome"><div><div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div><h1 class="title">Dashboard Persediaan</h1><div class="subtitle">Pantau jumlah persediaan barang dari seluruh lokasi gudang.</div></div><div class="date-chip" id="today"></div></div>
- <div class="stats">
-  <div class="stat"><div class="stat-head">Total Jenis Barang <span class="stat-icon">▤</span></div><strong id="s-items">0</strong><small>Nama barang terdaftar</small></div>
-  <div class="stat"><div class="stat-head">Total Kuantitas <span class="stat-icon">▦</span></div><strong id="s-total">0</strong><small>Plant 1 + Plant 2</small></div>
-  <div class="stat"><div class="stat-head">Stok Plant 1 <span class="stat-icon">⌂</span></div><strong id="s-p1">0</strong><small>Total kuantitas di Plant 1</small></div>
-  <div class="stat"><div class="stat-head">Stok Plant 2 <span class="stat-icon">⌂</span></div><strong id="s-p2">0</strong><small>Total kuantitas di Plant 2</small></div>
+ <div class="welcome dashboard-hero">
+  <div class="dashboard-hero-copy">
+   <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div>
+   <h1 class="title">Dashboard Persediaan</h1>
+   <div class="subtitle">Pantau kondisi stok dan aktivitas gudang Plant 1 &amp; Plant 2 dalam satu tampilan.</div>
+  </div>
+  <div class="dashboard-hero-actions">
+   <div class="date-chip" id="today"></div>
+   <div class="dashboard-quick-actions">
+    <button class="btn dashboard-action" type="button" onclick="go('input')"><span>＋</span> Input Barang</button>
+    <button class="btn dashboard-action dashboard-action-light" type="button" onclick="go('report')">Lihat Laporan <span>↗</span></button>
+   </div>
+  </div>
+ </div>
+ <div class="stats dashboard-stats">
+  <div class="stat stat-items"><div class="stat-head">Total Jenis Barang <span class="stat-icon">▤</span></div><strong id="s-items">0</strong><small><span class="stat-trend-dot"></span>Nama barang terdaftar</small></div>
+  <div class="stat stat-total"><div class="stat-head">Total Kuantitas <span class="stat-icon">▦</span></div><strong id="s-total">0</strong><small><span class="stat-trend-dot"></span>Akumulasi Plant 1 + Plant 2</small></div>
+  <div class="stat stat-plant-one"><div class="stat-head">Stok Plant 1 <span class="stat-icon">⌂</span></div><strong id="s-p1">0</strong><small><span class="stat-trend-dot"></span>Total kuantitas di Plant 1</small></div>
+  <div class="stat stat-plant-two"><div class="stat-head">Stok Plant 2 <span class="stat-icon">⌂</span></div><strong id="s-p2">0</strong><small><span class="stat-trend-dot"></span>Total kuantitas di Plant 2</small></div>
  </div>
 
- <div class="panel dashboard-chart-panel">
-  <div class="panel-head"><div><h2>Komposisi Stok per Kategori dan Gudang</h2><p>Perbandingan kuantitas Plant 1 dan Plant 2 untuk setiap kategori</p></div><span class="tag">PLANT 1 vs PLANT 2</span></div>
-  <div class="panel-body"><div class="chart-legend"><span><i class="legend-dot plant-one"></i>Plant 1</span><span><i class="legend-dot plant-two"></i>Plant 2</span></div><div id="category-chart" class="category-chart" aria-live="polite"></div><p class="chart-note">Catatan: grafik menjumlahkan angka quantity per kategori. Satuan barang dapat berbeda (pcs, kg, liter, dan lainnya), sehingga angka ini merupakan akumulasi kuantitas, bukan konversi ke satuan yang sama.</p></div>
- </div>
- <div class="panel dashboard-chart-panel">
-  <div class="panel-head"><div><h2>Monitoring Batas Stok</h2><p>Perbandingan stok aktual dengan batas minimum dan maksimum Consumable, Material, dan Maintenance</p></div><span class="tag">MIN–MAX CONTROL</span></div>
-  <div class="panel-body"><div class="stock-status-summary" id="stock-status-summary"></div><div id="stock-limit-chart" class="stock-limit-chart" aria-live="polite"></div><p class="chart-note">Batas stok diatur per nama barang dan per gudang melalui menu Input Barang. Stok di bawah minimum perlu pengadaan; stok di atas maksimum perlu evaluasi pembelian atau pemakaian.</p></div>
+ <div class="dashboard-insights">
+  <div class="panel dashboard-chart-panel dashboard-category-panel">
+   <div class="panel-head"><div><span class="panel-kicker">STOCK DISTRIBUTION</span><h2>Komposisi Stok per Kategori</h2><p>Perbandingan kuantitas antar lokasi gudang</p></div><span class="tag">PLANT 1 vs PLANT 2</span></div>
+   <div class="panel-body"><div class="chart-legend"><span><i class="legend-dot plant-one"></i>Plant 1</span><span><i class="legend-dot plant-two"></i>Plant 2</span></div><div id="category-chart" class="category-chart" aria-live="polite"></div><p class="chart-note">Angka merupakan akumulasi quantity. Satuan barang dapat berbeda (pcs, kg, liter, dan lainnya), bukan konversi ke satuan yang sama.</p></div>
+  </div>
+  <div class="panel dashboard-chart-panel dashboard-stock-panel">
+   <div class="panel-head"><div><span class="panel-kicker">INVENTORY CONTROL</span><h2>Monitoring Batas Stok</h2><p>Kontrol stok minimum dan maksimum</p></div><span class="tag">MIN–MAX</span></div>
+   <div class="panel-body"><div class="stock-status-summary" id="stock-status-summary"></div><div id="stock-limit-chart" class="stock-limit-chart" aria-live="polite"></div><p class="chart-note">Batas stok diatur per barang dan per gudang melalui menu Input Barang. Stok di luar rentang perlu ditindaklanjuti.</p></div>
+  </div>
  </div>
  <div class="layout">
   <div class="panel"><div class="panel-head"><div><h2>Ringkasan Persediaan</h2><p>Barang yang sama digabung dari kedua lokasi</p></div><button class="btn secondary" onclick="go('report')">Lihat laporan →</button></div><div class="table-wrap"><table><thead><tr><th>Kode Barang</th><th>Nama Barang</th><th>Kategori</th><th>Plant 1</th><th>Plant 2</th><th>Total</th></tr></thead><tbody id="dashboard-rows"></tbody></table></div></div>
