@@ -23,7 +23,8 @@ Skema cloud menyimpan empat bagian tersebut sebagai satu snapshot agar master pe
 8. Pada **Authentication → URL Configuration**, set Site URL dan Redirect URL ke `https://nurfitrialn.github.io/ABDI-PUTRA-PRATAMA/`. Aktifkan konfirmasi email jika ingin operator memverifikasi email sebelum login.
 9. Daftarkan akun pemilik/Admin pertama dari halaman website. Setelah email dikonfirmasi, ubah `role` menjadi `admin` dan `approval_status` menjadi `approved` pada tabel `public.warehouse_operator_profiles` lewat SQL Editor. Contoh query bootstrap tersedia di bagian akhir `operator_registration.sql`.
 10. Admin menyetujui atau menolak pendaftaran operator melalui tombol **Persetujuan Akun** di aplikasi.
-11. Setelah sinkronisasi website diaktifkan, login dengan akun warehouse yang sama pada komputer dan smartphone.
+11. Untuk mengaktifkan fitur edit profil mandiri, jalankan `supabase/warehouse_profile_edit.sql` melalui **SQL Editor → New query**. Fungsi ini hanya mengizinkan pengguna yang sudah disetujui mengubah nama lengkap dan NPK miliknya sendiri; role dan status persetujuan tidak dapat diubah melalui fitur ini.
+12. Setelah sinkronisasi website diaktifkan, login dengan akun warehouse yang sama pada komputer dan smartphone.
 
 ## Migrasi pertama dari komputer
 
