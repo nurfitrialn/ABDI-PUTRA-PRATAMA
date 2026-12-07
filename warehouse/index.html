@@ -971,7 +971,7 @@ function drawDeliveryHistoryList(){
  put('history-delivery-p2p1',docs.filter(function(d){return d.from==='Plant 2'&&d.to==='Plant 1'}).length);
  document.getElementById('history-delivery-list').innerHTML=docs.length?docs.map(function(doc){
   const itemSummary=(doc.items||[]).slice(0,4).map(function(item){return item.name+' ('+fmt(item.qty)+' '+item.unit+')'}).join(' · ')+(doc.items&&doc.items.length>4?' · +'+(doc.items.length-4)+' barang lainnya':'');
-  return '<div class="history-delivery-card"><div class="history-delivery-main"><strong>'+esc(doc.number)+'</strong><p>'+esc(doc.date)+' · '+esc(doc.from)+' → '+esc(doc.to)+'</p><p>Pengirim: '+esc(doc.sender)+' · Penerima: '+esc(doc.receiver)+'</p><p>'+esc(itemSummary)+'</p></div><button class="btn secondary" type="button" data-history-delivery-id="'+esc(doc.id)+'">Lihat Surat Jalan</button></div>';
+  return '<div class="history-delivery-card"><div class="history-delivery-main"><strong>'+esc(doc.number)+'</strong><p>'+esc(doc.date)+' · '+esc(doc.from)+' → '+esc(doc.to)+'</p><p>Pengirim: '+esc(doc.sender)+' · Penerima: '+esc(doc.receiver)+'</p><p>'+esc(itemSummary)+'</p></div><button class="btn secondary" type="button" data-history-delivery-id="'+esc(doc.id)+'">Lihat PDF Surat Jalan</button></div>';
  }).join(''):'<div class="history-empty">Belum ada Surat Jalan yang sesuai dengan filter.</div>';
  document.querySelectorAll('[data-history-delivery-id]').forEach(function(button){button.addEventListener('click',function(){viewDeliveryNote(this.dataset.historyDeliveryId)})});
 }
