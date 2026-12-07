@@ -75,6 +75,20 @@ input,select,textarea{font-size:16px;min-height:44px}
  .report-filters select,.report-filters input{width:100%;min-width:0}
 }
 
+/* Unified manual and Excel input menu */
+.input-mode-switch{display:flex;gap:8px;padding:6px;margin:0 0 18px;background:#e8f0f9;border:1px solid #d7e4f1;border-radius:12px;max-width:480px}
+.input-mode-btn{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;padding:11px 16px;border:0;border-radius:9px;background:transparent;color:#45637e;font-size:13px;font-weight:800;cursor:pointer;transition:all .18s ease}
+.input-mode-btn span{font-size:17px;line-height:1}
+.input-mode-btn.active{background:#1768ad;color:#fff;box-shadow:0 3px 10px rgba(23,104,173,.2)}
+.input-mode-btn:focus-visible{outline:3px solid rgba(23,104,173,.28);outline-offset:2px}
+.import-inner-welcome{margin-top:2px}
+#import-import-panel .layout{margin-top:0}
+@media(max-width:680px){
+ .input-mode-switch{max-width:none;width:100%;position:sticky;top:0;z-index:5}
+ .input-mode-btn{padding:10px 8px;font-size:12px}
+ .import-inner-welcome{align-items:flex-start;gap:12px;flex-direction:column}
+}
+
 /* Format template shown on Excel Import page */
 .import-format-list{display:grid;gap:7px}
 .import-format-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 9px;border:1px solid #e3ebf4;border-radius:9px;background:#f9fbfe}
@@ -166,7 +180,7 @@ input,select,textarea{font-size:16px;min-height:44px}
   <button data-page="input"><span class="ico">＋</span>Input Barang</button>
   <button data-page="inventory"><span class="ico">▤</span>Data Persediaan</button>
   <button data-page="transfer"><span class="ico">⇄</span>Perpindahan Barang</button>
-  <button data-page="import"><span class="ico">⇧</span>Import Excel</button>
+  
   <button data-page="report"><span class="ico">▥</span>Laporan Keseluruhan</button>
  </nav></div>
  <div class="side-foot">INVENTORY MANAGEMENT SYSTEM<br>PLANT 1 &nbsp;•&nbsp; PLANT 2</div>
@@ -198,7 +212,11 @@ input,select,textarea{font-size:16px;min-height:44px}
 </section>
 <section id="page-input" class="page hidden">
  <div class="welcome"><div><div class="eyebrow">FORM OPERASIONAL</div><h1 class="title">Input Data Barang</h1><div class="subtitle">Catat barang dan tentukan lokasi penyimpanannya.</div></div></div>
- <div class="layout">
+ <div class="input-mode-switch" role="tablist" aria-label="Metode input barang">
+  <button type="button" id="input-mode-manual" class="input-mode-btn active" role="tab" aria-selected="true" onclick="setInputMode('manual')"><span>＋</span> Input Manual</button>
+  <button type="button" id="input-mode-excel" class="input-mode-btn" role="tab" aria-selected="false" onclick="setInputMode('excel')"><span>⇧</span> Import Excel</button>
+ </div>
+ <div id="input-manual-panel"> <div class="layout">
   <div class="panel"><div class="panel-head"><div><h2>Formulir Persediaan</h2><p>Kolom bertanda * wajib diisi</p></div><span class="tag">INPUT DATA</span></div><div class="panel-body">
    <form id="form">
     <div class="form-grid">
@@ -225,6 +243,46 @@ input,select,textarea{font-size:16px;min-height:44px}
    <div class="tip"><b>05 · Simpan data</b><span>Laporan keseluruhan otomatis menjumlahkan barang yang sama dari kedua plant.</span></div>
    <div style="display:grid;gap:9px;margin-top:15px"><div class="hint">✓ Rekap total stok otomatis</div><div class="hint">✓ Stok per plant tetap terpisah</div><div class="hint">✓ Saran nama barang otomatis</div></div>
   </div></div>
+ </div>
+
+ </div>
+
+ <div id="input-import-panel" class="hidden">
+  <div class="welcome import-inner-welcome"><div><div class="eyebrow">BULK DATA ENTRY</div><h2 class="title">Import Data dari Excel</h2><div class="subtitle">Unggah data barang secara massal menggunakan template resmi warehouse.</div></div><button class="btn secondary" type="button" onclick="downloadImportTemplate()">↓ Download Template Import</button></div>
+ <div class="layout">
+  <div class="panel"><div class="panel-head"><div><h2>Unggah File Persediaan</h2><p>Format yang didukung: .xlsx, .xls, dan .csv</p></div><span class="tag">EXCEL IMPORT</span></div><div class="panel-body">
+   <div class="field"><label for="import-file">Pilih File Excel *</label><input type="file" id="import-file" accept=".xlsx,.xls,.csv" style="width:100%;border:1px solid #d6e2ee;border-radius:9px;padding:12px;background:#fff"><div class="hint">Gunakan sheet "Data Barang" dari template dengan urutan kolom yang sama seperti Form Input Barang. Kode barang dibuat otomatis; Stok Minimum dan Stok Maksimum opsional tetapi harus diisi berpasangan.</div></div>
+   <div class="actions"><button class="btn primary" type="button" onclick="previewImport()">Periksa & Preview Data</button><button class="btn secondary" type="button" onclick="resetImport()">Reset</button></div>
+   <div id="import-summary" class="notice" style="display:block">Belum ada file yang diperiksa.</div>
+   <div id="import-errors" class="notice error" style="display:none"></div>
+   <div id="import-preview" class="table-wrap" style="display:none;margin-top:16px">
+    <h3 style="font-size:16px;margin:4px 0 10px">Pratinjau Data yang Akan Diimpor</h3>
+    <table><thead><tr><th>Kategori Barang</th><th>Satuan</th><th>Nama Barang</th><th>Lokasi Gudang</th><th>Jumlah Barang</th><th>Tanggal Pencatatan</th><th>Stok Minimum</th><th>Stok Maksimum</th><th>Nama Operator</th><th>Keterangan</th><th>Kode Otomatis</th></tr></thead><tbody id="import-preview-rows"></tbody></table>
+    <div class="hint" id="import-preview-note" style="margin-top:8px"></div>
+   </div>
+   <div class="actions"><button class="btn primary" id="confirm-import" type="button" onclick="confirmImport()" disabled>Import Data ke Sistem</button></div>
+  </div></div>
+  <div class="panel"><div class="panel-head"><div><h2>Format Template Import</h2><p>Urutan kolom mengikuti Formulir Persediaan</p></div><span class="tag">10 KOLOM</span></div><div class="panel-body">
+   <div class="import-format-list">
+    <div class="import-format-row"><span class="import-format-no">01</span><strong>Kategori Barang</strong><em>Wajib</em></div>
+    <div class="import-format-row"><span class="import-format-no">02</span><strong>Satuan</strong><em>Wajib</em></div>
+    <div class="import-format-row"><span class="import-format-no">03</span><strong>Nama Barang</strong><em>Wajib</em></div>
+    <div class="import-format-row"><span class="import-format-no">04</span><strong>Lokasi Gudang</strong><em>Wajib</em></div>
+    <div class="import-format-row"><span class="import-format-no">05</span><strong>Jumlah Barang</strong><em>Wajib · boleh 0</em></div>
+    <div class="import-format-row"><span class="import-format-no">06</span><strong>Tanggal Pencatatan</strong><em>Tanggal Excel</em></div>
+    <div class="import-format-row"><span class="import-format-no">07</span><strong>Stok Minimum</strong><em>Opsional*</em></div>
+    <div class="import-format-row"><span class="import-format-no">08</span><strong>Stok Maksimum</strong><em>Opsional*</em></div>
+    <div class="import-format-row"><span class="import-format-no">09</span><strong>Nama Operator</strong><em>Opsional</em></div>
+    <div class="import-format-row"><span class="import-format-no">10</span><strong>Keterangan</strong><em>Opsional</em></div>
+   </div>
+   <div class="import-format-foot">* Stok Minimum dan Stok Maksimum harus diisi berpasangan. Nilai minimum harus lebih kecil daripada maksimum. Jika keduanya kosong, batas stok tidak diubah.</div>
+   <div class="tip" style="margin-top:12px"><b>01 · Satu baris untuk satu lokasi</b><span>Jika barang yang sama ada di Plant 1 dan Plant 2, buat dua baris terpisah.</span></div>
+   <div class="tip"><b>02 · Kode barang otomatis</b><span>Kode barang dibuat sistem berdasarkan kategori CS, BB, MTC, BJ, WIP, atau AST. Tidak perlu dimasukkan ke template.</span></div>
+   <div class="tip"><b>03 · Preview sebelum simpan</b><span>Periksa hasil preview. Jika ada kesalahan validasi, seluruh proses import ditahan sampai file diperbaiki.</span></div>
+   <div class="notice error" style="display:block;margin-top:14px">Penting: import menambah transaksi barang masuk. Jangan mengimpor file yang sama dua kali karena quantity akan bertambah lagi.</div>
+  </div></div>
+ </div>
+
  </div>
 </section>
 
@@ -261,43 +319,6 @@ input,select,textarea{font-size:16px;min-height:44px}
  <div class="welcome"><div><div class="eyebrow">MASTER DATA</div><h1 class="title">Data Persediaan</h1><div class="subtitle">Rincian catatan barang berdasarkan lokasi gudang.</div></div><button class="btn primary" onclick="go('input')">＋ Input Barang</button></div>
  <div class="panel"><div class="panel-head"><div><h2>Rincian Stok per Lokasi</h2><p>Barang yang sama di plant berbeda ditampilkan terpisah</p></div><div class="tools"><input class="search" id="inventory-search" placeholder="Cari nama barang..."><select class="search" id="inventory-plant"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis Transaksi</th><th>Kode Barang</th><th>Nama Barang</th><th>Kategori</th><th>Gudang</th><th>Jumlah</th><th>Satuan</th><th>Operator</th><th>Aksi</th></tr></thead><tbody id="inventory-rows"></tbody></table></div></div>
 </section>
-<section id="page-import" class="page hidden">
- <div class="welcome"><div><div class="eyebrow">BULK DATA ENTRY</div><h1 class="title">Import Data dari Excel</h1><div class="subtitle">Unggah file Excel untuk menambahkan data barang ke sistem warehouse.</div></div><button class="btn secondary" type="button" onclick="downloadImportTemplate()">↓ Download Template Import</button></div>
- <div class="layout">
-  <div class="panel"><div class="panel-head"><div><h2>Unggah File Persediaan</h2><p>Format yang didukung: .xlsx, .xls, dan .csv</p></div><span class="tag">EXCEL IMPORT</span></div><div class="panel-body">
-   <div class="field"><label for="import-file">Pilih File Excel *</label><input type="file" id="import-file" accept=".xlsx,.xls,.csv" style="width:100%;border:1px solid #d6e2ee;border-radius:9px;padding:12px;background:#fff"><div class="hint">Gunakan sheet "Data Barang" dari template dengan urutan kolom yang sama seperti Form Input Barang. Kode barang dibuat otomatis; Stok Minimum dan Stok Maksimum opsional tetapi harus diisi berpasangan.</div></div>
-   <div class="actions"><button class="btn primary" type="button" onclick="previewImport()">Periksa & Preview Data</button><button class="btn secondary" type="button" onclick="resetImport()">Reset</button></div>
-   <div id="import-summary" class="notice" style="display:block">Belum ada file yang diperiksa.</div>
-   <div id="import-errors" class="notice error" style="display:none"></div>
-   <div id="import-preview" class="table-wrap" style="display:none;margin-top:16px">
-    <h3 style="font-size:16px;margin:4px 0 10px">Pratinjau Data yang Akan Diimpor</h3>
-    <table><thead><tr><th>Kategori Barang</th><th>Satuan</th><th>Nama Barang</th><th>Lokasi Gudang</th><th>Jumlah Barang</th><th>Tanggal Pencatatan</th><th>Stok Minimum</th><th>Stok Maksimum</th><th>Nama Operator</th><th>Keterangan</th><th>Kode Otomatis</th></tr></thead><tbody id="import-preview-rows"></tbody></table>
-    <div class="hint" id="import-preview-note" style="margin-top:8px"></div>
-   </div>
-   <div class="actions"><button class="btn primary" id="confirm-import" type="button" onclick="confirmImport()" disabled>Import Data ke Sistem</button></div>
-  </div></div>
-  <div class="panel"><div class="panel-head"><div><h2>Format Template Import</h2><p>Urutan kolom mengikuti Formulir Persediaan</p></div><span class="tag">10 KOLOM</span></div><div class="panel-body">
-   <div class="import-format-list">
-    <div class="import-format-row"><span class="import-format-no">01</span><strong>Kategori Barang</strong><em>Wajib</em></div>
-    <div class="import-format-row"><span class="import-format-no">02</span><strong>Satuan</strong><em>Wajib</em></div>
-    <div class="import-format-row"><span class="import-format-no">03</span><strong>Nama Barang</strong><em>Wajib</em></div>
-    <div class="import-format-row"><span class="import-format-no">04</span><strong>Lokasi Gudang</strong><em>Wajib</em></div>
-    <div class="import-format-row"><span class="import-format-no">05</span><strong>Jumlah Barang</strong><em>Wajib · boleh 0</em></div>
-    <div class="import-format-row"><span class="import-format-no">06</span><strong>Tanggal Pencatatan</strong><em>Tanggal Excel</em></div>
-    <div class="import-format-row"><span class="import-format-no">07</span><strong>Stok Minimum</strong><em>Opsional*</em></div>
-    <div class="import-format-row"><span class="import-format-no">08</span><strong>Stok Maksimum</strong><em>Opsional*</em></div>
-    <div class="import-format-row"><span class="import-format-no">09</span><strong>Nama Operator</strong><em>Opsional</em></div>
-    <div class="import-format-row"><span class="import-format-no">10</span><strong>Keterangan</strong><em>Opsional</em></div>
-   </div>
-   <div class="import-format-foot">* Stok Minimum dan Stok Maksimum harus diisi berpasangan. Nilai minimum harus lebih kecil daripada maksimum. Jika keduanya kosong, batas stok tidak diubah.</div>
-   <div class="tip" style="margin-top:12px"><b>01 · Satu baris untuk satu lokasi</b><span>Jika barang yang sama ada di Plant 1 dan Plant 2, buat dua baris terpisah.</span></div>
-   <div class="tip"><b>02 · Kode barang otomatis</b><span>Kode barang dibuat sistem berdasarkan kategori CS, BB, MTC, BJ, WIP, atau AST. Tidak perlu dimasukkan ke template.</span></div>
-   <div class="tip"><b>03 · Preview sebelum simpan</b><span>Periksa hasil preview. Jika ada kesalahan validasi, seluruh proses import ditahan sampai file diperbaiki.</span></div>
-   <div class="notice error" style="display:block;margin-top:14px">Penting: import menambah transaksi barang masuk. Jangan mengimpor file yang sama dua kali karena quantity akan bertambah lagi.</div>
-  </div></div>
- </div>
-</section>
-
 <section id="page-report" class="page hidden">
  <div class="welcome"><div><div class="eyebrow">ANALISIS & REKAPITULASI</div><h1 class="title">Laporan Barang Keseluruhan</h1><div class="subtitle">Rekap gabungan barang yang sama dari Plant 1 dan Plant 2.</div></div><div class="tools"><button class="btn secondary" onclick="exportExcel()">↓ Export Excel (.xlsx)</button><button class="btn primary" onclick="window.print()">Cetak Laporan</button></div></div>
  <div class="stats">
@@ -333,7 +354,22 @@ function codeFor(name,unit,category){const items=masterItems();const found=items
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){return Number(n||0).toLocaleString('id-ID',{maximumFractionDigits:2})}
 function put(id,value){document.getElementById(id).textContent=value}
-function go(page){document.querySelectorAll('.page').forEach(function(p){p.classList.add('hidden')});document.getElementById('page-'+page).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page)});put('breadcrumb',({dashboard:'Dashboard',input:'Input Barang',inventory:'Data Persediaan',transfer:'Perpindahan Barang',import:'Import Excel',report:'Laporan Keseluruhan'})[page]);render()}
+function setInputMode(mode){
+ const useExcel=mode==='excel';
+ document.getElementById('input-manual-panel').classList.toggle('hidden',useExcel);
+ document.getElementById('input-import-panel').classList.toggle('hidden',!useExcel);
+ const manualButton=document.getElementById('input-mode-manual'),excelButton=document.getElementById('input-mode-excel');
+ manualButton.classList.toggle('active',!useExcel);manualButton.setAttribute('aria-selected',String(!useExcel));
+ excelButton.classList.toggle('active',useExcel);excelButton.setAttribute('aria-selected',String(useExcel));
+}
+function go(page){
+ if(page==='import'){page='input';setInputMode('excel')}
+ document.querySelectorAll('.page').forEach(function(p){p.classList.add('hidden')});
+ document.getElementById('page-'+page).classList.remove('hidden');
+ document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page)});
+ put('breadcrumb',({dashboard:'Dashboard',input:'Input Barang',inventory:'Data Persediaan',transfer:'Perpindahan Barang',report:'Laporan Keseluruhan'})[page]);
+ render()
+}
 document.querySelectorAll('.nav button').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.page)})});
 const now=new Date();put('today',now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));document.getElementById('date').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');document.getElementById('transfer-date').value=document.getElementById('date').value;
 function grouped(){const map=new Map();records.forEach(function(r){const k=cleanKey(r.name)+'|'+cleanKey(r.unit);if(!map.has(k))map.set(k,{code:codeFor(r.name,r.unit,r.category),name:r.name,category:canonicalCategory(r.category),unit:r.unit,p1:0,p2:0});const x=map.get(k);if(r.plant==='Plant 1')x.p1+=Number(r.qty);else if(r.plant==='Plant 2')x.p2+=Number(r.qty)});return Array.from(map.values()).sort(function(a,b){return a.name.localeCompare(b.name,'id')})}
