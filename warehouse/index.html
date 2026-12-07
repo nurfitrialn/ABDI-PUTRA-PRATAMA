@@ -1350,7 +1350,7 @@ function prepareDeliveryNotePdfFile(doc){
   return deliveryPdfCache[doc.id] instanceof File?Promise.resolve(deliveryPdfCache[doc.id]):deliveryPdfCache[doc.id];
  }
  const task=createDeliveryNotePdfBlob(doc).then(function(blob){
-  const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
+  const safe=(doc.number||'Surat Jalan').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'');
   const file=new File([blob],'Surat Jalan - '+safe+'.pdf',{type:'application/pdf'});
   deliveryPdfCache[doc.id]=file;
   return file;
