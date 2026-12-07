@@ -900,6 +900,7 @@ function createDeliveryNotePdfBlob(doc){
    try{
     const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a5',compress:true});
     const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight(),margin=9,contentW=pageW-margin*2;
+    pdf.setProperties({title:'Surat Jalan A5 Landscape Revisi 2 - '+String(doc.number||''),subject:'Surat Jalan PT Abdi Putra Pratama'});
     let y=8;
     const blue=[21,91,145],navy=[23,58,94],muted=[91,113,135],pale=[234,242,249],line=[205,219,232];
     function setText(size,bold,color){pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor.apply(pdf,color||navy)}
@@ -974,7 +975,7 @@ function createDeliveryNotePdfBlob(doc){
     });
 
     // Blok tanda tangan dimulai jelas di bawah tabel, bukan di dalam baris terakhir.
-    let signatureLabelY=y+14;
+    let signatureLabelY=y+18;
     if(signatureLabelY+30>pageH-margin){
      newPage();
      signatureLabelY=18;
