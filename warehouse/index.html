@@ -428,7 +428,7 @@ input,select,textarea{font-size:16px;min-height:44px}
   </div></div>
  </div>
  <div id="delivery-note-panel" class="panel delivery-note-panel hidden">
-  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="downloadDeliveryNotePdf()">Unduh PDF A5 Landscape</button><button class="btn primary" type="button" onclick="shareDeliveryNoteWhatsApp()">Unduh PDF A5 Landscape & Buka WhatsApp</button><button class="btn" type="button" onclick="printDeliveryNote()">Cetak A5 Landscape / PDF</button></div></div>
+  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="downloadDeliveryNotePdf()">Unduh PDF A5 Landscape (Revisi 2)</button><button class="btn primary" type="button" onclick="shareDeliveryNoteWhatsApp()">Unduh PDF A5 Landscape (Revisi 2) & Buka WhatsApp</button><button class="btn" type="button" onclick="printDeliveryNote()">Cetak A5 Landscape / PDF</button></div></div>
   <div class="panel-body"><div id="delivery-note-print"></div><div class="hint delivery-share-hint">Klik Unduh PDF A5 Landscape & Buka WhatsApp untuk mengunduh dokumen dan membuka WhatsApp Web dengan pesan Surat Jalan yang sudah disiapkan. Lampirkan PDF yang terunduh sebelum menekan kirim.</div></div>
   <div class="delivery-history-wrap"><div class="delivery-section-title">Riwayat Surat Jalan</div><div id="delivery-note-history"></div></div>
  </div>
@@ -810,7 +810,7 @@ function drawDeliveryNoteHistory(){
  const panel=document.getElementById('delivery-note-panel');if(!panel)return;
  if(!deliveryNotes.length){panel.classList.add('hidden');return}
  panel.classList.remove('hidden');
- const doc=getActiveDeliveryNote();document.getElementById('delivery-note-print').innerHTML=buildDeliveryNoteHtml(doc);if(doc)prepareDeliveryNoteImage(doc).catch(function(){});if(doc)prepareDeliveryNotePdfFile(doc).catch(function(){});
+ const doc=getActiveDeliveryNote();document.getElementById('delivery-note-print').innerHTML=buildDeliveryNoteHtml(doc);if(doc)prepareDeliveryNoteImage(doc).catch(function(){});
  const history=deliveryNotes.slice().reverse().slice(0,10);
  document.getElementById('delivery-note-history').innerHTML=history.map(function(d){return '<div class="delivery-history-row"><div><strong>'+esc(d.number)+'</strong><span>'+esc(d.date)+' · '+esc(d.from)+' → '+esc(d.to)+' · '+(d.items||[]).length+' jenis barang</span></div><button type="button" data-delivery-note-id="'+esc(d.id)+'">Lihat Surat Jalan</button></div>'}).join('');
  document.querySelectorAll('[data-delivery-note-id]').forEach(function(button){button.addEventListener('click',function(){viewDeliveryNote(this.dataset.deliveryNoteId)})});
@@ -962,7 +962,7 @@ function createDeliveryNotePdfBlob(doc){
     (doc.items||[]).forEach(function(item,index){
      const nameLines=wrapped(item.name,widths[2]-4,7,false),codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3,6.7,false),qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[3]-3,7,true);
      const rowH=Math.max(7.2,Math.max(nameLines.length,codeLines.length,qtyLines.length)*3.3+2.6);
-     if(y+rowH+37>pageH-margin){newPage();widths=tableHeader()}
+     if(y+rowH+42>pageH-margin){newPage();widths=tableHeader()}
      pdf.setDrawColor.apply(pdf,line);pdf.setFillColor(index%2?252:255,index%2?253:255,index%2?255:255);pdf.rect(margin,y,contentW,rowH,'FD');
      let x=margin;
      setText(6.8,false,navy);pdf.text(String(index+1),x+widths[0]/2,y+rowH/2+1,{align:'center'});x+=widths[0];
@@ -973,17 +973,23 @@ function createDeliveryNotePdfBlob(doc){
      y+=rowH;
     });
 
-    // Blok tanda tangan: jarak dari tabel, label, garis, dan nama dibuat konsisten.
-    const signatureGapFromTable=10;
-    y+=signatureGapFromTable;
-    ensureSpace(20);
+    // Blok tanda tangan dimulai jelas di bawah tabel, bukan di dalam baris terakhir.
+    let signatureLabelY=y+14;
+    if(signatureLabelY+30>pageH-margin){
+     newPage();
+     signatureLabelY=18;
+    }
     const sigGap=18,sigW=(contentW-sigGap)/2;
     [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,i){
      const x=margin+i*(sigW+sigGap);
-     setText(7,true,muted);pdf.text(sig[0],x+sigW/2,y+2,{align:'center'});
-     pdf.setDrawColor(125,145,165);pdf.setLineWidth(0.35);pdf.line(x+8,y+10,x+sigW-8,y+10);
+     setText(7,true,muted);
+     pdf.text(sig[0],x+sigW/2,signatureLabelY,{align:'center'});
+     pdf.setDrawColor(125,145,165);
+     pdf.setLineWidth(0.35);
+     pdf.line(x+8,signatureLabelY+10,x+sigW-8,signatureLabelY+10);
      const signatureName=wrapped(String(sig[1]||'-'),sigW-10,7,true);
-     setText(7,true,navy);pdf.text(signatureName,x+sigW/2,y+14,{align:'center'});
+     setText(7,true,navy);
+     pdf.text(signatureName,x+sigW/2,signatureLabelY+14,{align:'center'});
     });
     const pageCount=pdf.getNumberOfPages();
     for(let page=1;page<=pageCount;page++){
@@ -997,11 +1003,10 @@ function createDeliveryNotePdfBlob(doc){
 }
 function prepareDeliveryNotePdfFile(doc){
  if(!doc)return Promise.reject(new Error('Surat Jalan tidak ditemukan'));
- if(deliveryPdfCache[doc.id])return Promise.resolve(deliveryPdfCache[doc.id]);
  return createDeliveryNotePdfBlob(doc).then(function(blob){
   const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
-  const file=new File([blob],'Surat-Jalan-'+safe+'.pdf',{type:'application/pdf'});
-  deliveryPdfCache[doc.id]=file;return file;
+  const file=new File([blob],'Surat-Jalan-'+safe+'_A5-LANDSCAPE-REV2.pdf',{type:'application/pdf'});
+  return file;
  });
 }
 function downloadDeliveryNotePdf(){
