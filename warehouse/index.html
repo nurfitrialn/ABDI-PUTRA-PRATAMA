@@ -1247,7 +1247,7 @@ function openWhatsAppFallback(doc,lines,file){
 }
 function shareDeliveryNoteWhatsApp(){
  const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat dibagikan.');return}
- const lines=['SURAT JALAN PT ABDI PUTRA PRATAMA','No. Surat Jalan: '+doc.number,'Tanggal: '+doc.date,'Pengirim: '+doc.sender+' ('+doc.from+')','Penerima: '+doc.receiver+' ('+doc.to+')','Daftar barang:'].concat((doc.items||[]).map(function(item,index){return (index+1)+'. '+item.code+' - '+canonicalCategory(item.category)+' - '+item.name+' - '+fmt(item.qty)+' '+item.unit}));
+ const lines=(doc.items||[]).map(function(item,index){return (index+1)+'. '+item.code+' - '+canonicalCategory(item.category)+' - '+item.name+' - '+fmt(item.qty)+' '+item.unit});
  const mobile=isMobileShareDevice();
  const cached=deliveryPdfCache[doc.id];
 
