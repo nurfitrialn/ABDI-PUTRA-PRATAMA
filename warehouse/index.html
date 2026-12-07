@@ -47,6 +47,24 @@ input,select,textarea{font-size:16px;min-height:44px}
 @media(max-width:1000px){.sidebar{width:205px}.content{padding:23px 20px}.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
 @media(max-width:680px){.app{display:block}.sidebar{width:100%;padding:12px;gap:11px}.brand{padding:0 4px}.nav-label,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.topbar{height:52px;padding:0 15px}.content{padding:19px 13px 30px}.welcome{align-items:flex-start;flex-direction:column}.title{font-size:24px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:22px}.panel-body{padding:14px}.panel-head{align-items:flex-start;flex-direction:column}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.search{width:100%;min-width:0}.plant-row{flex-direction:column}.tools{width:100%}}
 @media print{.sidebar,.topbar,.btn,.tools,.foot{display:none!important}.content{padding:0;max-width:none}.page{display:none!important}#page-report{display:block!important}.panel,.stat{box-shadow:none}}
+
+/* Identitas perusahaan satu baris */
+.brand{gap:8px}
+.brand-copy{flex:1;min-width:0;line-height:1.15}
+.brand-copy strong{display:block;white-space:nowrap;font-size:9.5px;letter-spacing:0;color:#fff}
+.brand-copy small{display:none}
+@media(max-width:1000px) and (min-width:681px){
+ .sidebar{width:220px}
+ .brand{gap:7px}
+ .brand img{width:60px;height:42px;flex-basis:60px}
+ .brand-copy strong{font-size:8.8px}
+}
+@media(max-width:680px){
+ .brand{gap:12px}
+ .brand img{width:72px;height:48px;flex-basis:72px}
+ .brand-copy strong{font-size:14px;letter-spacing:.015em}
+}
+
 </style>
 </head>
 <body>
@@ -54,7 +72,7 @@ input,select,textarea{font-size:16px;min-height:44px}
 <aside class="sidebar">
  <div class="brand">
   <img src="assets/logo-app.svg" alt="Logo APP" class="brand-logo">
-  <div class="brand-copy"><strong>PT ABDI PUTRA</strong><small>PRATAMA</small></div>
+  <div class="brand-copy"><strong>PT ABDI PUTRA PRATAMA</strong></div>
  </div>
  <div><div class="nav-label">MENU UTAMA</div><nav class="nav">
   <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
