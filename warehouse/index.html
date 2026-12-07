@@ -167,6 +167,65 @@ input,select,textarea{font-size:16px;min-height:44px}
 }
 
 
+/* Surat Jalan / delivery document */
+.delivery-section-title{font-size:13px;font-weight:850;color:#173a5e;margin-bottom:10px}
+.delivery-item-entry{width:100%;padding:14px;border:1px solid #dbe7f2;border-radius:11px;background:#f8fbfe}
+.delivery-draft-wrap{border:1px solid var(--line);border-radius:9px}
+.delivery-items-table th,.delivery-items-table td{padding:10px 12px}
+.delivery-note-panel{margin-top:18px}
+.delivery-note-actions{flex-wrap:wrap}
+.delivery-note-sheet{max-width:1000px;margin:0 auto;background:#fff;color:#142b42;padding:28px;border:1px solid #dbe3ed}
+.delivery-sheet-header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:17px;border-bottom:3px solid #1b5d96}
+.delivery-company{display:flex;align-items:center;gap:12px}
+.delivery-company img{width:90px;height:55px;object-fit:contain}
+.delivery-company strong{display:block;font-size:18px;letter-spacing:.02em}
+.delivery-company small{display:block;color:#55708a;font-size:10px;letter-spacing:.12em}
+.delivery-sheet-title{text-align:right}
+.delivery-sheet-title strong{display:block;font-size:22px;letter-spacing:.08em;color:#174f7e}
+.delivery-sheet-title span{font-size:13px;font-weight:800}
+.delivery-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.delivery-meta-box{border:1px solid #dce5ee;border-radius:9px;padding:12px}
+.delivery-meta-box h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;color:#42617e;letter-spacing:.06em}
+.delivery-meta-box p{margin:3px 0;font-size:12px;line-height:1.5}
+.delivery-meta-line{display:grid;grid-template-columns:112px 1fr;gap:8px;font-size:12px;margin:5px 0}
+.delivery-note-table{width:100%;border-collapse:collapse;margin:14px 0 18px}
+.delivery-note-table th{background:#eaf2f9;color:#173a5e;border:1px solid #d7e3ee;text-align:center;padding:10px;font-size:11px}
+.delivery-note-table td{border:1px solid #d7e3ee;padding:10px;font-size:12px}
+.delivery-note-table td:first-child,.delivery-note-table td:nth-child(2),.delivery-note-table td:last-child{text-align:center}
+.delivery-note-table td:last-child{font-weight:800}
+.delivery-note-footer{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:34px;text-align:center}
+.delivery-signature{font-size:12px}
+.delivery-signature .signature-space{height:72px}
+.delivery-signature strong{display:block;border-top:1px solid #8092a5;padding-top:7px}
+.delivery-note-history{display:grid;gap:7px;padding:12px 16px;border-top:1px solid var(--line)}
+.delivery-history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e2eaf2;border-radius:8px;background:#fbfdff}
+.delivery-history-row strong{font-size:12px;color:#173a5e}
+.delivery-history-row span{display:block;color:var(--muted);font-size:10px}
+.delivery-history-row button{border:0;background:#eaf2f9;color:#155a91;border-radius:7px;padding:7px 10px;font-size:11px;font-weight:800}
+.delivery-empty{padding:25px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:680px){
+ .delivery-sheet-header{align-items:flex-start;flex-direction:column}
+ .delivery-sheet-title{text-align:left}
+ .delivery-meta-grid{grid-template-columns:1fr}
+ .delivery-note-sheet{padding:14px}
+ .delivery-company strong{font-size:14px}
+ .delivery-company img{width:68px;height:44px}
+ .delivery-meta-line{grid-template-columns:95px 1fr}
+ .delivery-history-row{align-items:flex-start;flex-direction:column}
+}
+@media print{
+ body.print-delivery .sidebar,body.print-delivery .topbar,body.print-delivery .foot{display:none!important}
+ body.print-delivery .app,body.print-delivery .main,body.print-delivery .content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
+ body.print-delivery #page-transfer{display:block!important;visibility:visible!important;position:static!important}
+ body.print-delivery #page-transfer>:not(#delivery-note-panel){display:none!important}
+ body.print-delivery #delivery-note-panel{display:block!important;visibility:visible!important;position:static!important;margin:0!important;border:0!important;box-shadow:none!important}
+ body.print-delivery #delivery-note-panel .delivery-note-actions,body.print-delivery #delivery-note-history{display:none!important}
+ body.print-delivery #delivery-note-panel .panel-body{display:block!important;padding:0!important}
+ body.print-delivery #delivery-note-print{display:block!important;visibility:visible!important}
+ body.print-delivery #delivery-note-print *{visibility:visible!important}
+ body.print-delivery .delivery-note-sheet{max-width:none;border:0;padding:12mm}
+}
+
 /* Multi-select and bulk inventory editing */
 .inventory-bulk-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;background:#f1f6fb;border-bottom:1px solid var(--line)}
 .bulk-selection-label{font-size:12px;color:#49627b;font-weight:700}
@@ -332,31 +391,41 @@ input,select,textarea{font-size:16px;min-height:44px}
  <p class="report-note">Catatan: transaksi perpindahan disimpan dan dipulihkan sebagai satu kelompok agar catatan Plant asal dan Plant tujuan tetap berpasangan.</p>
 </section>
 <section id="page-transfer" class="page hidden">
- <div class="welcome"><div><div class="eyebrow">MUTASI PERSEDIAAN</div><h1 class="title">Perpindahan Barang</h1><div class="subtitle">Pindahkan stok antar lokasi gudang dengan pemeriksaan stok otomatis.</div></div></div>
+ <div class="welcome"><div><div class="eyebrow">MUTASI PERSEDIAAN</div><h1 class="title">Perpindahan Barang & Surat Jalan</h1><div class="subtitle">Pindahkan stok antar-Plant dan buat dokumen Surat Jalan yang siap dicetak atau dibagikan melalui WhatsApp.</div></div></div>
  <div class="layout">
-  <div class="panel"><div class="panel-head"><div><h2>Formulir Perpindahan</h2><p>Stok asal akan berkurang dan stok tujuan bertambah otomatis.</p></div><span class="tag">TRANSFER</span></div><div class="panel-body">
+  <div class="panel"><div class="panel-head"><div><h2>Formulir Perpindahan & Surat Jalan</h2><p>Nomor surat jalan dibuat otomatis. Satu surat dapat memuat beberapa barang.</p></div><span class="tag">TRANSFER + SJ</span></div><div class="panel-body">
    <form id="transfer-form">
     <div class="form-grid">
-     <div class="field full"><label for="transfer-item">Nama Barang *</label><input id="transfer-item" list="known-items" placeholder="Pilih atau ketik nama barang" autocomplete="off" required><div class="hint">Gunakan nama barang yang sudah terdaftar agar kode dan satuannya tetap sama.</div></div>
+     <div class="field"><label for="transfer-doc-no">No. Surat Jalan (Otomatis)</label><input id="transfer-doc-no" readonly></div>
+     <div class="field"><label for="transfer-date">Tanggal Perpindahan *</label><input type="date" id="transfer-date" required></div>
+     <div class="field"><label for="transfer-sender">Nama Pengirim *</label><input id="transfer-sender" placeholder="Nama pengirim barang" required></div>
+     <div class="field"><label for="transfer-receiver">Nama Penerima *</label><input id="transfer-receiver" placeholder="Nama penerima barang" required></div>
      <div class="field"><label for="transfer-from">Gudang Asal *</label><select id="transfer-from" required><option>Plant 1</option><option>Plant 2</option></select></div>
      <div class="field"><label for="transfer-to">Gudang Tujuan *</label><select id="transfer-to" required><option>Plant 2</option><option>Plant 1</option></select></div>
-     <div class="field"><label for="transfer-qty">Jumlah Dipindahkan *</label><input type="number" id="transfer-qty" min="0.01" step="any" placeholder="Contoh: 25" required></div>
-     <div class="field"><label for="transfer-date">Tanggal Perpindahan *</label><input type="date" id="transfer-date" required></div>
+     <div class="field full"><label for="transfer-sender-address">Alamat Pengirim *</label><select id="transfer-sender-address" required><option value="Plant 1">Plant 1 — Kp. Babakan Rengas Jl. Raya Pebayuran No.30, RT./RW/RW.003/004, Karangsegar, Kec. Pebayuran, Kabupaten Bekasi, Jawa Barat 17710</option><option value="Plant 2">Plant 2 — Jl. Raya Pebayuran, RT.05/RW.3, Kertasari, Kec. Pebayuran, Kabupaten Bekasi, Jawa Barat 17710</option></select></div>
+     <div class="field full"><label for="transfer-receiver-address">Alamat Penerima *</label><select id="transfer-receiver-address" required><option value="Plant 1">Plant 1 — Kp. Babakan Rengas Jl. Raya Pebayuran No.30, RT./RW/RW.003/004, Karangsegar, Kec. Pebayuran, Kabupaten Bekasi, Jawa Barat 17710</option><option value="Plant 2">Plant 2 — Jl. Raya Pebayuran, RT.05/RW.3, Kertasari, Kec. Pebayuran, Kabupaten Bekasi, Jawa Barat 17710</option></select></div>
+     <div class="field full"><div class="delivery-item-entry"><div class="delivery-section-title">Tambah Barang ke Surat Jalan</div><div class="form-grid"><div class="field"><label for="transfer-item">Nama Barang</label><input id="transfer-item" list="known-items" placeholder="Pilih atau ketik nama barang" autocomplete="off"></div><div class="field"><label for="transfer-qty">Quantity</label><input type="number" id="transfer-qty" min="0.01" step="any" placeholder="Contoh: 25"></div></div><div class="tools" style="margin-top:10px"><button class="btn secondary" type="button" onclick="addTransferItem()">＋ Tambah Barang</button></div><div id="transfer-stock" class="notice">Pilih barang untuk melihat stok tersedia di gudang asal.</div></div></div>
+     <div class="field full"><label>Daftar Barang dalam Surat Jalan</label><div class="table-wrap delivery-draft-wrap"><table class="delivery-items-table"><thead><tr><th>No</th><th>Kode Barang</th><th>Nama Barang</th><th>Quantity</th><th>Aksi</th></tr></thead><tbody id="transfer-draft-rows"><tr><td colspan="5" class="empty">Belum ada barang ditambahkan ke surat jalan.</td></tr></tbody></table></div><div class="hint" id="transfer-draft-count">0 barang dalam daftar.</div></div>
      <div class="field"><label for="transfer-operator">Nama Operator</label><input id="transfer-operator" placeholder="Nama petugas"></div>
-     <div class="field"><label for="transfer-notes">Keterangan</label><input id="transfer-notes" placeholder="Nomor surat jalan / catatan"></div>
+     <div class="field"><label for="transfer-notes">Keterangan</label><input id="transfer-notes" placeholder="Nomor referensi / catatan tambahan"></div>
     </div>
-    <div id="transfer-stock" class="notice">Pilih barang untuk melihat stok tersedia di gudang asal.</div>
     <div id="transfer-notice" class="notice"></div>
-    <div class="actions"><button class="btn primary" type="submit">⇄ Proses Perpindahan</button><button class="btn secondary" type="reset">Reset Form</button></div>
+    <div class="actions"><button class="btn primary" type="submit">⇄ Proses Perpindahan & Buat Surat Jalan</button><button class="btn secondary" type="reset">Reset Form</button></div>
    </form>
   </div></div>
-  <div class="panel"><div class="panel-head"><div><h2>Ketentuan Mutasi</h2><p>Kontrol agar stok tidak salah hitung</p></div></div><div class="panel-body">
-   <div class="tip"><b>01 · Pilih barang terdaftar</b><span>Nama, kode, kategori, dan satuan mengikuti master data barang.</span></div>
-   <div class="tip"><b>02 · Tentukan asal dan tujuan</b><span>Perpindahan hanya dapat dilakukan antar Plant 1 dan Plant 2.</span></div>
-   <div class="tip"><b>03 · Validasi stok</b><span>Sistem menolak perpindahan jika stok di gudang asal tidak mencukupi.</span></div>
-   <div class="tip"><b>04 · Rekam dua sisi transaksi</b><span>Stok asal dicatat keluar dan stok tujuan dicatat masuk dalam satu transaksi.</span></div>
-   <div class="hint" style="margin-top:16px">Catatan: perpindahan tidak mengubah total persediaan perusahaan, hanya memindahkan lokasi stok.</div>
+  <div class="panel"><div class="panel-head"><div><h2>Ketentuan Mutasi</h2><p>Kontrol stok dan dokumen pengiriman</p></div></div><div class="panel-body">
+   <div class="tip"><b>01 · Nomor surat jalan otomatis</b><span>Nomor dibuat berdasarkan tanggal dan urutan dokumen pada aplikasi.</span></div>
+   <div class="tip"><b>02 · Pilih pengirim dan penerima</b><span>Alamat Plant 1 dan Plant 2 tersedia sebagai pilihan dan mengikuti gudang asal/tujuan.</span></div>
+   <div class="tip"><b>03 · Tambahkan beberapa barang</b><span>Setiap item tampil dalam tabel No, Kode Barang, Nama Barang, dan Quantity.</span></div>
+   <div class="tip"><b>04 · Validasi stok otomatis</b><span>Proses ditolak jika stok gudang asal untuk salah satu barang tidak mencukupi.</span></div>
+   <div class="tip"><b>05 · Cetak atau kirim WhatsApp</b><span>Setelah perpindahan berhasil, surat jalan dapat dicetak atau dibagikan dengan teks siap kirim melalui WhatsApp.</span></div>
+   <div class="hint" style="margin-top:16px">Perpindahan tidak mengubah total persediaan perusahaan, hanya memindahkan lokasi stok.</div>
   </div></div>
+ </div>
+ <div id="delivery-note-panel" class="panel delivery-note-panel hidden">
+  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="shareDeliveryNoteWhatsApp()">Kirim via WhatsApp</button><button class="btn primary" type="button" onclick="printDeliveryNote()">Cetak Surat Jalan</button></div></div>
+  <div class="panel-body"><div id="delivery-note-print"></div></div>
+  <div class="delivery-history-wrap"><div class="delivery-section-title">Riwayat Surat Jalan</div><div id="delivery-note-history"></div></div>
  </div>
 </section>
 
@@ -390,14 +459,19 @@ input,select,textarea{font-size:16px;min-height:44px}
 const STORAGE_KEY='warehouse_app_pt_abdi_putra_pratama_v1';
 const STOCK_LIMITS_KEY='warehouse_stock_limits_pt_app_v1';
 const TRASH_KEY='warehouse_trash_pt_app_v1';
+const DELIVERY_NOTES_KEY='warehouse_delivery_notes_pt_app_v1';
 let stockLimits=readStockLimits();
 let records=readRecords();
 let trashItems=readTrash();
 let selectedInventoryIds=[];
+let deliveryNotes=readDeliveryNotes();
+let transferDraftItems=[];
+let activeDeliveryNoteId=null;
 ensureCodes();
 function readRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return []}}
 function readStockLimits(){try{const value=JSON.parse(localStorage.getItem(STOCK_LIMITS_KEY)||'{}');return value&&typeof value==='object'?value:{}}catch(e){return {}}}
 function readTrash(){try{const value=JSON.parse(localStorage.getItem(TRASH_KEY)||'[]');return Array.isArray(value)?value:[]}catch(e){return []}}
+function readDeliveryNotes(){try{const value=JSON.parse(localStorage.getItem(DELIVERY_NOTES_KEY)||'[]');return Array.isArray(value)?value:[]}catch(e){return []}}
 function stockLimitKey(name,unit,plant){return cleanKey(name)+'|'+cleanKey(unit)+'|'+plant}
 function getStockLimit(name,unit,plant){return stockLimits[stockLimitKey(name,unit,plant)]||null}
 function persistStockLimits(){try{localStorage.setItem(STOCK_LIMITS_KEY,JSON.stringify(stockLimits));drawStockLimitChart();return true}catch(e){alert('Batas stok tidak dapat disimpan pada browser ini. Periksa ruang penyimpanan browser.');return false}}
