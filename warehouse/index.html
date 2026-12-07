@@ -962,7 +962,7 @@ function createDeliveryNotePdfBlob(doc){
     (doc.items||[]).forEach(function(item,index){
      const nameLines=wrapped(item.name,widths[2]-4,7,false),codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3,6.7,false),qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[3]-3,7,true);
      const rowH=Math.max(7.2,Math.max(nameLines.length,codeLines.length,qtyLines.length)*3.3+2.6);
-     if(y+rowH+33>pageH-margin){newPage();widths=tableHeader()}
+     if(y+rowH+37>pageH-margin){newPage();widths=tableHeader()}
      pdf.setDrawColor.apply(pdf,line);pdf.setFillColor(index%2?252:255,index%2?253:255,index%2?255:255);pdf.rect(margin,y,contentW,rowH,'FD');
      let x=margin;
      setText(6.8,false,navy);pdf.text(String(index+1),x+widths[0]/2,y+rowH/2+1,{align:'center'});x+=widths[0];
@@ -973,12 +973,16 @@ function createDeliveryNotePdfBlob(doc){
      y+=rowH;
     });
 
-    ensureSpace(33);
+    // Jarakkan blok tanda tangan dari tabel agar label tidak menempel pada garis tabel.
+    y+=7;
+    ensureSpace(27);
     const sigGap=18,sigW=(contentW-sigGap)/2;
     [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,i){
-     const x=margin+i*(sigW+sigGap);setText(7,false,navy);pdf.text(sig[0],x+sigW/2,y,{align:'center'});
-     pdf.setDrawColor(125,145,165);pdf.line(x+8,y+17,x+sigW-8,y+17);
-     setText(7,true,navy);pdf.text(String(sig[1]||'-'),x+sigW/2,y+21,{align:'center',maxWidth:sigW-5});
+     const x=margin+i*(sigW+sigGap);
+     setText(7,false,navy);pdf.text(sig[0],x+sigW/2,y,{align:'center'});
+     pdf.setDrawColor(125,145,165);pdf.setLineWidth(0.35);pdf.line(x+8,y+15,x+sigW-8,y+15);
+     const signatureName=wrapped(String(sig[1]||'-'),sigW-10,7,true);
+     setText(7,true,navy);pdf.text(signatureName,x+sigW/2,y+19,{align:'center'});
     });
     const pageCount=pdf.getNumberOfPages();
     for(let page=1;page<=pageCount;page++){
