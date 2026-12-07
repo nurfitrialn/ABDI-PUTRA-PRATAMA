@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#103b70">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>WAREHOUSE | PT ABDI PUTRA PRATAMA</title>
 <style>
 :root{--forest:#10345c;--green:#1768ad;--mint:#e8f2fc;--lime:#c8e0f7;--bg:#f3f7fc;--ink:#172b43;--muted:#65788e;--line:#dce6f1;--white:#fff;--shadow:0 10px 28px #12345a0c}
@@ -298,9 +299,52 @@ input,select,textarea{font-size:16px;min-height:44px}
 .trash-empty strong{display:block;color:var(--ink);font-size:14px;margin:8px 0 4px}
 @media(max-width:680px){.trash-actions{flex-direction:column;align-items:stretch}.trash-actions .btn{width:100%}}
 
+
+/* Cloud sync login and status */
+body.cloud-lock .app{display:none}
+.cloud-gate{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,rgba(8,35,65,.94),rgba(16,67,111,.92))}
+.cloud-gate.hidden{display:none}
+.cloud-gate-card{width:min(100%,470px);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border:1px solid #d5e3f1;border-radius:18px;padding:30px;box-shadow:0 24px 80px rgba(0,0,0,.24)}
+.cloud-gate-logo{width:76px;height:56px;margin-bottom:14px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.cloud-gate-logo img{width:100%;height:100%;object-fit:contain}
+.cloud-gate-card h1{margin:5px 0 8px;font-size:22px;line-height:1.25;color:#173451}
+.cloud-gate-intro,.cloud-gate-card p{color:#62768a;font-size:13px;line-height:1.6}
+.cloud-gate-panel{margin-top:18px}
+.cloud-gate-panel.hidden{display:none}
+.cloud-login-form{display:grid;gap:13px}
+.cloud-login-form .btn{width:100%;margin-top:3px}
+.cloud-gate-message{min-height:18px;color:#a34336;font-size:12px}
+.cloud-gate-foot{margin-top:12px;padding-top:12px;border-top:1px solid #e6edf4;color:#718397;font-size:11px}
+.cloud-callout{padding:13px 14px;border-radius:10px;background:#edf7ef;color:#276541;font-size:13px}
+.cloud-callout.warning{background:#fff5e8;color:#895709}
+.cloud-callout p{margin:4px 0 0;color:inherit}
+.cloud-gate-panel>p{margin:12px 0;color:#52677e}
+.cloud-wide-button{width:100%;margin-top:9px}
+#cloud-seed-button,#cloud-use-remote-button{width:100%;margin-top:7px}
+.cloud-gate-progress{min-height:70px;display:flex;align-items:center;gap:13px;color:#24435f}
+.cloud-spinner{width:23px;height:23px;border:3px solid #dbe8f5;border-top-color:#1768ad;border-radius:50%;animation:cloud-spin .8s linear infinite}
+@keyframes cloud-spin{to{transform:rotate(360deg)}}
+.cloud-status-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #d7e4ef;background:#f7fafc;color:#4f657b;border-radius:20px;padding:6px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.cloud-status-pill i{width:8px;height:8px;border-radius:50%;background:#9aa8b6}
+.cloud-status-pill.ready{background:#eef8f0;border-color:#cfe8d4;color:#25663f}
+.cloud-status-pill.ready i{background:#28a15b}
+.cloud-status-pill.pending{background:#fff6e8;border-color:#f3dfbd;color:#8b5a0a}
+.cloud-status-pill.pending i{background:#d69a24}
+.cloud-status-pill.error{background:#fff0ee;border-color:#f1d1cc;color:#a13e35}
+.cloud-status-pill.error i{background:#d14c43}
+.cloud-signout{padding:7px 10px;min-height:32px;font-size:11px}
+@media(max-width:680px){
+ .cloud-gate{padding:13px}
+ .cloud-gate-card{padding:23px 19px;border-radius:15px}
+ .cloud-gate-card h1{font-size:20px}
+ .cloud-status-pill{padding:6px 8px;font-size:10px}
+ .cloud-signout{padding:6px 8px;min-height:31px;font-size:10px}
+ .operator{gap:6px}
+}
+
 </style>
 </head>
-<body>
+<body class="cloud-lock">
 <div class="app">
 <aside class="sidebar">
  <div class="brand">
@@ -319,7 +363,7 @@ input,select,textarea{font-size:16px;min-height:44px}
  <div class="side-foot">INVENTORY MANAGEMENT SYSTEM<br>PLANT 1 &nbsp;•&nbsp; PLANT 2</div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><div class="avatar">WH</div><span>Operator Warehouse</span></div></header>
+<header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><div class="avatar">WH</div><span id="cloud-user-label">Operator Warehouse</span><button class="btn secondary cloud-signout" type="button" onclick="warehouseCloudSignOut()">Keluar</button></div></header>
 <div class="content">
 <section id="page-dashboard" class="page">
  <div class="welcome"><div><div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div><h1 class="title">Dashboard Persediaan</h1><div class="subtitle">Pantau jumlah persediaan barang dari seluruh lokasi gudang.</div></div><div class="date-chip" id="today"></div></div>
@@ -544,6 +588,56 @@ input,select,textarea{font-size:16px;min-height:44px}
 </section>
 <div class="foot">WAREHOUSE MANAGEMENT SYSTEM · PT ABDI PUTRA PRATAMA</div>
 </div></main></div>
+
+<div id="cloud-gate" class="cloud-gate" role="dialog" aria-modal="true" aria-labelledby="cloud-gate-title">
+ <div class="cloud-gate-card">
+  <div class="cloud-gate-logo"><img src="assets/logo-app.svg" alt="Logo APP"></div>
+  <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div>
+  <h1 id="cloud-gate-title">PT ABDI PUTRA PRATAMA</h1>
+  <p class="cloud-gate-intro" id="cloud-gate-intro">Masuk menggunakan akun warehouse untuk membuka data bersama dari komputer dan smartphone.</p>
+
+  <section id="cloud-panel-login" class="cloud-gate-panel">
+   <form id="cloud-login-form" class="cloud-login-form">
+    <div class="field"><label for="cloud-login-email">Email operator</label><input id="cloud-login-email" type="email" autocomplete="username" placeholder="nama@perusahaan.com" required></div>
+    <div class="field"><label for="cloud-login-password">Password</label><input id="cloud-login-password" type="password" autocomplete="current-password" placeholder="Masukkan password" required></div>
+    <button id="cloud-login-submit" class="btn primary" type="submit">Masuk & Hubungkan</button>
+    <div id="cloud-login-message" class="cloud-gate-message" aria-live="polite"></div>
+   </form>
+   <div class="cloud-gate-foot">Akun dibuat oleh administrator melalui Supabase. Pendaftaran umum tidak tersedia.</div>
+  </section>
+
+  <section id="cloud-panel-loading" class="cloud-gate-panel hidden">
+   <div class="cloud-gate-progress"><span class="cloud-spinner"></span><strong id="cloud-loading-message">Memeriksa data cloud...</strong></div>
+  </section>
+
+  <section id="cloud-panel-seed" class="cloud-gate-panel hidden">
+   <div class="cloud-callout"><strong>Cloud belum memiliki data awal.</strong><p id="cloud-seed-detail">Data lokal ditemukan pada perangkat ini.</p></div>
+   <p>Gunakan pilihan ini hanya pada komputer utama yang memiliki data persediaan paling lengkap. Sebelum upload, sistem akan mengunduh cadangan JSON seluruh data lokal.</p>
+   <button id="cloud-seed-button" class="btn primary" type="button">Jadikan data komputer ini sebagai data awal cloud</button>
+   <button class="btn secondary cloud-wide-button" type="button" onclick="warehouseCloudSignOut()">Keluar dahulu</button>
+  </section>
+
+  <section id="cloud-panel-empty" class="cloud-gate-panel hidden">
+   <div class="cloud-callout warning"><strong>Belum ada data di cloud.</strong><p>Perangkat ini belum memiliki data lokal yang dapat dijadikan sumber awal.</p></div>
+   <p>Silakan masuk dari komputer utama yang menyimpan data warehouse sebelumnya. Jangan menginisialisasi database dari smartphone yang masih kosong.</p>
+   <button class="btn secondary cloud-wide-button" type="button" onclick="warehouseCloudSignOut()">Keluar</button>
+  </section>
+
+  <section id="cloud-panel-conflict" class="cloud-gate-panel hidden">
+   <div class="cloud-callout warning"><strong>Data lokal berbeda dengan data cloud.</strong><p>Untuk mencegah kehilangan data, sistem tidak akan menimpa keduanya secara otomatis.</p></div>
+   <p>Unduh cadangan data lokal perangkat ini, lalu pilih apakah akan memuat data cloud sebagai sumber bersama.</p>
+   <button id="cloud-use-remote-button" class="btn primary" type="button">Unduh cadangan lokal & gunakan data cloud</button>
+   <button id="cloud-keep-local-button" class="btn secondary cloud-wide-button" type="button">Tunda sinkronisasi, tetap gunakan data lokal</button>
+  </section>
+
+  <section id="cloud-panel-error" class="cloud-gate-panel hidden">
+   <div class="cloud-callout warning"><strong id="cloud-error-title">Koneksi belum berhasil.</strong><p id="cloud-error-detail">Periksa koneksi internet dan konfigurasi Supabase.</p></div>
+   <button class="btn primary cloud-wide-button" type="button" onclick="warehouseCloudRetry()">Coba lagi</button>
+   <button class="btn secondary cloud-wide-button" type="button" onclick="warehouseCloudSignOut()">Keluar</button>
+  </section>
+ </div>
+</div>
+
 <script>
 const STORAGE_KEY='warehouse_app_pt_abdi_putra_pratama_v1';
 const STOCK_LIMITS_KEY='warehouse_stock_limits_pt_app_v1';
@@ -1589,8 +1683,425 @@ function downloadImportTemplate(){
 function hasExplicitPlantRecord(item,plant){return records.some(function(r){return cleanKey(r.name)===cleanKey(item.name)&&cleanKey(r.unit)===cleanKey(item.unit)&&r.plant===plant})}
 function exportExcel(){const sums=grouped();const detail=[['Kode Barang','Nama Barang','Gudang','Satuan','Quantity Barang']];sums.forEach(function(x){if(x.p1>0||hasExplicitPlantRecord(x,'Plant 1'))detail.push([x.code,x.name,'Plant 1',x.unit,x.p1]);if(x.p2>0||hasExplicitPlantRecord(x,'Plant 2'))detail.push([x.code,x.name,'Plant 2',x.unit,x.p2])});const recap=[['Kode Barang','Nama Barang','Kategori','Plant 1','Plant 2','Total Keseluruhan','Satuan']].concat(sums.map(function(x){return [x.code,x.name,x.category,x.p1,x.p2,x.p1+x.p2,x.unit]}));if(!window.XLSX){alert('Library Excel belum termuat. Periksa koneksi internet lalu coba kembali.');return}const wb=XLSX.utils.book_new();const ws1=XLSX.utils.aoa_to_sheet(detail);ws1['!cols']=[{wch:16},{wch:30},{wch:16},{wch:14},{wch:20}];const ws2=XLSX.utils.aoa_to_sheet(recap);ws2['!cols']=[{wch:16},{wch:30},{wch:24},{wch:14},{wch:14},{wch:22},{wch:14}];const history=[['Tanggal','Kode Barang','Nama Barang','Kategori','Gudang','Jenis Transaksi','Quantity','Satuan','Operator','Keterangan']].concat(records.slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))}).map(function(r){return [r.date,codeFor(r.name,r.unit,r.category),r.name,r.category,r.plant,r.movementType==='TRANSFER_OUT'?'Perpindahan Keluar':r.movementType==='TRANSFER_IN'?'Perpindahan Masuk':'Barang Masuk',r.qty,r.unit,r.operator||'',r.notes||'']}));const ws3=XLSX.utils.aoa_to_sheet(history);ws3['!cols']=[{wch:14},{wch:16},{wch:30},{wch:23},{wch:15},{wch:22},{wch:13},{wch:13},{wch:22},{wch:30}];XLSX.utils.book_append_sheet(wb,ws1,'Stok per Gudang');XLSX.utils.book_append_sheet(wb,ws2,'Rekap Keseluruhan');XLSX.utils.book_append_sheet(wb,ws3,'Riwayat Transaksi');XLSX.writeFile(wb,'Laporan_Warehouse_PT_Abdi_Putra_Pratama.xlsx')}
 function exportCSV(){const rows=[['Kode Barang','Nama Barang','Gudang','Satuan','Quantity Barang']];grouped().forEach(function(x){if(x.p1>0||hasExplicitPlantRecord(x,'Plant 1'))rows.push([x.code,x.name,'Plant 1',x.unit,x.p1]);if(x.p2>0||hasExplicitPlantRecord(x,'Plant 2'))rows.push([x.code,x.name,'Plant 2',x.unit,x.p2])});const csv=rows.map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Laporan_Warehouse_PT_APP.csv';a.click();URL.revokeObjectURL(url)}
-if(!document.getElementById('transfer-date').value)document.getElementById('transfer-date').value=new Date().toISOString().slice(0,10);syncTransferAddresses();refreshTransferItemOptions(false);drawTransferDraft();updateTransferDocumentNumber();
+
+/* =========================
+   SUPABASE CLOUD SYNC
+   ========================= */
+const WAREHOUSE_SUPABASE_URL='https://oxcgvdogvnoznmrslgnh.supabase.co';
+const WAREHOUSE_SUPABASE_PUBLISHABLE_KEY='sb_publishable_4B1NIaH9a788ui00dycCcQ_mZhHs-TP';
+const WAREHOUSE_CLOUD_ROW_ID='pt-abdi-putra-pratama';
+let warehouseSupabase=null;
+let warehouseCloudUser=null;
+let warehouseCloudUserId=null;
+let warehouseCloudRevision=0;
+let warehouseCloudReady=false;
+let warehouseCloudPaused=false;
+let warehouseCloudDirty=false;
+let warehouseCloudDirtyVersion=0;
+let warehouseCloudSaving=false;
+let warehouseCloudApplying=false;
+let warehouseCloudSaveTimer=null;
+let warehouseCloudChannel=null;
+let warehouseCloudPendingRemote=null;
+let warehouseCloudActivationPromise=null;
+let warehouseCloudOriginalSetItem=null;
+let warehouseCloudOriginalRemoveItem=null;
+
+function warehouseCloudStatus(message,kind){
+ const pill=document.getElementById('cloud-status-pill');
+ const text=document.getElementById('cloud-status-text');
+ if(text)text.textContent=message;
+ if(pill)pill.className='cloud-status-pill'+(kind?' '+kind:'');
+}
+function warehouseCloudGate(panel,message){
+ const gate=document.getElementById('cloud-gate');
+ const panels=['login','loading','seed','empty','conflict','error'];
+ panels.forEach(function(name){
+  const el=document.getElementById('cloud-panel-'+name);
+  if(el)el.classList.toggle('hidden',name!==panel);
+ });
+ const intro=document.getElementById('cloud-gate-intro');
+ if(intro&&message)intro.textContent=message;
+ if(gate)gate.classList.remove('hidden');
+ document.body.classList.add('cloud-lock');
+}
+function warehouseCloudUnlock(){
+ const gate=document.getElementById('cloud-gate');
+ if(gate)gate.classList.add('hidden');
+ document.body.classList.remove('cloud-lock');
+}
+function warehouseCloudLocalSnapshot(){
+ return {
+  records:readRecords(),
+  stockLimits:readStockLimits(),
+  trashItems:readTrash(),
+  deliveryNotes:readDeliveryNotes()
+ };
+}
+function warehouseCloudHasData(snapshot){
+ return !!(snapshot&&(
+  (Array.isArray(snapshot.records)&&snapshot.records.length)||
+  (snapshot.stockLimits&&Object.keys(snapshot.stockLimits).length)||
+  (Array.isArray(snapshot.trashItems)&&snapshot.trashItems.length)||
+  (Array.isArray(snapshot.deliveryNotes)&&snapshot.deliveryNotes.length)
+ ));
+}
+function warehouseCloudStable(value){
+ if(Array.isArray(value))return '['+value.map(warehouseCloudStable).join(',')+']';
+ if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(function(key){return JSON.stringify(key)+':'+warehouseCloudStable(value[key])}).join(',')+'}';
+ return JSON.stringify(value);
+}
+function warehouseCloudDownloadBackup(snapshot){
+ const backup={
+  application:'WAREHOUSE PT ABDI PUTRA PRATAMA',
+  createdAt:new Date().toISOString(),
+  source:'local-browser-before-cloud-sync',
+  payload:snapshot||warehouseCloudLocalSnapshot()
+ };
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;
+ link.download='Backup-Lokal-Warehouse-PT-APP-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(function(){URL.revokeObjectURL(url)},1500);
+}
+function warehouseCloudApplySnapshot(payload,revision,updatedAt){
+ if(!payload||!Array.isArray(payload.records)||!payload.stockLimits||typeof payload.stockLimits!=='object'||!Array.isArray(payload.trashItems)||!Array.isArray(payload.deliveryNotes)){
+  throw new Error('Format data cloud tidak lengkap. Data lokal tetap dipertahankan.');
+ }
+ warehouseCloudApplying=true;
+ try{
+  records=payload.records.map(function(row){return Object.assign({},row)});
+  stockLimits=Object.assign({},payload.stockLimits);
+  trashItems=payload.trashItems.map(function(row){return Object.assign({},row)});
+  deliveryNotes=payload.deliveryNotes.map(function(row){return Object.assign({},row)});
+  ensureCodes();
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+  localStorage.setItem(STOCK_LIMITS_KEY,JSON.stringify(stockLimits));
+  localStorage.setItem(TRASH_KEY,JSON.stringify(trashItems));
+  localStorage.setItem(DELIVERY_NOTES_KEY,JSON.stringify(deliveryNotes));
+ }finally{warehouseCloudApplying=false}
+ warehouseCloudRevision=Number(revision)||0;
+ warehouseCloudDirty=false;
+ warehouseCloudPaused=false;
+ warehouseCloudReady=true;
+ warehouseCloudPendingRemote=null;
+ render();
+ warehouseCloudStatus('Tersinkron · revisi '+warehouseCloudRevision,'ready');
+}
+function warehouseCloudInstallLocalWatchers(){
+ if(warehouseCloudOriginalSetItem)return;
+ warehouseCloudOriginalSetItem=Storage.prototype.setItem;
+ warehouseCloudOriginalRemoveItem=Storage.prototype.removeItem;
+ const watched=new Set([STORAGE_KEY,STOCK_LIMITS_KEY,TRASH_KEY,DELIVERY_NOTES_KEY]);
+ Storage.prototype.setItem=function(key,value){
+  warehouseCloudOriginalSetItem.call(this,key,value);
+  if(this===window.localStorage&&watched.has(String(key))&&!warehouseCloudApplying)warehouseCloudMarkDirty();
+ };
+ Storage.prototype.removeItem=function(key){
+  warehouseCloudOriginalRemoveItem.call(this,key);
+  if(this===window.localStorage&&watched.has(String(key))&&!warehouseCloudApplying)warehouseCloudMarkDirty();
+ };
+}
+function warehouseCloudMarkDirty(){
+ if(!warehouseCloudReady||warehouseCloudPaused)return;
+ warehouseCloudDirty=true;
+ warehouseCloudDirtyVersion++;
+ warehouseCloudStatus('Perubahan menunggu sinkronisasi','pending');
+ if(warehouseCloudSaveTimer)clearTimeout(warehouseCloudSaveTimer);
+ warehouseCloudSaveTimer=setTimeout(warehouseCloudPush,900);
+}
+function warehouseCloudStartRealtime(){
+ if(!warehouseSupabase||!warehouseCloudUser)return;
+ if(warehouseCloudChannel){warehouseSupabase.removeChannel(warehouseCloudChannel);warehouseCloudChannel=null}
+ warehouseCloudChannel=warehouseSupabase.channel('warehouse-app-state-live')
+  .on('postgres_changes',{
+   event:'*',
+   schema:'public',
+   table:'warehouse_app_state',
+   filter:'id=eq.'+WAREHOUSE_CLOUD_ROW_ID
+  },function(change){
+   const row=change&&change.new;
+   if(!row)return;
+   const incomingRevision=Number(row.revision)||0;
+   if(incomingRevision<=warehouseCloudRevision)return;
+   if(warehouseCloudSaving){warehouseCloudPendingRemote=row;return}
+   if(warehouseCloudDirty){
+    warehouseCloudPaused=true;
+    warehouseCloudReady=false;
+    warehouseCloudPendingRemote=row;
+    warehouseCloudStatus('Konflik data · perlu diperiksa','error');
+    document.getElementById('cloud-error-title').textContent='Ada perubahan dari perangkat lain.';
+    document.getElementById('cloud-error-detail').textContent='Perubahan lokal belum dikirim. Unduh cadangan lokal lalu muat data cloud terbaru agar tidak saling menimpa.';
+    warehouseCloudGate('conflict','Sinkronisasi dijeda untuk melindungi perubahan dari kedua perangkat.');
+    return;
+   }
+   try{
+    warehouseCloudApplySnapshot(row.payload,incomingRevision,row.updated_at);
+   }catch(error){
+    warehouseCloudStatus('Gagal membaca data cloud','error');
+    document.getElementById('cloud-error-title').textContent='Data cloud tidak dapat dibaca.';
+    document.getElementById('cloud-error-detail').textContent=error.message||'Format data cloud tidak sesuai.';
+    warehouseCloudGate('error','Pembaruan cloud perlu diperiksa.');
+   }
+  })
+  .subscribe(function(status){
+   if(status==='SUBSCRIBED'&&warehouseCloudReady)warehouseCloudStatus('Cloud aktif · revisi '+warehouseCloudRevision,'ready');
+   else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')warehouseCloudStatus('Realtime terputus · cek internet','pending');
+  });
+}
+function warehouseCloudAfterReady(){
+ warehouseCloudReady=true;
+ warehouseCloudPaused=false;
+ warehouseCloudInstallLocalWatchers();
+ warehouseCloudStartRealtime();
+ warehouseCloudUnlock();
+ warehouseCloudStatus('Cloud aktif · revisi '+warehouseCloudRevision,'ready');
+ const label=document.getElementById('cloud-user-label');
+ if(label)label.textContent=warehouseCloudUser&&warehouseCloudUser.email?warehouseCloudUser.email:'Operator Warehouse';
+}
+async function warehouseCloudFetchRow(){
+ const result=await warehouseSupabase.from('warehouse_app_state')
+  .select('payload,revision,updated_at')
+  .eq('id',WAREHOUSE_CLOUD_ROW_ID)
+  .maybeSingle();
+ if(result.error)throw result.error;
+ return result.data;
+}
+async function warehouseCloudActivate(session){
+ if(!session||!session.user)return;
+ if(warehouseCloudReady&&warehouseCloudUserId===session.user.id)return;
+ if(warehouseCloudActivationPromise)return warehouseCloudActivationPromise;
+ warehouseCloudUser=session.user;
+ warehouseCloudUserId=session.user.id;
+ warehouseCloudStatus('Menghubungkan cloud...','pending');
+ warehouseCloudGate('loading','Memeriksa persediaan dan riwayat di cloud.');
+ warehouseCloudActivationPromise=(async function(){
+  try{
+   const row=await warehouseCloudFetchRow();
+   const local=warehouseCloudLocalSnapshot();
+   if(!row){
+    if(warehouseCloudHasData(local)){
+     const count=(local.records||[]).length;
+     const noteCount=(local.deliveryNotes||[]).length;
+     document.getElementById('cloud-seed-detail').textContent='Perangkat ini memiliki '+count+' catatan transaksi dan '+noteCount+' Surat Jalan, ditambah batas stok/sampah jika tersedia. Gunakan hanya jika ini komputer utama dengan data paling lengkap.';
+     warehouseCloudGate('seed','Cloud masih kosong. Pilih komputer yang menyimpan data warehouse paling lengkap sebagai sumber awal.');
+    }else{
+     warehouseCloudGate('empty','Database cloud belum memiliki data. Perangkat ini juga kosong, jadi jangan dijadikan sumber awal.');
+    }
+    warehouseCloudReady=false;
+    return;
+   }
+   warehouseCloudRevision=Number(row.revision)||0;
+   if(!warehouseCloudHasData(local)||warehouseCloudStable(local)===warehouseCloudStable(row.payload)){
+    warehouseCloudApplySnapshot(row.payload,row.revision,row.updated_at);
+    warehouseCloudAfterReady();
+    return;
+   }
+   warehouseCloudPendingRemote=row;
+   warehouseCloudGate('conflict','Data lokal perangkat ini berbeda dari cloud. Unduh cadangan terlebih dahulu sebelum mengganti data lokal dengan sumber cloud.');
+   document.getElementById('cloud-error-title').textContent='Data lokal dan cloud berbeda.';
+   document.getElementById('cloud-error-detail').textContent='Sistem tidak akan menimpa data lokal secara otomatis. Anda dapat mengunduh backup JSON lalu memakai versi cloud.';
+  }catch(error){
+   warehouseCloudStatus('Koneksi cloud gagal','error');
+   document.getElementById('cloud-error-title').textContent='Tidak dapat membaca database cloud.';
+   document.getElementById('cloud-error-detail').textContent=(error&&error.message?error.message:'Periksa koneksi internet, SQL, dan pengaturan API.');
+   warehouseCloudGate('error','Koneksi database belum siap.');
+  }
+ })();
+ try{await warehouseCloudActivationPromise}finally{warehouseCloudActivationPromise=null}
+}
+async function warehouseCloudSeedInitial(){
+ if(!warehouseSupabase||!warehouseCloudUser)return;
+ const snapshot=warehouseCloudLocalSnapshot();
+ if(!warehouseCloudHasData(snapshot)){alert('Tidak ditemukan data lokal untuk dijadikan sumber awal.');return}
+ if(!confirm('Jadikan seluruh data pada komputer ini sebagai data awal cloud? Sistem akan mengunduh file backup JSON terlebih dahulu. Pastikan ini perangkat dengan data paling lengkap.'))return;
+ warehouseCloudDownloadBackup(snapshot);
+ warehouseCloudGate('loading','Mencadangkan data lokal dan mengunggah sumber awal ke cloud...');
+ warehouseCloudStatus('Mengunggah data awal...','pending');
+ try{
+  const result=await warehouseSupabase.rpc('save_warehouse_app_state',{
+   p_expected_revision:0,
+   p_payload:snapshot
+  });
+  if(result.error)throw result.error;
+  const saved=Array.isArray(result.data)?result.data[0]:result.data;
+  warehouseCloudRevision=Number(saved&&saved.new_revision)||1;
+  warehouseCloudAfterReady();
+  warehouseCloudStatus('Cloud aktif · revisi '+warehouseCloudRevision,'ready');
+  alert('Data awal berhasil diunggah ke cloud. File backup JSON juga sudah diunduh. Perangkat lain dapat login untuk mengambil data yang sama.');
+ }catch(error){
+  warehouseCloudStatus('Upload awal gagal','error');
+  document.getElementById('cloud-error-title').textContent='Data awal belum berhasil diunggah.';
+  document.getElementById('cloud-error-detail').textContent=error&&error.message?error.message:'Periksa koneksi lalu coba lagi. Data lokal tetap aman.';
+  warehouseCloudGate('error','Upload awal gagal. Data di komputer tidak diubah.');
+ }
+}
+async function warehouseCloudUseRemote(){
+ if(!warehouseCloudPendingRemote){
+  try{warehouseCloudPendingRemote=await warehouseCloudFetchRow()}catch(error){alert('Data cloud gagal dibaca: '+error.message);return}
+ }
+ if(!warehouseCloudPendingRemote)return;
+ if(!confirm('Unduh cadangan data lokal perangkat ini lalu ganti tampilan perangkat dengan data cloud terbaru? Backup JSON akan disimpan terlebih dahulu.'))return;
+ warehouseCloudDownloadBackup(warehouseCloudLocalSnapshot());
+ const row=warehouseCloudPendingRemote;
+ try{
+  warehouseCloudApplySnapshot(row.payload,row.revision,row.updated_at);
+  warehouseCloudAfterReady();
+ }catch(error){alert(error.message||'Data cloud tidak dapat diterapkan.')}
+}
+function warehouseCloudKeepLocal(){
+ warehouseCloudPaused=true;
+ warehouseCloudReady=false;
+ warehouseCloudPendingRemote=null;
+ warehouseCloudUnlock();
+ warehouseCloudStatus('Sinkronisasi dijeda','error');
+ alert('Website dibuka dengan data lokal. Perubahan perangkat ini belum disinkronkan ke cloud. Hubungkan kembali setelah data diperiksa.');
+}
+async function warehouseCloudRefresh(){
+ if(!warehouseSupabase||!warehouseCloudUser||!warehouseCloudReady||warehouseCloudPaused){
+  if(warehouseCloudUser)warehouseCloudRetry();
+  else warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk menghubungkan data bersama.');
+  return;
+ }
+ warehouseCloudStatus('Memeriksa cloud...','pending');
+ try{
+  const row=await warehouseCloudFetchRow();
+  if(!row)return;
+  const rev=Number(row.revision)||0;
+  if(rev>warehouseCloudRevision){
+   if(warehouseCloudDirty){
+    warehouseCloudPaused=true;warehouseCloudReady=false;warehouseCloudPendingRemote=row;
+    warehouseCloudGate('conflict','Cloud memiliki revisi yang lebih baru sementara perangkat ini memiliki perubahan lokal.');
+   }else{
+    warehouseCloudApplySnapshot(row.payload,rev,row.updated_at);
+    warehouseCloudStatus('Cloud diperbarui · revisi '+rev,'ready');
+   }
+  }else warehouseCloudStatus('Sudah terbaru · revisi '+warehouseCloudRevision,'ready');
+ }catch(error){warehouseCloudStatus('Gagal memeriksa cloud','error')}
+}
+async function warehouseCloudPush(){
+ if(!warehouseCloudReady||warehouseCloudPaused||!warehouseCloudDirty||warehouseCloudSaving)return;
+ const version=warehouseCloudDirtyVersion;
+ const snapshot=warehouseCloudLocalSnapshot();
+ warehouseCloudSaving=true;
+ warehouseCloudStatus('Menyimpan ke cloud...','pending');
+ try{
+  const result=await warehouseSupabase.rpc('save_warehouse_app_state',{
+   p_expected_revision:warehouseCloudRevision,
+   p_payload:snapshot
+  });
+  if(result.error)throw result.error;
+  const saved=Array.isArray(result.data)?result.data[0]:result.data;
+  warehouseCloudRevision=Number(saved&&saved.new_revision)||warehouseCloudRevision+1;
+  if(version===warehouseCloudDirtyVersion){
+   warehouseCloudDirty=false;
+   warehouseCloudStatus('Tersinkron · revisi '+warehouseCloudRevision,'ready');
+  }else{
+   warehouseCloudStatus('Ada perubahan baru · menyinkronkan','pending');
+  }
+ }catch(error){
+  const message=String(error&&error.message||error);
+  if(message.includes('SYNC_CONFLICT')){
+   try{warehouseCloudPendingRemote=await warehouseCloudFetchRow()}catch(ignore){}
+   warehouseCloudPaused=true;
+   warehouseCloudReady=false;
+   warehouseCloudGate('conflict','Perangkat lain menyimpan revisi lebih baru. Perubahan lokal tidak ditimpa.');
+   document.getElementById('cloud-error-title').textContent='Konflik sinkronisasi terdeteksi.';
+   document.getElementById('cloud-error-detail').textContent='Unduh backup lokal lalu muat data cloud terbaru. Data lokal tetap tersimpan sampai Anda memilih tindakan.';
+   warehouseCloudStatus('Konflik data · perlu diperiksa','error');
+  }else{
+   warehouseCloudStatus('Belum tersinkron · data lokal aman','pending');
+   if(warehouseCloudSaveTimer)clearTimeout(warehouseCloudSaveTimer);
+   warehouseCloudSaveTimer=setTimeout(warehouseCloudPush,12000);
+  }
+ }finally{
+  warehouseCloudSaving=false;
+  if(warehouseCloudDirty&&warehouseCloudReady&&!warehouseCloudPaused&&version!==warehouseCloudDirtyVersion){
+   if(warehouseCloudSaveTimer)clearTimeout(warehouseCloudSaveTimer);
+   warehouseCloudSaveTimer=setTimeout(warehouseCloudPush,900);
+  }
+ }
+}
+async function warehouseCloudSignOut(){
+ if(warehouseSupabase)await warehouseSupabase.auth.signOut();
+ warehouseCloudReady=false;warehouseCloudPaused=false;warehouseCloudDirty=false;
+ warehouseCloudUser=null;warehouseCloudUserId=null;warehouseCloudRevision=0;
+ if(warehouseCloudChannel){try{await warehouseSupabase.removeChannel(warehouseCloudChannel)}catch(ignore){}warehouseCloudChannel=null}
+ warehouseCloudStatus('Cloud: belum login','');
+ warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk membuka data bersama dari komputer dan smartphone.');
+}
+async function warehouseCloudRetry(){
+ if(!warehouseSupabase){warehouseCloudInit();return}
+ const result=await warehouseSupabase.auth.getSession();
+ if(result.error||!result.data.session){
+  warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk menghubungkan data bersama.');
+  return;
+ }
+ warehouseCloudActivationPromise=null;
+ await warehouseCloudActivate(result.data.session);
+}
+async function warehouseCloudInit(){
+ try{
+  if(!window.supabase||typeof window.supabase.createClient!=='function')throw new Error('Library Supabase belum termuat. Periksa koneksi internet lalu refresh halaman.');
+  warehouseSupabase=window.supabase.createClient(WAREHOUSE_SUPABASE_URL,WAREHOUSE_SUPABASE_PUBLISHABLE_KEY,{
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  });
+  warehouseSupabase.auth.onAuthStateChange(function(event,session){
+   if(event==='SIGNED_IN'&&session)setTimeout(function(){warehouseCloudActivate(session)},0);
+   if(event==='SIGNED_OUT'){
+    warehouseCloudReady=false;warehouseCloudPaused=false;warehouseCloudDirty=false;
+    warehouseCloudUser=null;warehouseCloudUserId=null;warehouseCloudRevision=0;
+    warehouseCloudStatus('Cloud: belum login','');
+    warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk membuka data bersama.');
+   }
+  });
+  const sessionResult=await warehouseSupabase.auth.getSession();
+  if(sessionResult.error)throw sessionResult.error;
+  if(sessionResult.data&&sessionResult.data.session){
+   await warehouseCloudActivate(sessionResult.data.session);
+  }else{
+   warehouseCloudStatus('Cloud: belum login','');
+   warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk membuka data bersama dari komputer dan smartphone.');
+  }
+ }catch(error){
+  warehouseCloudStatus('Konfigurasi cloud bermasalah','error');
+  document.getElementById('cloud-error-title').textContent='Koneksi Supabase belum siap.';
+  document.getElementById('cloud-error-detail').textContent=error&&error.message?error.message:'Periksa koneksi internet dan konfigurasi website.';
+  warehouseCloudGate('error','Website belum dapat mengakses layanan cloud.');
+ }
+}
+
+document.getElementById('cloud-login-form').addEventListener('submit',async function(event){
+ event.preventDefault();
+ const email=document.getElementById('cloud-login-email').value.trim();
+ const password=document.getElementById('cloud-login-password').value;
+ const button=document.getElementById('cloud-login-submit');
+ const message=document.getElementById('cloud-login-message');
+ button.disabled=true;button.textContent='Menghubungkan...';message.textContent='';
+ try{
+  if(!warehouseSupabase)throw new Error('Layanan cloud belum siap. Refresh halaman dan coba lagi.');
+  const result=await warehouseSupabase.auth.signInWithPassword({email:email,password:password});
+  if(result.error)throw result.error;
+  message.style.color='#267044';message.textContent='Login berhasil. Memeriksa data warehouse...';
+  if(result.data&&result.data.session)await warehouseCloudActivate(result.data.session);
+ }catch(error){
+  message.style.color='#a34336';
+  message.textContent=error&&error.message?error.message:'Login gagal. Periksa email dan password.';
+ }finally{
+  button.disabled=false;button.textContent='Masuk & Hubungkan';
+ }
+});
+document.getElementById('cloud-seed-button').addEventListener('click',warehouseCloudSeedInitial);
+document.getElementById('cloud-use-remote-button').addEventListener('click',warehouseCloudUseRemote);
+document.getElementById('cloud-keep-local-button').addEventListener('click',warehouseCloudKeepLocal);
+
+if(!document.getElementById('transfer-date').value)document.getElementById('transfer-date').value=new Date().toISOString().slice(0,10);
+syncTransferAddresses();refreshTransferItemOptions(false);drawTransferDraft();updateTransferDocumentNumber();
 render();
+warehouseCloudInit();
+
 </script>
 </body>
 </html>
