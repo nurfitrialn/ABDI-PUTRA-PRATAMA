@@ -510,7 +510,7 @@ function render(){const sums=grouped(),p1=sums.reduce(function(s,x){return s+x.p
  document.getElementById('dashboard-rows').innerHTML=sums.length?sums.slice(0,8).map(function(x){return '<tr><td><span class="tag">'+esc(x.code)+'</span></td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.category)+'</td><td>'+fmt(x.p1)+' '+esc(x.unit)+'</td><td>'+fmt(x.p2)+' '+esc(x.unit)+'</td><td class="num">'+fmt(x.p1+x.p2)+' '+esc(x.unit)+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Belum ada data persediaan. Silakan mulai input barang.</td></tr>';
  const recent=records.slice().reverse().slice(0,5);document.getElementById('recent').innerHTML=recent.length?recent.map(function(r){const label=r.movementType==='TRANSFER_OUT'?'Pindah keluar':r.movementType==='TRANSFER_IN'?'Pindah masuk':'Barang masuk';return '<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #edf1ed"><div><b style="font-size:13px">'+esc(r.name)+'</b><div class="hint">'+esc(label)+' · '+esc(r.plant)+' · '+esc(r.date)+'</div></div><span class="tag">'+(Number(r.qty)<0?'−':'+')+fmt(Math.abs(Number(r.qty)))+' '+esc(r.unit)+'</span></div>'}).join(''):'<div class="empty">Belum ada aktivitas input.</div>';
  const names=Array.from(new Set(records.map(function(r){return r.name}))).sort(function(a,b){return a.localeCompare(b,'id')});document.getElementById('known-items').innerHTML=names.map(function(n){return '<option value="'+esc(n)+'"></option>'}).join('');
- drawInventory();drawReport();drawCategoryChart();drawStockLimitChart();drawTrash();
+ drawInventory();drawReport();drawCategoryChart();drawStockLimitChart();drawTrash();drawDeliveryNoteHistory();
 }
 
 function stockAt(name,unit,plant,source){return (source||records).filter(function(r){return cleanKey(r.name)===cleanKey(name)&&cleanKey(r.unit)===cleanKey(unit)&&r.plant===plant}).reduce(function(sum,r){return sum+Number(r.qty||0)},0)}
@@ -720,13 +720,109 @@ function emptyTrash(){
  if(!confirm('Kosongkan seluruh Sampah? Semua data di dalamnya akan dihapus permanen dan tidak dapat dipulihkan.'))return;
  commitTrashChanges(records,[]);
 }
-function updateTransferStock(){const name=document.getElementById('transfer-item').value.trim(),from=document.getElementById('transfer-from').value;const stockEl=document.getElementById('transfer-stock');if(!name){stockEl.className='notice';stockEl.textContent='Pilih barang untuk melihat stok tersedia di gudang asal.';return}const row=records.find(function(r){return cleanKey(r.name)===cleanKey(name)});if(!row){stockEl.className='notice error';stockEl.textContent='Nama barang belum terdaftar. Input barang terlebih dahulu.';return}const available=stockAt(row.name,row.unit,from);stockEl.className=available>0?'notice ok':'notice error';stockEl.textContent='Stok tersedia di '+from+': '+fmt(available)+' '+row.unit;}
-function processTransfer(e){e.preventDefault();const name=document.getElementById('transfer-item').value.trim(),from=document.getElementById('transfer-from').value,to=document.getElementById('transfer-to').value,qty=Number(document.getElementById('transfer-qty').value),date=document.getElementById('transfer-date').value,operator=document.getElementById('transfer-operator').value.trim(),notes=document.getElementById('transfer-notes').value.trim(),notice=document.getElementById('transfer-notice'),item=records.find(function(r){return cleanKey(r.name)===cleanKey(name)});if(!item){notice.className='notice error';notice.textContent='Barang tidak ditemukan. Pilih barang yang sudah terdaftar.';return}if(from===to){notice.className='notice error';notice.textContent='Gudang asal dan tujuan harus berbeda.';return}if(!Number.isFinite(qty)||qty<=0){notice.className='notice error';notice.textContent='Jumlah perpindahan harus lebih dari nol.';return}const available=stockAt(item.name,item.unit,from);if(qty>available){notice.className='notice error';notice.textContent='Stok '+from+' tidak mencukupi. Tersedia '+fmt(available)+' '+item.unit+'.';return}const movementId='TRF-'+Date.now(),common={name:item.name,category:item.category,unit:item.unit,code:codeFor(item.name,item.unit,item.category),date:date,operator:operator,notes:notes,movementId:movementId};records.push(Object.assign({id:Date.now(),plant:from,qty:-qty,movementType:'TRANSFER_OUT'},common));records.push(Object.assign({id:Date.now()+1,plant:to,qty:qty,movementType:'TRANSFER_IN'},common));persist();notice.className='notice ok';notice.textContent='Perpindahan berhasil: '+fmt(qty)+' '+item.unit+' '+item.name+' dari '+from+' ke '+to+'.';document.getElementById('transfer-qty').value='';document.getElementById('transfer-notes').value='';updateTransferStock();}
+const PLANT_ADDRESSES={
+ 'Plant 1':'Kp. Babakan Rengas Jl. Raya Pebayuran No.30, RT./RW/RW.003/004, Karangsegar, Kec. Pebayuran, Kabupaten Bekasi, Jawa Barat 17710',
+ 'Plant 2':'Jl. Raya Pebayuran, RT.05/RW.3, Kertasari, Kec. Pebayuran, Kabupaten Bekasi, Jawa Barat 17710'
+};
+function getPlantAddress(plant){return PLANT_ADDRESSES[plant]||''}
+function generateDeliveryNoteNumber(date){
+ const compact=String(date||new Date().toISOString().slice(0,10)).replace(/-/g,'');
+ const prefix='SJ/APP/'+compact+'/';let max=0;
+ deliveryNotes.forEach(function(doc){if(String(doc.number||'').startsWith(prefix)){const n=Number(String(doc.number).slice(prefix.length));if(Number.isFinite(n)&&n>max)max=n}});
+ return prefix+String(max+1).padStart(3,'0');
+}
+function updateTransferDocumentNumber(){document.getElementById('transfer-doc-no').value=generateDeliveryNoteNumber(document.getElementById('transfer-date').value)}
+function syncTransferAddresses(){
+ document.getElementById('transfer-sender-address').value=document.getElementById('transfer-from').value;
+ document.getElementById('transfer-receiver-address').value=document.getElementById('transfer-to').value;
+ updateTransferDocumentNumber();
+}
+function drawTransferDraft(){
+ const body=document.getElementById('transfer-draft-rows');
+ body.innerHTML=transferDraftItems.length?transferDraftItems.map(function(item,index){
+  return '<tr><td>'+(index+1)+'</td><td><span class="tag">'+esc(item.code)+'</span></td><td><strong>'+esc(item.name)+'</strong></td><td class="num">'+fmt(item.qty)+' '+esc(item.unit)+'</td><td><button class="btn danger" type="button" onclick="removeTransferItem('+index+')">Hapus</button></td></tr>';
+ }).join(''):'<tr><td colspan="5" class="empty">Belum ada barang ditambahkan ke surat jalan.</td></tr>';
+ document.getElementById('transfer-draft-count').textContent=transferDraftItems.length+' jenis barang dalam daftar.';
+}
+function updateTransferStock(){
+ const name=document.getElementById('transfer-item').value.trim(),from=document.getElementById('transfer-from').value,to=document.getElementById('transfer-to').value,stockEl=document.getElementById('transfer-stock');
+ if(from===to){stockEl.className='notice error';stockEl.textContent='Gudang asal dan tujuan harus berbeda.';return}
+ if(!name){stockEl.className='notice';stockEl.textContent='Pilih barang untuk melihat stok tersedia di gudang asal.';return}
+ const row=records.find(function(r){return cleanKey(r.name)===cleanKey(name)&&!r.movementType})||records.find(function(r){return cleanKey(r.name)===cleanKey(name)});
+ if(!row){stockEl.className='notice error';stockEl.textContent='Nama barang belum terdaftar. Input barang terlebih dahulu.';return}
+ const already=transferDraftItems.filter(function(x){return cleanKey(x.name)===cleanKey(row.name)&&cleanKey(x.unit)===cleanKey(row.unit)}).reduce(function(s,x){return s+x.qty},0);
+ const available=stockAt(row.name,row.unit,from)-already;
+ stockEl.className=available>0?'notice ok':'notice error';
+ stockEl.textContent='Sisa stok yang dapat ditambahkan dari '+from+': '+fmt(Math.max(0,available))+' '+row.unit+'.'+(already?' Sudah ada '+fmt(already)+' '+row.unit+' pada daftar surat jalan.':'');
+}
+function addTransferItem(){
+ const name=document.getElementById('transfer-item').value.trim(),qty=Number(document.getElementById('transfer-qty').value),from=document.getElementById('transfer-from').value,to=document.getElementById('transfer-to').value,notice=document.getElementById('transfer-stock');
+ if(from===to){notice.className='notice error';notice.textContent='Gudang asal dan tujuan harus berbeda.';return}
+ const item=records.find(function(r){return cleanKey(r.name)===cleanKey(name)&&!r.movementType})||records.find(function(r){return cleanKey(r.name)===cleanKey(name)});
+ if(!item){notice.className='notice error';notice.textContent='Barang tidak ditemukan. Pilih barang yang sudah terdaftar.';return}
+ if(!Number.isFinite(qty)||qty<=0){notice.className='notice error';notice.textContent='Quantity yang ditambahkan harus lebih dari nol.';return}
+ const existing=transferDraftItems.find(function(x){return cleanKey(x.name)===cleanKey(item.name)&&cleanKey(x.unit)===cleanKey(item.unit)});
+ const already=existing?existing.qty:0,available=stockAt(item.name,item.unit,from);
+ if(already+qty>available){notice.className='notice error';notice.textContent='Stok '+from+' tidak mencukupi. Tersedia '+fmt(available)+' '+item.unit+'; sudah ada '+fmt(already)+' '+item.unit+' dalam daftar.';return}
+ if(existing)existing.qty+=qty;else transferDraftItems.push({name:item.name,category:canonicalCategory(item.category),unit:item.unit,code:codeFor(item.name,item.unit,item.category),qty:qty});
+ drawTransferDraft();document.getElementById('transfer-qty').value='';document.getElementById('transfer-item').value='';
+ notice.className='notice ok';notice.textContent='Barang berhasil ditambahkan ke daftar Surat Jalan.';
+}
+function removeTransferItem(index){if(index<0||index>=transferDraftItems.length)return;transferDraftItems.splice(index,1);drawTransferDraft();updateTransferStock()}
+function processTransfer(e){
+ e.preventDefault();
+ const from=document.getElementById('transfer-from').value,to=document.getElementById('transfer-to').value,date=document.getElementById('transfer-date').value,
+ sender=document.getElementById('transfer-sender').value.trim(),receiver=document.getElementById('transfer-receiver').value.trim(),
+ senderPlant=document.getElementById('transfer-sender-address').value,receiverPlant=document.getElementById('transfer-receiver-address').value,
+ operator=document.getElementById('transfer-operator').value.trim(),notes=document.getElementById('transfer-notes').value.trim(),notice=document.getElementById('transfer-notice');
+ if(from===to){notice.className='notice error';notice.textContent='Gudang asal dan tujuan harus berbeda.';return}
+ if(!sender||!receiver){notice.className='notice error';notice.textContent='Nama pengirim dan nama penerima wajib diisi.';return}
+ if(!date||!senderPlant||!receiverPlant){notice.className='notice error';notice.textContent='Tanggal dan alamat pengirim/penerima wajib dipilih.';return}
+ if(senderPlant!==from||receiverPlant!==to){notice.className='notice error';notice.textContent='Alamat pengirim harus sesuai Gudang Asal dan alamat penerima harus sesuai Gudang Tujuan.';return}
+ if(!transferDraftItems.length){notice.className='notice error';notice.textContent='Tambahkan minimal satu barang ke tabel Surat Jalan sebelum memproses perpindahan.';return}
+ for(let i=0;i<transferDraftItems.length;i++){const item=transferDraftItems[i],available=stockAt(item.name,item.unit,from);if(item.qty>available){notice.className='notice error';notice.textContent='Stok '+from+' untuk '+item.name+' tidak mencukupi. Tersedia '+fmt(available)+' '+item.unit+'.';return}}
+ const docId='SJID-'+Date.now(),docNumber=generateDeliveryNoteNumber(date),createdAt=new Date().toISOString();
+ const doc={id:docId,number:docNumber,date:date,from:from,to:to,sender:sender,receiver:receiver,senderAddress:getPlantAddress(senderPlant),receiverAddress:getPlantAddress(receiverPlant),senderAddressPlant:senderPlant,receiverAddressPlant:receiverPlant,operator:operator,notes:notes,items:transferDraftItems.map(function(x){return Object.assign({},x)}),createdAt:createdAt};
+ const nextRecords=records.slice(),base=Date.now();
+ doc.items.forEach(function(item,index){const movementId='TRF-'+base+'-'+index,common={name:item.name,category:item.category,unit:item.unit,code:item.code,date:date,operator:operator,notes:notes,movementId:movementId,deliveryNoteId:docId,deliveryNoteNo:docNumber};nextRecords.push(Object.assign({id:base+(index*2),plant:from,qty:-item.qty,movementType:'TRANSFER_OUT'},common));nextRecords.push(Object.assign({id:base+(index*2)+1,plant:to,qty:item.qty,movementType:'TRANSFER_IN'},common))});
+ const nextDeliveryNotes=deliveryNotes.concat([doc]),oldRecords=localStorage.getItem(STORAGE_KEY),oldDocs=localStorage.getItem(DELIVERY_NOTES_KEY);
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(nextRecords));localStorage.setItem(DELIVERY_NOTES_KEY,JSON.stringify(nextDeliveryNotes))}
+ catch(err){try{if(oldRecords===null)localStorage.removeItem(STORAGE_KEY);else localStorage.setItem(STORAGE_KEY,oldRecords)}catch(ignore){}try{if(oldDocs===null)localStorage.removeItem(DELIVERY_NOTES_KEY);else localStorage.setItem(DELIVERY_NOTES_KEY,oldDocs)}catch(ignore){}notice.className='notice error';notice.textContent='Perpindahan belum disimpan karena penyimpanan browser gagal. Tidak ada transaksi yang diterapkan.';return}
+ records=nextRecords;deliveryNotes=nextDeliveryNotes;activeDeliveryNoteId=docId;transferDraftItems=[];render();drawTransferDraft();updateTransferDocumentNumber();
+ document.getElementById('transfer-item').value='';document.getElementById('transfer-qty').value='';document.getElementById('transfer-notes').value='';
+ notice.className='notice ok';notice.textContent='Perpindahan '+doc.items.length+' jenis barang berhasil dicatat. Surat Jalan '+docNumber+' siap dicetak atau dikirim melalui WhatsApp.';
+ document.getElementById('delivery-note-panel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function getActiveDeliveryNote(){return deliveryNotes.find(function(d){return String(d.id)===String(activeDeliveryNoteId)})||deliveryNotes[deliveryNotes.length-1]||null}
+function buildDeliveryNoteHtml(doc){
+ if(!doc)return '';
+ const rows=(doc.items||[]).map(function(item,index){return '<tr><td>'+(index+1)+'</td><td>'+esc(item.code||codeFor(item.name,item.unit,item.category))+'</td><td>'+esc(item.name)+'</td><td>'+fmt(item.qty)+' '+esc(item.unit)+'</td></tr>'}).join('');
+ return '<div class="delivery-note-sheet"><div class="delivery-sheet-header"><div class="delivery-company"><img src="assets/logo-app.svg" alt="Logo APP"><div><strong>PT ABDI PUTRA PRATAMA</strong><small>WAREHOUSE MANAGEMENT SYSTEM</small></div></div><div class="delivery-sheet-title"><strong>SURAT JALAN</strong><span>'+esc(doc.number)+'</span></div></div><div class="delivery-meta-grid"><div class="delivery-meta-box"><h4>Pengirim</h4><p><b>Nama:</b> '+esc(doc.sender)+'</p><p><b>Gudang:</b> '+esc(doc.from)+'</p><p><b>Alamat:</b> '+esc(doc.senderAddress)+'</p></div><div class="delivery-meta-box"><h4>Penerima</h4><p><b>Nama:</b> '+esc(doc.receiver)+'</p><p><b>Gudang:</b> '+esc(doc.to)+'</p><p><b>Alamat:</b> '+esc(doc.receiverAddress)+'</p></div></div><div class="delivery-meta-line"><b>Tanggal Surat Jalan</b><span>'+esc(doc.date)+'</span></div><div class="delivery-meta-line"><b>Nama Operator</b><span>'+esc(doc.operator||'—')+'</span></div><div class="delivery-meta-line"><b>Keterangan</b><span>'+esc(doc.notes||'—')+'</span></div><table class="delivery-note-table"><thead><tr><th style="width:55px">No</th><th style="width:150px">Kode Barang</th><th>Nama Barang</th><th style="width:150px">Quantity</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3" style="text-align:right;font-weight:800">Total Jenis Barang</td><td style="text-align:center;font-weight:800">'+(doc.items||[]).length+' item</td></tr></tfoot></table><div class="delivery-note-footer"><div class="delivery-signature">Pengirim<div class="signature-space"></div><strong>'+esc(doc.sender)+'</strong></div><div class="delivery-signature">Penerima<div class="signature-space"></div><strong>'+esc(doc.receiver)+'</strong></div></div></div>';
+}
+function drawDeliveryNoteHistory(){
+ const panel=document.getElementById('delivery-note-panel');if(!panel)return;
+ if(!deliveryNotes.length){panel.classList.add('hidden');return}
+ panel.classList.remove('hidden');
+ const doc=getActiveDeliveryNote();document.getElementById('delivery-note-print').innerHTML=buildDeliveryNoteHtml(doc);
+ const history=deliveryNotes.slice().reverse().slice(0,10);
+ document.getElementById('delivery-note-history').innerHTML=history.map(function(d){return '<div class="delivery-history-row"><div><strong>'+esc(d.number)+'</strong><span>'+esc(d.date)+' · '+esc(d.from)+' → '+esc(d.to)+' · '+(d.items||[]).length+' jenis barang</span></div><button type="button" data-delivery-note-id="'+esc(d.id)+'">Lihat Surat Jalan</button></div>'}).join('');
+ document.querySelectorAll('[data-delivery-note-id]').forEach(function(button){button.addEventListener('click',function(){viewDeliveryNote(this.dataset.deliveryNoteId)})});
+}
+function viewDeliveryNote(id){activeDeliveryNoteId=id;drawDeliveryNoteHistory();document.getElementById('delivery-note-panel').scrollIntoView({behavior:'smooth',block:'start'})}
+function shareDeliveryNoteWhatsApp(){
+ const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat dibagikan.');return}
+ const lines=['*SURAT JALAN PT ABDI PUTRA PRATAMA*','No. Surat Jalan: '+doc.number,'Tanggal: '+doc.date,'','*PENGIRIM*','Nama: '+doc.sender,'Gudang: '+doc.from,'Alamat: '+doc.senderAddress,'','*PENERIMA*','Nama: '+doc.receiver,'Gudang: '+doc.to,'Alamat: '+doc.receiverAddress,'','*DAFTAR BARANG*'].concat((doc.items||[]).map(function(item,index){return (index+1)+'. '+item.code+' | '+item.name+' | '+fmt(item.qty)+' '+item.unit})).concat(['','Keterangan: '+(doc.notes||'-'),'Dokumen dibuat melalui Warehouse Management System PT Abdi Putra Pratama.']);
+ window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener');
+}
+function printDeliveryNote(){
+ const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat dicetak.');return}
+ document.body.classList.add('print-delivery');window.addEventListener('afterprint',function(){document.body.classList.remove('print-delivery')},{once:true});window.print();setTimeout(function(){document.body.classList.remove('print-delivery')},1500);
+}
 function reportFilteredRows(){const q=cleanKey(document.getElementById('report-search').value),category=document.getElementById('report-category').value;return grouped().filter(function(x){return (!category||canonicalCategory(x.category)===category)&&(!q||cleanKey(x.name).includes(q))})}
 function drawReport(){const rows=reportFilteredRows(),p1=rows.reduce(function(s,x){return s+x.p1},0),p2=rows.reduce(function(s,x){return s+x.p2},0);put('r-items',rows.length);put('r-p1',fmt(p1));put('r-p2',fmt(p2));put('r-total',fmt(p1+p2));document.getElementById('report-rows').innerHTML=rows.length?rows.map(function(x){return '<tr><td><span class="tag">'+esc(x.code)+'</span></td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.category)+'</td><td>'+fmt(x.p1)+'</td><td>'+fmt(x.p2)+'</td><td class="num">'+fmt(x.p1+x.p2)+'</td><td>'+esc(x.unit)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Tidak ada barang yang sesuai dengan filter. Ubah kategori atau nama barang.</td></tr>'}
 document.getElementById('inventory-search').addEventListener('input',drawInventory);document.getElementById('trash-search').addEventListener('input',drawTrash);document.getElementById('inventory-plant').addEventListener('change',drawInventory);document.getElementById('report-search').addEventListener('input',drawReport);document.getElementById('report-category').addEventListener('change',drawReport);
 document.getElementById('import-file').addEventListener('change',invalidateImportPreview);
-document.getElementById('transfer-item').addEventListener('input',updateTransferStock);document.getElementById('transfer-from').addEventListener('change',updateTransferStock);document.getElementById('transfer-form').addEventListener('submit',processTransfer);document.getElementById('transfer-form').addEventListener('reset',function(){setTimeout(function(){document.getElementById('transfer-notice').className='notice';document.getElementById('transfer-stock').className='notice';document.getElementById('transfer-stock').textContent='Pilih barang untuk melihat stok tersedia di gudang asal.';document.getElementById('transfer-date').value=new Date().toISOString().slice(0,10)},0)});
+document.getElementById('transfer-item').addEventListener('input',updateTransferStock);document.getElementById('transfer-from').addEventListener('change',function(){syncTransferAddresses();updateTransferStock()});document.getElementById('transfer-to').addEventListener('change',function(){syncTransferAddresses();updateTransferStock()});document.getElementById('transfer-date').addEventListener('change',updateTransferDocumentNumber);document.getElementById('transfer-form').addEventListener('submit',processTransfer);document.getElementById('transfer-form').addEventListener('reset',function(){setTimeout(function(){transferDraftItems=[];drawTransferDraft();document.getElementById('transfer-notice').className='notice';document.getElementById('transfer-stock').className='notice';document.getElementById('transfer-stock').textContent='Pilih barang untuk melihat stok tersedia di gudang asal.';document.getElementById('transfer-date').value=new Date().toISOString().slice(0,10);syncTransferAddresses();updateTransferDocumentNumber()},0)});
 const itemInput=document.getElementById('item');function updateCodePreview(){const name=itemInput.value.trim(),category=document.getElementById('category').value,unit=document.getElementById('unit').value,preview=document.getElementById('code-preview');if(!name||!category){preview.textContent='Kode barang: akan dibuat otomatis setelah kategori dan nama barang dipilih.';return}preview.textContent='Kode barang otomatis: '+codeFor(name,unit,category)}
 itemInput.addEventListener('input',function(){const old=records.find(function(r){return cleanKey(r.name)===cleanKey(itemInput.value)}),hint=document.getElementById('item-hint');if(old){document.getElementById('category').value=canonicalCategory(old.category);document.getElementById('unit').value=old.unit;hint.textContent='Barang lama ditemukan. Kategori dan satuan sebelumnya telah dipilih otomatis.';hint.style.color='#34734a'}else{hint.textContent='Nama barang lama akan muncul sebagai saran otomatis saat diketik.';hint.style.color=''}updateCodePreview()});
 document.getElementById('category').addEventListener('change',function(){updateCodePreview();updateStockLimitFields()});
@@ -857,6 +953,7 @@ function downloadImportTemplate(){
 function hasExplicitPlantRecord(item,plant){return records.some(function(r){return cleanKey(r.name)===cleanKey(item.name)&&cleanKey(r.unit)===cleanKey(item.unit)&&r.plant===plant})}
 function exportExcel(){const sums=grouped();const detail=[['Kode Barang','Nama Barang','Gudang','Satuan','Quantity Barang']];sums.forEach(function(x){if(x.p1>0||hasExplicitPlantRecord(x,'Plant 1'))detail.push([x.code,x.name,'Plant 1',x.unit,x.p1]);if(x.p2>0||hasExplicitPlantRecord(x,'Plant 2'))detail.push([x.code,x.name,'Plant 2',x.unit,x.p2])});const recap=[['Kode Barang','Nama Barang','Kategori','Plant 1','Plant 2','Total Keseluruhan','Satuan']].concat(sums.map(function(x){return [x.code,x.name,x.category,x.p1,x.p2,x.p1+x.p2,x.unit]}));if(!window.XLSX){alert('Library Excel belum termuat. Periksa koneksi internet lalu coba kembali.');return}const wb=XLSX.utils.book_new();const ws1=XLSX.utils.aoa_to_sheet(detail);ws1['!cols']=[{wch:16},{wch:30},{wch:16},{wch:14},{wch:20}];const ws2=XLSX.utils.aoa_to_sheet(recap);ws2['!cols']=[{wch:16},{wch:30},{wch:24},{wch:14},{wch:14},{wch:22},{wch:14}];const history=[['Tanggal','Kode Barang','Nama Barang','Kategori','Gudang','Jenis Transaksi','Quantity','Satuan','Operator','Keterangan']].concat(records.slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))}).map(function(r){return [r.date,codeFor(r.name,r.unit,r.category),r.name,r.category,r.plant,r.movementType==='TRANSFER_OUT'?'Perpindahan Keluar':r.movementType==='TRANSFER_IN'?'Perpindahan Masuk':'Barang Masuk',r.qty,r.unit,r.operator||'',r.notes||'']}));const ws3=XLSX.utils.aoa_to_sheet(history);ws3['!cols']=[{wch:14},{wch:16},{wch:30},{wch:23},{wch:15},{wch:22},{wch:13},{wch:13},{wch:22},{wch:30}];XLSX.utils.book_append_sheet(wb,ws1,'Stok per Gudang');XLSX.utils.book_append_sheet(wb,ws2,'Rekap Keseluruhan');XLSX.utils.book_append_sheet(wb,ws3,'Riwayat Transaksi');XLSX.writeFile(wb,'Laporan_Warehouse_PT_Abdi_Putra_Pratama.xlsx')}
 function exportCSV(){const rows=[['Kode Barang','Nama Barang','Gudang','Satuan','Quantity Barang']];grouped().forEach(function(x){if(x.p1>0||hasExplicitPlantRecord(x,'Plant 1'))rows.push([x.code,x.name,'Plant 1',x.unit,x.p1]);if(x.p2>0||hasExplicitPlantRecord(x,'Plant 2'))rows.push([x.code,x.name,'Plant 2',x.unit,x.p2])});const csv=rows.map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Laporan_Warehouse_PT_APP.csv';a.click();URL.revokeObjectURL(url)}
+if(!document.getElementById('transfer-date').value)document.getElementById('transfer-date').value=new Date().toISOString().slice(0,10);syncTransferAddresses();drawTransferDraft();updateTransferDocumentNumber();
 render();
 </script>
 </body>
