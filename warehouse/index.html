@@ -432,7 +432,7 @@ function previewImport(){
     Object.keys(aliases).forEach(function(k){map[k]=h.findIndex(function(x){return aliases[k].includes(x)})});
     if(map.name>=0&&map.warehouse>=0&&map.unit>=0&&map.qty>=0){chosen=mat;headerRow=mat[0];idx=map;break}
    }
-   if(!chosen)throw new Error('Kolom wajib tidak ditemukan. Gunakan template dengan header Nama Barang, Kategori, Gudang, Satuan, dan Quantity.');
+   if(!chosen)throw new Error('Kolom wajib tidak ditemukan. Gunakan template dengan header Kategori Barang, Satuan, Nama Barang, Lokasi Gudang, dan Jumlah Barang.');
    const errors=[],rows=[],seen=new Map();
    for(let i=1;i<chosen.length;i++){
     const raw=chosen[i]||[];
