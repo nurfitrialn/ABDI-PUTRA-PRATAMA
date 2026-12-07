@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Aktivitas gudang dengan forklift dan operator">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#d9e7ef"/><stop offset=".55" stop-color="#eff4f5"/><stop offset="1" stop-color="#cbd8df"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#263e52"/><stop offset="1" stop-color="#587184"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#8398a5"/><stop offset=".35" stop-color="#d0d8dc"/><stop offset="1" stop-color="#758b99"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#2479bb"/><stop offset="1" stop-color="#103e6b"/></linearGradient>
+ <linearGradient id="orange" x2="0" y2="1"><stop stop-color="#ffad38"/><stop offset="1" stop-color="#d66b16"/></linearGradient>
+ <linearGradient id="yellow" x2="0" y2="1"><stop stop-color="#ffdf54"/><stop offset="1" stop-color="#d89a18"/></linearGradient>
+ <linearGradient id="box" x2="0" y2="1"><stop stop-color="#e7c99e"/><stop offset="1" stop-color="#ad8254"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#b8d5e6" stop-opacity=".8"/><stop offset="1" stop-color="#58839c" stop-opacity=".65"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+ <pattern id="floorgrid" width="90" height="42" patternUnits="userSpaceOnUse"><path d="M0 42H90" stroke="#526b7b" stroke-opacity=".17" stroke-width="2"/></pattern>
+ <g id="carton">
+  <path d="M0 0l34-9 34 10-34 10z" fill="#f1d7ae"/><path d="M0 0l34 10v37L0 36z" fill="url(#box)" stroke="#896a4e" stroke-width="1.5"/><path d="M34 10l34-9v36L34 47z" fill="#b98d60" stroke="#896a4e" stroke-width="1.5"/><path d="M28 4l6 6 7-2" fill="none" stroke="#8b6848" stroke-width="2"/><path d="M43 21h13v9H43z" fill="#e8dfc9" opacity=".8"/>
+ </g>
+ <g id="worker">
+  <ellipse cx="0" cy="0" rx="24" ry="7" fill="#203849" opacity=".25"/>
+  <path d="M-8-59l-9 10-7 29 12 4 9-23 3 25 15 0-2-30-6-15z" fill="#173d62"/>
+  <path d="M-15-54l-13 15-9 22 9 5 16-21 5-13z" fill="#17466e"/>
+  <path d="M10-53l12 13 10 17-8 5-16-18-7-12z" fill="#17466e"/>
+  <path d="M-11-18l-5 17-4 17h12l10-27 5 27h12L14-5 10-20z" fill="#172e47"/>
+  <path d="M-10-60q10-12 22 0l-2 10q-10 8-19-1z" fill="#f2b989"/>
+  <path d="M-17-66q20-16 36 0l-3 7h-31z" fill="#f6c92d" stroke="#ad8217" stroke-width="2"/>
+  <path d="M-10-48l9 11 8-11" fill="none" stroke="#e4f1f7" stroke-width="5"/>
+  <path d="M-12-31l23 0" stroke="#8ec2db" stroke-width="2"/>
+ </g>
+</defs>
+<!-- Industrial warehouse interior -->
+<rect width="1600" height="900" fill="url(#wall)"/>
+<path d="M0 0H1600L1440 230H160Z" fill="url(#roof)"/>
+<path d="M0 55H1600M0 115H1600M0 175H1600" stroke="#8296a4" stroke-width="9" opacity=".65"/>
+<path d="M100 0l-65 230M330 0l-25 230M580 0l-5 230M840 0l25 230M1100 0l55 230M1370 0l82 230" stroke="#aebdc5" stroke-width="8" opacity=".55"/>
+<g fill="#fff7d8" opacity=".9">
+ <path d="M220 45h155l-25 13H235z"/><path d="M620 32h180l10 15H610z"/><path d="M1040 38h160l18 14h-180z"/><path d="M1360 62h140l23 13h-145z"/>
+</g>
+<g stroke="#526b7a" stroke-width="7" opacity=".45"><path d="M0 235H1600"/><path d="M0 255H1600"/></g>
+<!-- Distant loading bay -->
+<rect x="615" y="200" width="370" height="270" rx="5" fill="#8fa5b2" opacity=".6"/>
+<rect x="650" y="227" width="300" height="220" fill="url(#glass)" stroke="#6a8494" stroke-width="9"/>
+<path d="M800 227v220M650 336h300" stroke="#6e899a" stroke-width="7"/>
+<rect x="700" y="466" width="205" height="18" fill="#425b6b" opacity=".5"/>
+<!-- Left racking -->
+<g>
+ <g fill="url(#blue)" stroke="#0d3559" stroke-width="5">
+  <path d="M0 190h440v19H0zM0 375h440v19H0zM0 562h440v20H0zM0 752h440v22H0z"/>
+  <path d="M18 130h22v770H18zM205 130h22v770h-22zM420 130h22v770h-22z"/>
+ </g>
+ <g stroke="#f18a25" stroke-width="14"><path d="M0 203h440M0 388h440M0 576h440M0 766h440"/></g>
+ <g>
+  <use href="#carton" x="48" y="152"/><use href="#carton" x="116" y="152"/><use href="#carton" x="273" y="152"/><use href="#carton" x="340" y="152"/>
+  <use href="#carton" x="48" y="336"/><use href="#carton" x="116" y="336"/><use href="#carton" x="273" y="336"/><use href="#carton" x="340" y="336"/>
+  <use href="#carton" x="48" y="520"/><use href="#carton" x="116" y="520"/><use href="#carton" x="273" y="520"/><use href="#carton" x="340" y="520"/>
+  <use href="#carton" x="48" y="708"/><use href="#carton" x="116" y="708"/><use href="#carton" x="273" y="708"/><use href="#carton" x="340" y="708"/>
+ </g>
+</g>
+<!-- Right racking -->
+<g transform="translate(1160 0)">
+ <g fill="url(#blue)" stroke="#0d3559" stroke-width="5">
+  <path d="M0 190h440v19H0zM0 375h440v19H0zM0 562h440v20H0zM0 752h440v22H0z"/>
+  <path d="M18 130h22v770H18zM205 130h22v770h-22zM420 130h22v770h-22z"/>
+ </g>
+ <g stroke="#f18a25" stroke-width="14"><path d="M0 203h440M0 388h440M0 576h440M0 766h440"/></g>
+ <g>
+  <use href="#carton" x="48" y="152"/><use href="#carton" x="116" y="152"/><use href="#carton" x="273" y="152"/><use href="#carton" x="340" y="152"/>
+  <use href="#carton" x="48" y="336"/><use href="#carton" x="116" y="336"/><use href="#carton" x="273" y="336"/><use href="#carton" x="340" y="336"/>
+  <use href="#carton" x="48" y="520"/><use href="#carton" x="116" y="520"/><use href="#carton" x="273" y="520"/><use href="#carton" x="340" y="520"/>
+  <use href="#carton" x="48" y="708"/><use href="#carton" x="116" y="708"/><use href="#carton" x="273" y="708"/><use href="#carton" x="340" y="708"/>
+ </g>
+</g>
+<!-- Floor -->
+<path d="M0 450L1600 450V900H0Z" fill="url(#floor)"/>
+<path d="M0 450L1600 450V900H0Z" fill="url(#floorgrid)" opacity=".7"/>
+<path d="M0 590L570 590 405 900H0zM1600 590L1030 590l165 310h405z" fill="#d6a72d" opacity=".9"/>
+<path d="M0 610L540 610M1600 610l-540 0" stroke="#fff2bd" stroke-width="6" opacity=".7"/>
+<path d="M720 465L600 900M900 465l110 435" stroke="#f1c33c" stroke-width="7" stroke-dasharray="32 20" opacity=".85"/>
+<!-- Motion blur hints -->
+<g opacity=".2" stroke="#f7fbff" stroke-width="7"><path d="M40 690h120M25 710h100M1450 700h110M1430 724h135"/></g>
+<!-- Plant signs -->
+<g transform="translate(1240 82)">
+ <path d="M0 0h300l-22 118H-20z" fill="#0d477d" stroke="#d9e8f1" stroke-width="5"/>
+ <path d="M20 26h49v48H20z" fill="#e9f4f7"/><path d="M28 65V47l16-13 17 13v18H48V53H37v12z" fill="#0d477d"/>
+ <text x="84" y="48" font-family="Arial,sans-serif" font-weight="700" font-size="28" fill="#fff">WAREHOUSE</text>
+ <text x="84" y="83" font-family="Arial,sans-serif" font-weight="700" font-size="25" fill="#fff">PLANT 1 →</text>
+ <path d="M22 93h255" stroke="#82b7de" stroke-width="2"/>
+ <text x="84" y="111" font-family="Arial,sans-serif" font-size="12" fill="#d7e9f7">PT ABDI PUTRA PRATAMA</text>
+</g>
+<!-- Distant worker -->
+<g transform="translate(1110 560) scale(.72)"><use href="#worker"/></g>
+<!-- Animated forklift on the left -->
+<g>
+ <ellipse cx="246" cy="815" rx="210" ry="24" fill="#263a4a" opacity=".35" filter="url(#shadow)"/>
+ <g>
+  <animateTransform attributeName="transform" type="translate" values="-36 0;38 0;-36 0" dur="12s" repeatCount="indefinite"/>
+  <path d="M70 710l0-90q0-22 25-22h210q30 0 44 35l33 91-18 65H77z" fill="url(#yellow)" stroke="#956b19" stroke-width="7"/>
+  <path d="M98 612h95v110H90z" fill="#e7a91c" stroke="#996f1b" stroke-width="5"/>
+  <path d="M202 614h88l38 90H202z" fill="url(#glass)" stroke="#4b6b7d" stroke-width="7"/>
+  <path d="M197 608v-14h103v14" fill="none" stroke="#3b4d5a" stroke-width="12"/>
+  <path d="M322 704h58l24 31v28h-60z" fill="#d58b16" stroke="#926111" stroke-width="5"/>
+  <rect x="385" y="478" width="16" height="280" rx="4" fill="#394b55"/><rect x="408" y="480" width="13" height="280" rx="4" fill="#303f49"/>
+  <path d="M380 748h62M380 760h95" stroke="#303f49" stroke-width="12" stroke-linecap="round"/>
+  <path d="M401 520h14v202h-14z" fill="#53636a"/>
+  <circle cx="140" cy="780" r="46" fill="#172b37"/><circle cx="140" cy="780" r="23" fill="#8b9aa1"/><circle cx="140" cy="780" r="9" fill="#354b59"/>
+  <circle cx="326" cy="780" r="38" fill="#172b37"/><circle cx="326" cy="780" r="18" fill="#8b9aa1"/><circle cx="326" cy="780" r="7" fill="#354b59"/>
+  <g transform="translate(220 587) scale(.85)"><use href="#worker"/></g>
+  <path d="M215 630l30-27 32 18-10 37-38 0z" fill="#24618b"/>
+  <path d="M205 649h70" stroke="#eaf6f9" stroke-width="5"/>
+  <g fill="none" stroke="#fff" stroke-width="5" opacity=".75"><path d="M40 720h-30M30 740H0"/></g>
+ </g>
+</g>
+<!-- Animated pallet jack and warehouse operator on right -->
+<g>
+ <ellipse cx="1360" cy="824" rx="145" ry="20" fill="#263a4a" opacity=".28" filter="url(#shadow)"/>
+ <g>
+  <animateTransform attributeName="transform" type="translate" values="0 0;-42 0;0 0" dur="10s" repeatCount="indefinite"/>
+  <path d="M1170 735h175v22h-175z" fill="#8b5424"/><path d="M1180 757h163v15h-163z" fill="#6e492d"/>
+  <g><use href="#carton" x="1180" y="654"/><use href="#carton" x="1248" y="654"/><use href="#carton" x="1316" y="654"/><use href="#carton" x="1214" y="607"/><use href="#carton" x="1282" y="607"/></g>
+  <path d="M1175 738l-38 67h170" fill="none" stroke="#d6a41e" stroke-width="12" stroke-linecap="round"/>
+  <path d="M1340 757l-16 43" stroke="#bf8b16" stroke-width="12"/>
+  <circle cx="1174" cy="808" r="13" fill="#233846"/><circle cx="1290" cy="808" r="13" fill="#233846"/>
+  <path d="M1360 505l20 6 28 104-8 18-23-10-29-83z" fill="#193f61"/>
+  <path d="M1354 521l-28 70-12 22 16 10 30-42 27-44" fill="#204f76"/>
+  <path d="M1391 534l38 50 23 24-14 12-41-35-28-28" fill="#1a456b"/>
+  <path d="M1357 618l-20 89-8 78 24 0 27-73 9-55 17 128h25l-8-104-14-71z" fill="#18334d"/>
+  <path d="M1361 500q26-20 45 0l-4 18q-18 12-36 0z" fill="#e9a976"/>
+  <path d="M1347 497q31-25 63 0l-4 12h-58z" fill="#f5cf2b" stroke="#a17a13" stroke-width="3"/>
+  <path d="M1363 526l20 28 18-21" fill="none" stroke="#d8edf6" stroke-width="7"/>
+  <path d="M1363 547l38-8" stroke="#79aeca" stroke-width="3"/>
+  <path d="M1415 624l60 112" stroke="#f1c22d" stroke-width="7" opacity=".8"/>
+ </g>
+</g>
+<!-- Subtle safety lights -->
+<g fill="#ffd84d"><circle cx="500" cy="240" r="6"/><circle cx="1080" cy="240" r="6"/><circle cx="500" cy="240" r="14" opacity=".15"/><circle cx="1080" cy="240" r="14" opacity=".15"/></g>
+<rect width="1600" height="900" fill="#123a58" opacity=".12"/>
+</svg>
