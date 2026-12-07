@@ -216,7 +216,7 @@ input,select,textarea{font-size:16px;min-height:44px}
  .delivery-history-row{align-items:flex-start;flex-direction:column}
 }
 @media print{
- @page{size:A4 portrait;margin:12mm}
+ @page{size:A5 portrait;margin:9mm}
  body.print-delivery .sidebar,body.print-delivery .topbar,body.print-delivery .foot{display:none!important}
  body.print-delivery .app,body.print-delivery .main,body.print-delivery .content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
  body.print-delivery #page-transfer{display:block!important;visibility:visible!important;position:static!important}
@@ -426,7 +426,7 @@ input,select,textarea{font-size:16px;min-height:44px}
   </div></div>
  </div>
  <div id="delivery-note-panel" class="panel delivery-note-panel hidden">
-  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="downloadDeliveryNotePdf()">Unduh PDF Surat Jalan</button><button class="btn primary" type="button" onclick="shareDeliveryNoteWhatsApp()">Kirim PDF via WhatsApp</button><button class="btn" type="button" onclick="printDeliveryNote()">Cetak / PDF</button></div></div>
+  <div class="panel-head delivery-note-actions"><div><h2>Surat Jalan</h2><p>Dokumen perpindahan terakhir atau pilih kembali dari riwayat.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="downloadDeliveryNotePdf()">Unduh PDF A5</button><button class="btn primary" type="button" onclick="shareDeliveryNoteWhatsApp()">Bagikan PDF A5 via WhatsApp</button><button class="btn" type="button" onclick="printDeliveryNote()">Cetak A5 / PDF</button></div></div>
   <div class="panel-body"><div id="delivery-note-print"></div><div class="hint delivery-share-hint">Surat Jalan dibuat sebagai file PDF. Pada perangkat yang mendukung berbagi file, pilih WhatsApp dari menu berbagi. Pada komputer, PDF diunduh lalu lampirkan di WhatsApp Web.</div></div>
   <div class="delivery-history-wrap"><div class="delivery-section-title">Riwayat Surat Jalan</div><div id="delivery-note-history"></div></div>
  </div>
@@ -896,7 +896,7 @@ function createDeliveryNotePdfBlob(doc){
  return loadJsPDF().then(function(jsPDF){
   return new Promise(function(resolve,reject){
    try{
-    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a5',compress:true});
     const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight(),margin=14,contentW=pageW-margin*2;
     let y=15;
     const blue=[21,91,145],navy=[23,58,94],muted=[91,113,135],pale=[234,242,249],line=[205,219,232];
@@ -1002,11 +1002,11 @@ function downloadDeliveryNotePdf(){
 }
 function shareDeliveryNoteWhatsApp(){
  const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat dibagikan.');return}
- const lines=['SURAT JALAN PT ABDI PUTRA PRATAMA','No. Surat Jalan: '+doc.number,'Tanggal: '+doc.date,'Pengirim: '+doc.sender+' ('+doc.from+')','Penerima: '+doc.receiver+' ('+doc.to+')','Daftar barang:'].concat((doc.items||[]).map(function(item,index){return (index+1)+'. '+item.code+' - '+item.name+' - '+fmt(item.qty)+' '+item.unit})).concat(['File PDF Surat Jalan dilampirkan.']);
+ const lines=['SURAT JALAN PT ABDI PUTRA PRATAMA','No. Surat Jalan: '+doc.number,'Tanggal: '+doc.date,'Pengirim: '+doc.sender+' ('+doc.from+')','Penerima: '+doc.receiver+' ('+doc.to+')','Daftar barang:'].concat((doc.items||[]).map(function(item,index){return (index+1)+'. '+item.code+' - '+item.name+' - '+fmt(item.qty)+' '+item.unit})).concat(['File PDF A5 Surat Jalan dilampirkan.']);
  const message=encodeURIComponent(lines.join('\n'));
  const existing=deliveryPdfCache[doc.id];
  if(existing&&navigator.share&&navigator.canShare&&navigator.canShare({files:[existing]})){
-  navigator.share({files:[existing],title:'Surat Jalan '+doc.number,text:'Surat Jalan PT Abdi Putra Pratama '+doc.number}).catch(function(err){if(err&&err.name!=='AbortError')alert('Berbagi file PDF tidak berhasil. Gunakan tombol Unduh PDF Surat Jalan, lalu lampirkan PDF di WhatsApp.')});
+  navigator.share({files:[existing],title:'Surat Jalan '+doc.number,text:'Surat Jalan PT Abdi Putra Pratama '+doc.number}).catch(function(err){if(err&&err.name!=='AbortError')alert('Berbagi file PDF tidak berhasil. Gunakan tombol Unduh PDF A5, lalu lampirkan PDF di WhatsApp.')});
   return;
  }
  const waWindow=window.open('about:blank','_blank');
@@ -1014,29 +1014,12 @@ function shareDeliveryNoteWhatsApp(){
   const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},7000);
   const waUrl='https://wa.me/?text='+message;
   if(waWindow)waWindow.location.href=waUrl;else window.open(waUrl,'_blank','noopener');
-  alert('PDF Surat Jalan berhasil diunduh. Di WhatsApp, buka chat tujuan lalu lampirkan file PDF yang baru diunduh sebelum mengirim.');
+  alert('PDF A5 Surat Jalan berhasil diunduh. Di WhatsApp, buka chat tujuan lalu lampirkan file PDF yang baru diunduh sebelum mengirim.');
  }).catch(function(err){if(waWindow)waWindow.close();alert('PDF Surat Jalan gagal dibuat: '+err.message)});
 }
 function downloadDeliveryNoteImage(){
  const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat diunduh.');return}
  prepareDeliveryNoteImage(doc).then(function(file){const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},3000)}).catch(function(err){alert('Foto Surat Jalan gagal dibuat: '+err.message)});
-}
-function shareDeliveryNoteWhatsApp(){
- const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat dibagikan.');return}
- const lines=['SURAT JALAN PT ABDI PUTRA PRATAMA','No. Surat Jalan: '+doc.number,'Tanggal: '+doc.date,'Pengirim: '+doc.sender+' ('+doc.from+')','Penerima: '+doc.receiver+' ('+doc.to+')','Daftar barang:'].concat((doc.items||[]).map(function(item,index){return (index+1)+'. '+item.code+' - '+item.name+' - '+fmt(item.qty)+' '+item.unit})).concat(['Foto Surat Jalan dilampirkan.']);
- const message=encodeURIComponent(lines.join('\n'));
- const cached=deliveryImageCache[doc.id];
- if(cached&&navigator.share&&navigator.canShare&&navigator.canShare({files:[cached]})){
-  navigator.share({files:[cached],title:'Surat Jalan '+doc.number,text:'Surat Jalan PT Abdi Putra Pratama '+doc.number}).catch(function(err){if(err&&err.name!=='AbortError')alert('Berbagi foto dibatalkan atau tidak didukung. Gunakan tombol Unduh Foto PNG lalu lampirkan di WhatsApp.')});
-  return;
- }
- const waWindow=window.open('about:blank','_blank');
- prepareDeliveryNoteImage(doc).then(function(file){
-  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},5000);
-  const waUrl='https://wa.me/?text='+message;
-  if(waWindow)waWindow.location.href=waUrl;else window.open(waUrl,'_blank','noopener');
-  alert('Foto Surat Jalan berhasil diunduh. Di WhatsApp, buka chat tujuan lalu lampirkan file PNG yang baru diunduh sebelum mengirim.');
- }).catch(function(err){if(waWindow)waWindow.close();alert('Foto Surat Jalan gagal dibuat: '+err.message)});
 }
 function printDeliveryNote(){
  const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat dicetak.');return}
