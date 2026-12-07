@@ -193,6 +193,8 @@ input,select,textarea{font-size:16px;min-height:44px}
 .delivery-note-table{width:100%;border-collapse:collapse;margin:14px 0 18px}
 .delivery-note-table th{background:#eaf2f9;color:#173a5e;border:1px solid #d7e3ee;text-align:center;padding:10px;font-size:11px}
 .delivery-note-table td{border:1px solid #d7e3ee;padding:10px;font-size:12px}
+.delivery-note-table tr{break-inside:avoid;page-break-inside:avoid}
+.delivery-note-table tfoot{display:none}
 .delivery-note-table td:first-child,.delivery-note-table td:nth-child(2),.delivery-note-table td:last-child{text-align:center}
 .delivery-note-table td:last-child{font-weight:800}
 .delivery-note-footer{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:34px;text-align:center}
@@ -802,7 +804,7 @@ function getActiveDeliveryNote(){return deliveryNotes.find(function(d){return St
 function buildDeliveryNoteHtml(doc){
  if(!doc)return '';
  const rows=(doc.items||[]).map(function(item,index){return '<tr><td>'+(index+1)+'</td><td>'+esc(item.code||codeFor(item.name,item.unit,item.category))+'</td><td>'+esc(item.name)+'</td><td>'+fmt(item.qty)+' '+esc(item.unit)+'</td></tr>'}).join('');
- return '<div class="delivery-note-sheet"><div class="delivery-sheet-header"><div class="delivery-company"><img src="assets/logo-app.svg" alt="Logo APP"><div><strong>PT ABDI PUTRA PRATAMA</strong><small>WAREHOUSE MANAGEMENT SYSTEM</small></div></div><div class="delivery-sheet-title"><strong>SURAT JALAN</strong><span>'+esc(doc.number)+'</span></div></div><div class="delivery-meta-grid"><div class="delivery-meta-box"><h4>Pengirim</h4><p><b>Nama:</b> '+esc(doc.sender)+'</p><p><b>Gudang:</b> '+esc(doc.from)+'</p><p><b>Alamat:</b> '+esc(doc.senderAddress)+'</p></div><div class="delivery-meta-box"><h4>Penerima</h4><p><b>Nama:</b> '+esc(doc.receiver)+'</p><p><b>Gudang:</b> '+esc(doc.to)+'</p><p><b>Alamat:</b> '+esc(doc.receiverAddress)+'</p></div></div><div class="delivery-meta-line"><b>Tanggal Surat Jalan</b><span>'+esc(doc.date)+'</span></div><div class="delivery-meta-line"><b>Nama Operator</b><span>'+esc(doc.operator||'—')+'</span></div><div class="delivery-meta-line"><b>Keterangan</b><span>'+esc(doc.notes||'—')+'</span></div><table class="delivery-note-table"><thead><tr><th style="width:55px">No</th><th style="width:150px">Kode Barang</th><th>Nama Barang</th><th style="width:150px">Quantity</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3" style="text-align:right;font-weight:800">Total Jenis Barang</td><td style="text-align:center;font-weight:800">'+(doc.items||[]).length+' item</td></tr></tfoot></table><div class="delivery-note-footer"><div class="delivery-signature">Pengirim<div class="signature-space"></div><strong>'+esc(doc.sender)+'</strong></div><div class="delivery-signature">Penerima<div class="signature-space"></div><strong>'+esc(doc.receiver)+'</strong></div></div></div>';
+ return '<div class="delivery-note-sheet"><div class="delivery-sheet-header"><div class="delivery-company"><img src="assets/logo-app.svg" alt="Logo APP"><div><strong>PT ABDI PUTRA PRATAMA</strong><small>WAREHOUSE MANAGEMENT SYSTEM</small></div></div><div class="delivery-sheet-title"><strong>SURAT JALAN</strong><span>'+esc(doc.number)+'</span></div></div><div class="delivery-meta-grid"><div class="delivery-meta-box"><h4>Pengirim</h4><p><b>Nama:</b> '+esc(doc.sender)+'</p><p><b>Gudang:</b> '+esc(doc.from)+'</p><p><b>Alamat:</b> '+esc(doc.senderAddress)+'</p></div><div class="delivery-meta-box"><h4>Penerima</h4><p><b>Nama:</b> '+esc(doc.receiver)+'</p><p><b>Gudang:</b> '+esc(doc.to)+'</p><p><b>Alamat:</b> '+esc(doc.receiverAddress)+'</p></div></div><div class="delivery-meta-line"><b>Tanggal Surat Jalan</b><span>'+esc(doc.date)+'</span></div><div class="delivery-meta-line"><b>Nama Operator</b><span>'+esc(doc.operator||'—')+'</span></div><div class="delivery-meta-line"><b>Keterangan</b><span>'+esc(doc.notes||'—')+'</span></div><table class="delivery-note-table"><thead><tr><th style="width:55px">No</th><th style="width:150px">Kode Barang</th><th>Nama Barang</th><th style="width:150px">Quantity</th></tr></thead><tbody>'+rows+'</tbody></table><div class="delivery-note-footer"><div class="delivery-signature">Pengirim<div class="signature-space"></div><strong>'+esc(doc.sender)+'</strong></div><div class="delivery-signature">Penerima<div class="signature-space"></div><strong>'+esc(doc.receiver)+'</strong></div></div></div>';
 }
 function drawDeliveryNoteHistory(){
  const panel=document.getElementById('delivery-note-panel');if(!panel)return;
@@ -960,7 +962,7 @@ function createDeliveryNotePdfBlob(doc){
     (doc.items||[]).forEach(function(item,index){
      const nameLines=wrapped(item.name,widths[2]-4,7,false),codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3,6.7,false),qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[3]-3,7,true);
      const rowH=Math.max(7.2,Math.max(nameLines.length,codeLines.length,qtyLines.length)*3.3+2.6);
-     if(y+rowH+39>pageH-margin){newPage();widths=tableHeader()}
+     if(y+rowH+33>pageH-margin){newPage();widths=tableHeader()}
      pdf.setDrawColor.apply(pdf,line);pdf.setFillColor(index%2?252:255,index%2?253:255,index%2?255:255);pdf.rect(margin,y,contentW,rowH,'FD');
      let x=margin;
      setText(6.8,false,navy);pdf.text(String(index+1),x+widths[0]/2,y+rowH/2+1,{align:'center'});x+=widths[0];
@@ -971,11 +973,7 @@ function createDeliveryNotePdfBlob(doc){
      y+=rowH;
     });
 
-    ensureSpace(39);
-    pdf.setFillColor(242,246,250);pdf.setDrawColor.apply(pdf,line);pdf.rect(margin,y,contentW,7,'FD');
-    setText(7,true,navy);pdf.text('Total Jenis Barang',pageW-margin-44,y+4.7,{align:'right'});
-    pdf.text(String((doc.items||[]).length)+' item',pageW-margin-3,y+4.7,{align:'right'});y+=12;
-
+    ensureSpace(33);
     const sigGap=18,sigW=(contentW-sigGap)/2;
     [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,i){
      const x=margin+i*(sigW+sigGap);setText(7,false,navy);pdf.text(sig[0],x+sigW/2,y,{align:'center'});
