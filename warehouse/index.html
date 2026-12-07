@@ -813,84 +813,6 @@ function drawDeliveryNoteHistory(){
  document.querySelectorAll('[data-delivery-note-id]').forEach(function(button){button.addEventListener('click',function(){viewDeliveryNote(this.dataset.deliveryNoteId)})});
 }
 function viewDeliveryNote(id){activeDeliveryNoteId=id;drawDeliveryNoteHistory();document.getElementById('delivery-note-panel').scrollIntoView({behavior:'smooth',block:'start'})}
-function deliveryNoteImageBlob(doc){
- return new Promise(function(resolve,reject){
-  if(!doc){reject(new Error('Surat Jalan tidak ditemukan'));return}
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-  if(!ctx){reject(new Error('Canvas tidak tersedia di browser ini'));return}
-  const W=1600,M=100,CONTENT=W-M*2,GAP=36,COL=(CONTENT-GAP)/2;
-  const fontFamily='Arial, sans-serif';
-  function setFont(size,weight){ctx.font=(weight||'400')+' '+size+'px '+fontFamily}
-  function linesFor(text,maxWidth,size,weight){
-   setFont(size,weight);const words=String(text||'—').split(/\s+/);const out=[];let line='';
-   words.forEach(function(word){const trial=line?line+' '+word:word;if(ctx.measureText(trial).width>maxWidth&&line){out.push(line);line=word}else line=trial});
-   if(line)out.push(line);return out;
-  }
-  const logo=document.querySelector('.delivery-company img');
-  const drawLogo=function(){
-   let y=92;
-   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,2000);
-   ctx.fillStyle='#155b91';ctx.fillRect(M,220,CONTENT,5);
-   if(logo&&logo.complete&&logo.naturalWidth){try{ctx.drawImage(logo,M,y,150,88)}catch(e){}}
-   ctx.fillStyle='#143451';setFont(34,'700');ctx.fillText('PT ABDI PUTRA PRATAMA',M+180,y+42);
-   ctx.fillStyle='#647b91';setFont(17,'600');ctx.fillText('WAREHOUSE MANAGEMENT SYSTEM',M+182,y+72);
-   ctx.textAlign='right';ctx.fillStyle='#155b91';setFont(37,'800');ctx.fillText('SURAT JALAN',W-M,y+35);
-   ctx.fillStyle='#173a5e';setFont(23,'700');ctx.fillText(doc.number||'—',W-M,y+72);
-   ctx.fillStyle='#60758b';setFont(18,'400');ctx.fillText('Tanggal: '+(doc.date||'—'),W-M,y+102);ctx.textAlign='left';
-   let cardY=260;
-   function drawCard(x,title,name,plant,address){
-    const inner=COL-44,addrLines=linesFor(address,inner-110,18,'400'),height=190+Math.max(0,addrLines.length-2)*28;
-    ctx.fillStyle='#f6f9fc';ctx.strokeStyle='#d6e2ee';ctx.lineWidth=2;ctx.fillRect(x,cardY,COL,height);ctx.strokeRect(x,cardY,COL,height);
-    ctx.fillStyle='#155b91';setFont(20,'800');ctx.fillText(title.toUpperCase(),x+22,cardY+36);
-    let yy=cardY+78;
-    const rows=[['Nama',name],['Gudang',plant]];
-    rows.forEach(function(row){ctx.fillStyle='#60758b';setFont(17,'700');ctx.fillText(row[0],x+22,yy);ctx.fillStyle='#18324c';setFont(18,'400');ctx.fillText(String(row[1]||'—'),x+130,yy);yy+=38});
-    ctx.fillStyle='#60758b';setFont(17,'700');ctx.fillText('Alamat',x+22,yy);
-    ctx.fillStyle='#18324c';setFont(18,'400');addrLines.forEach(function(line,index){ctx.fillText(line,x+130,yy+index*28)});
-    return height;
-   }
-   const h1=drawCard(M,'Pengirim',doc.sender,doc.from,doc.senderAddress);
-   const h2=drawCard(M+COL+GAP,'Penerima',doc.receiver,doc.to,doc.receiverAddress);
-   let yy=cardY+Math.max(h1,h2)+46;
-   const meta=[['Nama Operator',doc.operator||'—'],['Keterangan',doc.notes||'—']];
-   meta.forEach(function(row){ctx.fillStyle='#60758b';setFont(17,'700');ctx.fillText(row[0]+':',M,yy);ctx.fillStyle='#18324c';setFont(18,'400');ctx.fillText(String(row[1]),M+190,yy);yy+=34});
-   yy+=18;
-   const cols=[95,270,765,270],headers=['No','Kode Barang','Nama Barang','Quantity'];
-   let xx=M,headerH=58;
-   ctx.fillStyle='#eaf2f9';ctx.fillRect(M,yy,CONTENT,headerH);ctx.strokeStyle='#b9cadb';ctx.lineWidth=2;ctx.strokeRect(M,yy,CONTENT,headerH);
-   headers.forEach(function(label,index){ctx.fillStyle='#173a5e';setFont(18,'800');ctx.textAlign=index===2?'left':'center';ctx.fillText(label,index===2?xx+18:xx+cols[index]/2,yy+37);xx+=cols[index]});
-   yy+=headerH;
-   (doc.items||[]).forEach(function(item,index){
-    const nameLines=linesFor(item.name,cols[2]-36,18,'400'),rowH=Math.max(62,nameLines.length*26+28);
-    ctx.fillStyle=index%2?'#fbfdff':'#fff';ctx.fillRect(M,yy,CONTENT,rowH);ctx.strokeStyle='#d5e0ea';ctx.strokeRect(M,yy,CONTENT,rowH);
-    let x=M;
-    const values=[String(index+1),item.code||codeFor(item.name,item.unit,item.category),null,fmt(item.qty)+' '+item.unit];
-    values.forEach(function(value,col){if(value!==null){ctx.fillStyle='#18324c';setFont(18,col===3?'700':'400');ctx.textAlign=col===2?'left':'center';ctx.fillText(value,col===2?x+18:x+cols[col]/2,yy+rowH/2+7)}x+=cols[col]});
-    ctx.fillStyle='#18324c';setFont(18,'400');ctx.textAlign='left';nameLines.forEach(function(line,lineIndex){ctx.fillText(line,M+cols[0]+cols[1]+18,yy+rowH/2-((nameLines.length-1)*13)+7+lineIndex*26)});
-    xx=M;cols.forEach(function(width){xx+=width;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx,yy+rowH);ctx.stroke()});
-    yy+=rowH;
-   });
-   ctx.fillStyle='#f2f6fa';ctx.fillRect(M,yy,CONTENT,58);ctx.strokeStyle='#b9cadb';ctx.strokeRect(M,yy,CONTENT,58);
-   ctx.fillStyle='#173a5e';setFont(18,'800');ctx.textAlign='right';ctx.fillText('Total Jenis Barang:',M+CONTENT-300,yy+36);ctx.textAlign='center';ctx.fillText((doc.items||[]).length+' item',M+CONTENT-130,yy+36);ctx.textAlign='left';
-   yy+=120;
-   const sigW=(CONTENT-100)/2;
-   [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,index){
-    const sx=M+index*(sigW+100);ctx.fillStyle='#18324c';setFont(18,'400');ctx.textAlign='center';ctx.fillText(sig[0],sx+sigW/2,yy);
-    ctx.strokeStyle='#8396a9';ctx.beginPath();ctx.moveTo(sx+45,yy+125);ctx.lineTo(sx+sigW-45,yy+125);ctx.stroke();
-    ctx.fillStyle='#18324c';setFont(18,'700');ctx.fillText(sig[1]||' ',sx+sigW/2,yy+158);
-   });
-   yy+=230;ctx.fillStyle='#8295a8';setFont(14,'400');ctx.textAlign='center';ctx.fillText('PT ABDI PUTRA PRATAMA · DOKUMEN SURAT JALAN',W/2,yy);
-   canvas.width=W;canvas.height=yy+80;
-   // Resizing clears the context, so redraw on the final canvas dimensions.
-   const finalCanvas=document.createElement('canvas');finalCanvas.width=W;finalCanvas.height=yy+80;
-   const finalCtx=finalCanvas.getContext('2d');
-   const previousCanvas=canvas;
-   // Copy the drawing from a correctly sized canvas by invoking the renderer once more.
-   resolve(drawDeliveryNoteCanvas(doc,finalCanvas,logo));
-  };
-  try{drawLogo()}catch(err){reject(err)}
- });
-}
 function drawDeliveryNoteCanvas(doc,canvas,logo){
  const ctx=canvas.getContext('2d'),W=canvas.width,M=100,CONTENT=W-M*2,GAP=36,COL=(CONTENT-GAP)/2;
  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,canvas.height);
@@ -932,13 +854,30 @@ function drawDeliveryNoteCanvas(doc,canvas,logo){
  y+=230;ctx.fillStyle='#8295a8';font(14,'400');ctx.textAlign='center';ctx.fillText('PT ABDI PUTRA PRATAMA · DOKUMEN SURAT JALAN',W/2,y);
  return new Promise(function(resolve,reject){canvas.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('Gagal membuat gambar PNG'))},'image/png')});
 }
+function deliveryNoteCanvasHeight(doc){
+ const probe=document.createElement('canvas').getContext('2d');
+ function font(size,weight){probe.font=(weight||'400')+' '+size+'px Arial, sans-serif'}
+ function wrap(text,width,size,weight){font(size,weight);const words=String(text||'—').split(/\s+/),out=[];let line='';words.forEach(function(word){const test=line?line+' '+word:word;if(probe.measureText(test).width>width&&line){out.push(line);line=word}else line=test});if(line)out.push(line);return out}
+ const W=1600,M=100,CONTENT=W-M*2,GAP=36,COL=(CONTENT-GAP)/2,inner=COL-44;
+ const a1=wrap(doc.senderAddress,inner-110,18,'400'),a2=wrap(doc.receiverAddress,inner-110,18,'400');
+ const cardH=Math.max(190+Math.max(0,a1.length-2)*28,190+Math.max(0,a2.length-2)*28);
+ let y=260+cardH+46+34*2+18+58;
+ (doc.items||[]).forEach(function(item){const nameLines=wrap(item.name,765-36,18,'400');y+=Math.max(62,nameLines.length*26+28)});
+ y+=58+120+230+80;
+ return Math.max(1600,y);
+}
 function prepareDeliveryNoteImage(doc){
  if(!doc)return Promise.reject(new Error('Surat Jalan tidak ditemukan'));
  if(deliveryImageCache[doc.id])return Promise.resolve(deliveryImageCache[doc.id]);
- const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=2300;
  const logo=document.querySelector('.delivery-company img');
- const blobPromise=Promise.resolve(drawDeliveryNoteCanvas(doc,canvas,logo)).then(function(blob){const fileName=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_')+'.png';const file=new File([blob],fileName,{type:'image/png'});deliveryImageCache[doc.id]=file;return file});
- return blobPromise;
+ const waitForLogo=(!logo||logo.complete)?Promise.resolve():new Promise(function(resolve){let done=false;const finish=function(){if(done)return;done=true;resolve()};logo.addEventListener('load',finish,{once:true});logo.addEventListener('error',finish,{once:true});setTimeout(finish,2500)});
+ return waitForLogo.then(function(){
+  const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=deliveryNoteCanvasHeight(doc);
+  return drawDeliveryNoteCanvas(doc,canvas,logo);
+ }).then(function(blob){
+  const fileName=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_')+'.png';
+  const file=new File([blob],fileName,{type:'image/png'});deliveryImageCache[doc.id]=file;return file;
+ });
 }
 function downloadDeliveryNoteImage(){
  const doc=getActiveDeliveryNote();if(!doc){alert('Belum ada Surat Jalan yang dapat diunduh.');return}
