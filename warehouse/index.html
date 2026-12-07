@@ -75,6 +75,17 @@ input,select,textarea{font-size:16px;min-height:44px}
  .report-filters select,.report-filters input{width:100%;min-width:0}
 }
 
+/* Format template shown on Excel Import page */
+.import-format-list{display:grid;gap:7px}
+.import-format-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 9px;border:1px solid #e3ebf4;border-radius:9px;background:#f9fbfe}
+.import-format-no{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:7px;background:#e7f1fb;color:#1768ad;font-size:10px;font-weight:900}
+.import-format-row strong{font-size:11px;color:#18324c}
+.import-format-row em{font-size:9px;font-style:normal;font-weight:800;color:#60758b;text-align:right}
+.import-format-foot{margin-top:10px;padding:10px;border-radius:9px;background:#fff7e9;color:#8a5709;font-size:10px;line-height:1.55}
+@media(max-width:980px){
+ .import-format-row{grid-template-columns:28px minmax(0,1fr) auto}
+}
+
 /* Warehouse activity background */
 .main{
  background-color:#eaf2fb;
@@ -265,11 +276,23 @@ input,select,textarea{font-size:16px;min-height:44px}
    </div>
    <div class="actions"><button class="btn primary" id="confirm-import" type="button" onclick="confirmImport()" disabled>Import Data ke Sistem</button></div>
   </div></div>
-  <div class="panel"><div class="panel-head"><div><h2>Ketentuan Import</h2><p>Periksa sebelum mengunggah</p></div></div><div class="panel-body">
-   <div class="tip"><b>01 · Gunakan template resmi</b><span>Pastikan nama kolom tidak diubah dan data dimasukkan mulai baris kedua.</span></div>
-   <div class="tip"><b>02 · Satu baris untuk satu lokasi</b><span>Jika barang yang sama ada di Plant 1 dan Plant 2, buat dua baris terpisah.</span></div>
-   <div class="tip"><b>03 · Kode barang otomatis</b><span>Kode yang ada di file tidak dipakai sebagai penentu. Sistem membuat ulang kode kategori CS, BB, MTC, BJ, WIP, atau AST.</span></div>
-   <div class="tip"><b>04 · Preview sebelum simpan</b><span>Jika ada kesalahan validasi, seluruh proses import ditahan sampai file diperbaiki.</span></div>
+  <div class="panel"><div class="panel-head"><div><h2>Format Template Import</h2><p>Urutan kolom mengikuti Formulir Persediaan</p></div><span class="tag">10 KOLOM</span></div><div class="panel-body">
+   <div class="import-format-list">
+    <div class="import-format-row"><span class="import-format-no">01</span><strong>Kategori Barang</strong><em>Wajib</em></div>
+    <div class="import-format-row"><span class="import-format-no">02</span><strong>Satuan</strong><em>Wajib</em></div>
+    <div class="import-format-row"><span class="import-format-no">03</span><strong>Nama Barang</strong><em>Wajib</em></div>
+    <div class="import-format-row"><span class="import-format-no">04</span><strong>Lokasi Gudang</strong><em>Wajib</em></div>
+    <div class="import-format-row"><span class="import-format-no">05</span><strong>Jumlah Barang</strong><em>Wajib · boleh 0</em></div>
+    <div class="import-format-row"><span class="import-format-no">06</span><strong>Tanggal Pencatatan</strong><em>Tanggal Excel</em></div>
+    <div class="import-format-row"><span class="import-format-no">07</span><strong>Stok Minimum</strong><em>Opsional*</em></div>
+    <div class="import-format-row"><span class="import-format-no">08</span><strong>Stok Maksimum</strong><em>Opsional*</em></div>
+    <div class="import-format-row"><span class="import-format-no">09</span><strong>Nama Operator</strong><em>Opsional</em></div>
+    <div class="import-format-row"><span class="import-format-no">10</span><strong>Keterangan</strong><em>Opsional</em></div>
+   </div>
+   <div class="import-format-foot">* Stok Minimum dan Stok Maksimum harus diisi berpasangan. Nilai minimum harus lebih kecil daripada maksimum. Jika keduanya kosong, batas stok tidak diubah.</div>
+   <div class="tip" style="margin-top:12px"><b>01 · Satu baris untuk satu lokasi</b><span>Jika barang yang sama ada di Plant 1 dan Plant 2, buat dua baris terpisah.</span></div>
+   <div class="tip"><b>02 · Kode barang otomatis</b><span>Kode barang dibuat sistem berdasarkan kategori CS, BB, MTC, BJ, WIP, atau AST. Tidak perlu dimasukkan ke template.</span></div>
+   <div class="tip"><b>03 · Preview sebelum simpan</b><span>Periksa hasil preview. Jika ada kesalahan validasi, seluruh proses import ditahan sampai file diperbaiki.</span></div>
    <div class="notice error" style="display:block;margin-top:14px">Penting: import menambah transaksi barang masuk. Jangan mengimpor file yang sama dua kali karena quantity akan bertambah lagi.</div>
   </div></div>
  </div>
