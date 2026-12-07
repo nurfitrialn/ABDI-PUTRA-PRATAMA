@@ -1275,12 +1275,12 @@ function createDeliveryNotePdfBlob(doc){
      const codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category),widths[1]-3.0,8.1,false);
      const categoryLines=wrapped(canonicalCategory(item.category),widths[2]-3.0,7.7,false);
      const nameLines=wrapped(item.name,widths[3]-5.0,8.6,false);
-     const qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[4]-3.0,8.6,true);
+     const qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[4]-3.0,8.6,false);
      const maxLines=Math.max(codeLines.length,categoryLines.length,nameLines.length,qtyLines.length);
      const rowStep=8.4*0.3528*lineFactor;
      const rowH=Math.max(6.0,(maxLines-1)*rowStep+3.9);
      const lastItem=index===items.length-1;
-     const signatureReserve=lastItem?24.0:4.0;
+     const signatureReserve=lastItem?43.0:4.0;
      const bottomLimit=pageH-margin;
 
      if(y+rowH+signatureReserve>bottomLimit){
@@ -1304,7 +1304,7 @@ function createDeliveryNotePdfBlob(doc){
       const step=cellFonts[cellIndex]*0.3528*lineFactor;
       const blockHeight=(lines.length-1)*step;
       const baseline=y+(rowH-blockHeight)/2+1.0;
-      setText(cellFonts[cellIndex],cellIndex===3,navy);
+      setText(cellFonts[cellIndex],false,navy);
       if(cellIndex===2)pdf.text(lines,x+2.5,baseline,{lineHeightFactor:lineFactor});
       else pdf.text(lines,x+cellWidth/2,baseline,{align:'center',lineHeightFactor:lineFactor});
       x+=cellWidth;
@@ -1320,22 +1320,23 @@ function createDeliveryNotePdfBlob(doc){
 
     // Signature block is a single aligned row below the table.
     const signatureGap=22,signatureW=(contentW-signatureGap)/2;
-    let signatureTop=y+1.5;
-    const signatureHeight=22.5;
+    let signatureTop=y+4.0;
+    const signatureHeight=39.0;
     if(signatureTop+signatureHeight>pageH-margin){
      newPage();
-     signatureTop=y+2.5;
+     signatureTop=y+4.0;
     }
     [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(signature,index){
      const x=margin+index*(signatureW+signatureGap);
      setText(9.1,false,navy);
-     pdf.text(signature[0],x+signatureW/2,signatureTop+3.8,{align:'center'});
+     pdf.text(signature[0],x+signatureW/2,signatureTop+4.0,{align:'center'});
+     // A wider vertical signing area is reserved between the label and signature line.
      pdf.setDrawColor(16,28,52);
      pdf.setLineWidth(0.35);
-     pdf.line(x+9,signatureTop+14.8,x+signatureW-9,signatureTop+14.8);
+     pdf.line(x+9,signatureTop+27.0,x+signatureW-9,signatureTop+27.0);
      const signerLines=wrapped(signature[1]||'—',signatureW-12,9.0,true);
      setText(9.0,true,navy);
-     pdf.text(signerLines,x+signatureW/2,signatureTop+18.5,{align:'center',lineHeightFactor:lineFactor});
+     pdf.text(signerLines,x+signatureW/2,signatureTop+32.0,{align:'center',lineHeightFactor:lineFactor});
     });
 
     resolve(pdf.output('blob'));
@@ -1350,7 +1351,7 @@ function prepareDeliveryNotePdfFile(doc){
  }
  const task=createDeliveryNotePdfBlob(doc).then(function(blob){
   const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
-  const file=new File([blob],'Surat-Jalan-'+safe+'_TITIK-DUA-SELARAS.pdf',{type:'application/pdf'});
+  const file=new File([blob],'Surat-Jalan-'+safe+'_QUANTITY-NORMAL-TTD-LEBIH-LUAS.pdf',{type:'application/pdf'});
   deliveryPdfCache[doc.id]=file;
   return file;
  }).catch(function(error){
