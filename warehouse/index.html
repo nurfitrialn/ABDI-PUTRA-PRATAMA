@@ -973,16 +973,16 @@ function createDeliveryNotePdfBlob(doc){
      y+=rowH;
     });
 
-    // Jarakkan blok tanda tangan dari tabel agar label tidak menempel pada garis tabel.
-    y+=7;
-    ensureSpace(27);
+    // Blok tanda tangan: jarak dari tabel, label, garis, dan nama dibuat konsisten.
+    y+=10;
+    ensureSpace(20);
     const sigGap=18,sigW=(contentW-sigGap)/2;
     [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,i){
      const x=margin+i*(sigW+sigGap);
-     setText(7,false,navy);pdf.text(sig[0],x+sigW/2,y,{align:'center'});
-     pdf.setDrawColor(125,145,165);pdf.setLineWidth(0.35);pdf.line(x+8,y+15,x+sigW-8,y+15);
+     setText(7,true,muted);pdf.text(sig[0],x+sigW/2,y+2,{align:'center'});
+     pdf.setDrawColor(125,145,165);pdf.setLineWidth(0.35);pdf.line(x+8,y+10,x+sigW-8,y+10);
      const signatureName=wrapped(String(sig[1]||'-'),sigW-10,7,true);
-     setText(7,true,navy);pdf.text(signatureName,x+sigW/2,y+19,{align:'center'});
+     setText(7,true,navy);pdf.text(signatureName,x+sigW/2,y+14,{align:'center'});
     });
     const pageCount=pdf.getNumberOfPages();
     for(let page=1;page<=pageCount;page++){
