@@ -1351,7 +1351,7 @@ function prepareDeliveryNotePdfFile(doc){
  }
  const task=createDeliveryNotePdfBlob(doc).then(function(blob){
   const safe=(doc.number||'Surat-Jalan').replace(/[^\w-]+/g,'_');
-  const file=new File([blob],'Surat-Jalan-'+safe+'_QUANTITY-NORMAL-TTD-LEBIH-LUAS.pdf',{type:'application/pdf'});
+  const file=new File([blob],'Surat Jalan - '+safe+'.pdf',{type:'application/pdf'});
   deliveryPdfCache[doc.id]=file;
   return file;
  }).catch(function(error){
