@@ -2501,7 +2501,7 @@ document.getElementById('cloud-register-form').addEventListener('submit',async f
 
 
 function warehouseProfileInitials(name){
- const words=String(name||'WH').trim().split(/\\s+/).filter(Boolean);
+ const words=String(name||'WH').trim().split(/\s+/).filter(Boolean);
  if(!words.length)return 'WH';
  return words.length===1?words[0].slice(0,2).toUpperCase():(words[0][0]+words[words.length-1][0]).toUpperCase();
 }
