@@ -3,9 +3,10 @@
 -- Run once (or rerun safely) in Supabase SQL Editor.
 --
 -- IMPORTANT:
--- 1. Disable public sign-ups in Supabase Auth.
--- 2. Create/invite only approved warehouse users.
--- 3. Never put a Supabase service_role/secret key in the website.
+-- 1. After this base schema is installed, run supabase/operator_registration.sql.
+-- 2. The second migration gates public self-registration behind Admin approval.
+-- 3. Enable email sign-ups only after the operator-registration migration is applied.
+-- 4. Never put a Supabase service_role/secret key in the website.
 
 create table if not exists public.warehouse_app_state (
   id text primary key check (id = 'pt-abdi-putra-pratama'),
