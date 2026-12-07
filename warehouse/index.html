@@ -220,6 +220,8 @@ input,select,textarea{font-size:16px;min-height:44px}
 .delivery-sheet-title span{font-size:13px;font-weight:800}
 .delivery-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
 .delivery-meta-box{border:1px solid #dce5ee;border-radius:9px;padding:12px}
+.delivery-meta-grid{align-items:stretch}
+.delivery-meta-grid>.delivery-meta-box{height:100%;box-sizing:border-box}
 .delivery-meta-box h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;color:#42617e;letter-spacing:.06em}
 .delivery-meta-box p{margin:3px 0;font-size:12px;line-height:1.5}
 .delivery-meta-line{display:grid;grid-template-columns:112px 1fr;gap:8px;font-size:12px;margin:5px 0}
@@ -1166,46 +1168,50 @@ function createDeliveryNotePdfBlob(doc){
     pdf.setLineWidth(0.8);
     pdf.line(margin,y,pageW-margin,y);
 
-    // Sender and receiver boxes, side by side.
+    // Sender and receiver boxes use one shared height, based on the longer address.
     y=30;
     const cardTop=y,gap=4,colW=(contentW-gap)/2;
-    function addressCard(x,title,name,plant,address){
+    function measureAddressCard(name,address){
      const nameLines=wrapped(name,colW-20,9.4,false);
      const addressLines=wrapped(address,colW-20,9.2,false);
      const nameY=cardTop+10.5;
      const plantY=nameY+Math.max(4.2,nameLines.length*4.0);
      const addressY=plantY+4.5;
      const cardH=addressY-cardTop+Math.max(0,addressLines.length-1)*4.0+4.8;
+     return {nameLines:nameLines,addressLines:addressLines,nameY:nameY,plantY:plantY,addressY:addressY,height:cardH};
+    }
+    const senderLayout=measureAddressCard(doc.sender,doc.senderAddress);
+    const receiverLayout=measureAddressCard(doc.receiver,doc.receiverAddress);
+    const sharedCardHeight=Math.max(senderLayout.height,receiverLayout.height);
 
+    function addressCard(x,title,name,plant,layout){
      pdf.setFillColor.apply(pdf,white);
      pdf.setDrawColor.apply(pdf,border);
      pdf.setLineWidth(0.35);
-     pdf.roundedRect(x,cardTop,colW,cardH,1.8,1.8,'FD');
+     pdf.roundedRect(x,cardTop,colW,sharedCardHeight,1.8,1.8,'FD');
 
      setText(11.5,true,blue);
      pdf.text(title.toUpperCase(),x+3.5,cardTop+5.5);
 
      const labelX=x+3.5,valueX=x+16.5;
      setText(9.1,true,navy);
-     pdf.text('Nama:',labelX,nameY);
+     pdf.text('Nama:',labelX,layout.nameY);
      setText(9.4,false,navy);
-     pdf.text(nameLines,valueX,nameY);
+     pdf.text(layout.nameLines,valueX,layout.nameY);
 
      setText(9.1,true,navy);
-     pdf.text('Gudang:',labelX,plantY);
+     pdf.text('Gudang:',labelX,layout.plantY);
      setText(9.4,false,navy);
-     pdf.text(String(plant||'—'),valueX,plantY);
+     pdf.text(String(plant||'—'),valueX,layout.plantY);
 
      setText(9.1,true,navy);
-     pdf.text('Alamat:',labelX,addressY);
+     pdf.text('Alamat:',labelX,layout.addressY);
      setText(9.2,false,navy);
-     pdf.text(addressLines,valueX,addressY);
-
-     return cardH;
+     pdf.text(layout.addressLines,valueX,layout.addressY);
     }
-    const senderH=addressCard(margin,'Pengirim',doc.sender,doc.from,doc.senderAddress);
-    const receiverH=addressCard(margin+colW+gap,'Penerima',doc.receiver,doc.to,doc.receiverAddress);
-    y=cardTop+Math.max(senderH,receiverH)+3.5;
+    addressCard(margin,'Pengirim',doc.sender,doc.from,senderLayout);
+    addressCard(margin+colW+gap,'Penerima',doc.receiver,doc.to,receiverLayout);
+    y=cardTop+sharedCardHeight+3.5;
 
     // Date, operator and notes. Use aligned label / colon / value columns.
     const metadata=[
