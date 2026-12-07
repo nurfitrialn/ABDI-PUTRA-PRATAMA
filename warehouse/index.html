@@ -974,7 +974,8 @@ function createDeliveryNotePdfBlob(doc){
     });
 
     // Blok tanda tangan: jarak dari tabel, label, garis, dan nama dibuat konsisten.
-    y+=10;
+    const signatureGapFromTable=10;
+    y+=signatureGapFromTable;
     ensureSpace(20);
     const sigGap=18,sigW=(contentW-sigGap)/2;
     [['Pengirim',doc.sender],['Penerima',doc.receiver]].forEach(function(sig,i){
