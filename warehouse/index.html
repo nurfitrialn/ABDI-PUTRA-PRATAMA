@@ -167,6 +167,27 @@ input,select,textarea{font-size:16px;min-height:44px}
 }
 
 
+/* Multi-select and bulk inventory editing */
+.inventory-bulk-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;background:#f1f6fb;border-bottom:1px solid var(--line)}
+.bulk-selection-label{font-size:12px;color:#49627b;font-weight:700}
+.bulk-selection-label strong{display:inline-grid;place-items:center;min-width:25px;height:25px;margin-right:5px;padding:0 6px;border-radius:8px;background:#dcecf9;color:#1768ad}
+.select-column{width:42px;text-align:center}
+.inventory-row-select,.select-column input{width:17px;height:17px;accent-color:#1768ad;cursor:pointer}
+.inventory-bulk-editor{margin-top:16px}
+.bulk-edit-table input,.bulk-edit-table select{min-width:115px;width:100%;padding:8px 9px;border:1px solid #d6e2ee;border-radius:7px;font-size:12px;color:var(--ink);background:#fff}
+.bulk-edit-table td{padding:8px}
+.bulk-edit-table th{position:sticky;top:0;z-index:1}
+.bulk-edit-notice{margin:12px 16px;padding:10px 12px;border-radius:8px;background:#fff5e6;color:#8a5709;font-size:11px;line-height:1.5}
+.inventory-bulk-editor .panel-head{align-items:center}
+.inventory-bulk-editor .panel-head p{max-width:720px}
+@media(max-width:680px){
+ .inventory-bulk-actions{align-items:flex-start;flex-direction:column}
+ .inventory-bulk-actions .tools{display:grid;grid-template-columns:1fr;width:100%}
+ .inventory-bulk-actions .btn{width:100%}
+ .inventory-bulk-editor .panel-head{align-items:flex-start;flex-direction:column}
+ .inventory-bulk-editor .panel-head .tools{display:flex}
+}
+
 /* Recycle bin */
 .trash-summary{font-size:11px;color:var(--muted);margin-top:4px}
 .trash-item-line{padding:3px 0;border-bottom:1px dashed #e8eef5}
@@ -341,7 +362,16 @@ input,select,textarea{font-size:16px;min-height:44px}
 
 <section id="page-inventory" class="page hidden">
  <div class="welcome"><div><div class="eyebrow">MASTER DATA</div><h1 class="title">Data Persediaan</h1><div class="subtitle">Rincian catatan barang berdasarkan lokasi gudang.</div></div><button class="btn primary" onclick="go('input')">＋ Input Barang</button></div>
- <div class="panel"><div class="panel-head"><div><h2>Rincian Stok per Lokasi</h2><p>Barang yang sama di plant berbeda ditampilkan terpisah</p></div><div class="tools"><input class="search" id="inventory-search" placeholder="Cari nama barang..."><select class="search" id="inventory-plant"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis Transaksi</th><th>Kode Barang</th><th>Nama Barang</th><th>Kategori</th><th>Gudang</th><th>Jumlah</th><th>Satuan</th><th>Operator</th><th>Aksi</th></tr></thead><tbody id="inventory-rows"></tbody></table></div></div>
+ <div class="panel">
+  <div class="panel-head"><div><h2>Rincian Stok per Lokasi</h2><p>Centang beberapa baris untuk mengedit atau memindahkan data ke Sampah</p></div><div class="tools"><input class="search" id="inventory-search" placeholder="Cari nama barang..."><select class="search" id="inventory-plant"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select></div></div>
+  <div id="inventory-bulk-actions" class="inventory-bulk-actions hidden"><div class="bulk-selection-label"><strong id="inventory-selected-count">0</strong> data dipilih</div><div class="tools"><button class="btn secondary" type="button" onclick="openBulkEditor()">✎ Edit Terpilih</button><button class="btn danger" type="button" onclick="moveSelectedToTrash()">♻ Pindahkan ke Sampah</button><button class="btn" type="button" onclick="clearInventorySelection()">Batal Pilih</button></div></div>
+  <div class="table-wrap"><table><thead><tr><th class="select-column"><input type="checkbox" id="inventory-select-all" aria-label="Pilih semua data yang terlihat" onchange="toggleAllInventory(this.checked)"></th><th>Tanggal</th><th>Jenis Transaksi</th><th>Kode Barang</th><th>Nama Barang</th><th>Kategori</th><th>Gudang</th><th>Jumlah</th><th>Satuan</th><th>Operator</th><th>Aksi</th></tr></thead><tbody id="inventory-rows"></tbody></table></div>
+ </div>
+ <div id="inventory-bulk-editor" class="panel inventory-bulk-editor hidden">
+  <div class="panel-head"><div><h2>Edit Beberapa Data</h2><p>Perbarui masing-masing baris, lalu simpan semua perubahan sekaligus. Transaksi perpindahan tidak dapat diedit terpisah.</p></div><div class="tools"><button class="btn secondary" type="button" onclick="closeBulkEditor()">Tutup</button><button class="btn primary" type="button" onclick="saveBulkEdits()">Simpan Perubahan</button></div></div>
+  <div id="bulk-edit-notice" class="bulk-edit-notice hidden"></div>
+  <div class="table-wrap"><table class="bulk-edit-table"><thead><tr><th>Nama Barang</th><th>Kategori</th><th>Gudang</th><th>Quantity</th><th>Satuan</th><th>Tanggal</th><th>Operator</th><th>Keterangan</th></tr></thead><tbody id="inventory-bulk-edit-rows"></tbody></table></div>
+ </div>
 </section>
 <section id="page-report" class="page hidden">
  <div class="welcome"><div><div class="eyebrow">ANALISIS & REKAPITULASI</div><h1 class="title">Laporan Barang Keseluruhan</h1><div class="subtitle">Rekap gabungan barang yang sama dari Plant 1 dan Plant 2.</div></div><div class="tools"><button class="btn secondary" onclick="exportExcel()">↓ Export Excel (.xlsx)</button><button class="btn primary" onclick="window.print()">Cetak Laporan</button></div></div>
@@ -363,6 +393,7 @@ const TRASH_KEY='warehouse_trash_pt_app_v1';
 let stockLimits=readStockLimits();
 let records=readRecords();
 let trashItems=readTrash();
+let selectedInventoryIds=[];
 ensureCodes();
 function readRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return []}}
 function readStockLimits(){try{const value=JSON.parse(localStorage.getItem(STOCK_LIMITS_KEY)||'{}');return value&&typeof value==='object'?value:{}}catch(e){return {}}}
@@ -471,7 +502,95 @@ function commitTrashChanges(nextRecords,nextTrash){
   alert('Perubahan Sampah tidak tersimpan karena penyimpanan browser penuh atau tidak tersedia. Data aktif tidak diubah.');return false;
  }
 }
-function drawInventory(){const q=cleanKey(document.getElementById('inventory-search').value),pl=document.getElementById('inventory-plant').value;const rows=records.filter(function(r){return cleanKey(r.name).includes(q)&&(!pl||r.plant===pl)}).slice().reverse();document.getElementById('inventory-rows').innerHTML=rows.length?rows.map(function(r){const kind=r.movementType==='TRANSFER_OUT'?'Pindah Keluar':r.movementType==='TRANSFER_IN'?'Pindah Masuk':'Barang Masuk';return '<tr><td>'+esc(r.date)+'</td><td>'+esc(kind)+'</td><td><span class="tag">'+esc(codeFor(r.name,r.unit,r.category))+'</span></td><td><strong>'+esc(r.name)+'</strong></td><td>'+esc(r.category)+'</td><td><span class="tag">'+esc(r.plant)+'</span></td><td class="num">'+(Number(r.qty)<0?'−':'')+fmt(Math.abs(Number(r.qty)))+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.operator||'—')+'</td><td><button class="btn danger" type="button" onclick="deleteRecord('+Number(r.id)+')">Ke Sampah</button></td></tr>'}).join(''):'<tr><td colspan="10" class="empty">Data persediaan belum tersedia.</td></tr>'}
+function drawInventory(){
+ const q=cleanKey(document.getElementById('inventory-search').value),pl=document.getElementById('inventory-plant').value;
+ const rows=records.filter(function(r){return cleanKey(r.name).includes(q)&&(!pl||r.plant===pl)}).slice().reverse();
+ selectedInventoryIds=selectedInventoryIds.filter(function(id){return records.some(function(r){return Number(r.id)===Number(id)})});
+ document.getElementById('inventory-rows').innerHTML=rows.length?rows.map(function(r){
+  const kind=r.movementType==='TRANSFER_OUT'?'Pindah Keluar':r.movementType==='TRANSFER_IN'?'Pindah Masuk':'Barang Masuk';
+  const checked=selectedInventoryIds.some(function(id){return Number(id)===Number(r.id)})?' checked':'';
+  return '<tr><td class="select-column"><input type="checkbox" class="inventory-row-select" data-id="'+Number(r.id)+'" aria-label="Pilih '+esc(r.name)+'"'+checked+' onchange="toggleInventorySelection(this)"></td><td>'+esc(r.date)+'</td><td>'+esc(kind)+'</td><td><span class="tag">'+esc(codeFor(r.name,r.unit,r.category))+'</span></td><td><strong>'+esc(r.name)+'</strong></td><td>'+esc(r.category)+'</td><td><span class="tag">'+esc(r.plant)+'</span></td><td class="num">'+(Number(r.qty)<0?'−':'')+fmt(Math.abs(Number(r.qty)))+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.operator||'—')+'</td><td><button class="btn danger" type="button" onclick="deleteRecord('+Number(r.id)+')">Ke Sampah</button></td></tr>';
+ }).join(''):'<tr><td colspan="11" class="empty">Data persediaan belum tersedia.</td></tr>';
+ const selectAll=document.getElementById('inventory-select-all');
+ if(selectAll){const visible=rows.map(function(r){return Number(r.id)});const selectedVisible=visible.filter(function(id){return selectedInventoryIds.some(function(x){return Number(x)===id})}).length;selectAll.checked=visible.length>0&&selectedVisible===visible.length;selectAll.indeterminate=selectedVisible>0&&selectedVisible<visible.length}
+ updateInventoryBulkActions();
+}
+function toggleInventorySelection(box){
+ const id=Number(box.dataset.id),exists=selectedInventoryIds.some(function(x){return Number(x)===id});
+ if(box.checked&&!exists)selectedInventoryIds.push(id);
+ if(!box.checked)selectedInventoryIds=selectedInventoryIds.filter(function(x){return Number(x)!==id});
+ updateInventoryBulkActions();
+ const selectAll=document.getElementById('inventory-select-all'),visible=Array.from(document.querySelectorAll('.inventory-row-select'));
+ if(selectAll){const n=visible.filter(function(x){return x.checked}).length;selectAll.checked=visible.length>0&&n===visible.length;selectAll.indeterminate=n>0&&n<visible.length}
+}
+function toggleAllInventory(checked){
+ document.querySelectorAll('.inventory-row-select').forEach(function(box){
+  const id=Number(box.dataset.id),exists=selectedInventoryIds.some(function(x){return Number(x)===id});
+  if(checked&&!exists)selectedInventoryIds.push(id);
+  if(!checked)selectedInventoryIds=selectedInventoryIds.filter(function(x){return Number(x)!==id});
+  box.checked=checked;
+ });
+ updateInventoryBulkActions();
+}
+function clearInventorySelection(){selectedInventoryIds=[];drawInventory();closeBulkEditor()}
+function updateInventoryBulkActions(){
+ const bar=document.getElementById('inventory-bulk-actions');if(!bar)return;
+ const count=selectedInventoryIds.length;bar.classList.toggle('hidden',count===0);put('inventory-selected-count',count);
+}
+function openBulkEditor(){
+ const chosen=records.filter(function(r){return selectedInventoryIds.some(function(id){return Number(id)===Number(r.id)})});
+ const editable=chosen.filter(function(r){return !r.movementId}),skipped=chosen.length-editable.length;
+ if(!editable.length){alert('Data yang dipilih hanya berisi transaksi perpindahan. Transaksi perpindahan harus dikoreksi sebagai pasangan agar stok kedua Plant tetap seimbang.');return}
+ const categories=['Consumable','Bahan Baku/Material','Maintenance','Barang Jadi','Work In Progress','Asset'];
+ document.getElementById('inventory-bulk-edit-rows').innerHTML=editable.map(function(r){
+  const options=categories.map(function(c){return '<option value="'+esc(c)+'"'+(canonicalCategory(r.category)===c?' selected':'')+'>'+esc(c)+'</option>'}).join('');
+  return '<tr data-edit-id="'+Number(r.id)+'"><td><input type="text" data-edit-field="name" value="'+esc(r.name)+'" required></td><td><select data-edit-field="category">'+options+'</select></td><td><select data-edit-field="plant"><option'+(r.plant==='Plant 1'?' selected':'')+'>Plant 1</option><option'+(r.plant==='Plant 2'?' selected':'')+'>Plant 2</option></select></td><td><input type="number" min="0" step="any" data-edit-field="qty" value="'+esc(String(r.qty))+'" required></td><td><input type="text" data-edit-field="unit" value="'+esc(r.unit)+'" required></td><td><input type="date" data-edit-field="date" value="'+esc(r.date)+'" required></td><td><input type="text" data-edit-field="operator" value="'+esc(r.operator||'')+'"></td><td><input type="text" data-edit-field="notes" value="'+esc(r.notes||'')+'"></td></tr>';
+ }).join('');
+ const notice=document.getElementById('bulk-edit-notice');
+ if(skipped){notice.textContent=skipped+' transaksi perpindahan tidak ditampilkan untuk diedit. Gunakan koreksi perpindahan secara berpasangan agar stok Plant 1 dan Plant 2 tetap seimbang.';notice.classList.remove('hidden')}else{notice.classList.add('hidden');notice.textContent=''}
+ document.getElementById('inventory-bulk-editor').classList.remove('hidden');
+ document.getElementById('inventory-bulk-editor').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeBulkEditor(){document.getElementById('inventory-bulk-editor').classList.add('hidden');document.getElementById('inventory-bulk-edit-rows').innerHTML=''}
+function saveBulkEdits(){
+ const rows=Array.from(document.querySelectorAll('#inventory-bulk-edit-rows tr[data-edit-id]'));
+ if(!rows.length){alert('Tidak ada data yang dapat diedit.');return}
+ const changes=[];
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],id=Number(row.dataset.editId),original=records.find(function(r){return Number(r.id)===id});if(!original)continue;
+  const read=function(field){const el=row.querySelector('[data-edit-field="'+field+'"]');return el?el.value.trim():''};
+  const name=read('name').replace(/\\s+/g,' '),category=canonicalCategory(read('category')),plant=read('plant'),qty=Number(read('qty')),unit=read('unit').toUpperCase(),date=read('date'),operator=read('operator'),notes=read('notes');
+  if(!name||!unit||!date||!['Plant 1','Plant 2'].includes(plant)||!Number.isFinite(qty)||qty<0){alert('Periksa baris '+(i+1)+'. Nama, gudang, satuan, tanggal, dan quantity 0 atau lebih wajib valid.');return}
+  changes.push({id:id,values:{name:name,category:category,plant:plant,qty:qty,unit:unit,date:date,operator:operator,notes:notes}});
+ }
+ const changeMap=new Map(changes.map(function(x){return [Number(x.id),x.values]}));
+ const nextRecords=records.map(function(r){const v=changeMap.get(Number(r.id));return v?Object.assign({},r,v,{code:codeFor(v.name,v.unit,v.category)}):Object.assign({},r)});
+ const itemMap=new Map();
+ for(let i=0;i<nextRecords.length;i++){
+  const r=nextRecords[i],k=cleanKey(r.name);
+  if(!itemMap.has(k))itemMap.set(k,{unit:cleanKey(r.unit),category:canonicalCategory(r.category),name:r.name});
+  else{const x=itemMap.get(k);if(x.unit!==cleanKey(r.unit)||x.category!==canonicalCategory(r.category)){alert('Nama barang "'+r.name+'" memiliki satuan atau kategori yang berbeda pada catatan lain. Samakan seluruh catatan terkait sebelum menyimpan perubahan.');return}}
+ }
+ const impacted=new Map();
+ records.concat(nextRecords).forEach(function(r){impacted.set(cleanKey(r.name)+'|'+cleanKey(r.unit)+'|'+r.plant,{name:r.name,unit:r.unit,plant:r.plant})});
+ for(const x of impacted.values()){const stock=stockAt(x.name,x.unit,x.plant,nextRecords);if(stock<0){alert('Perubahan ditolak karena stok '+x.name+' di '+x.plant+' menjadi minus ('+fmt(stock)+' '+x.unit+'). Periksa quantity atau lokasi gudang.');return}}
+ const previous=records;
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(nextRecords));records=nextRecords;ensureCodes();selectedInventoryIds=[];closeBulkEditor();render();alert(changes.length+' data berhasil diperbarui.')}
+ catch(e){records=previous;alert('Perubahan gagal disimpan. Penyimpanan browser penuh atau tidak tersedia.')}
+}
+function moveSelectedToTrash(){
+ const chosen=records.filter(function(r){return selectedInventoryIds.some(function(id){return Number(id)===Number(r.id)})});
+ if(!chosen.length){alert('Pilih minimal satu data terlebih dahulu.');return}
+ const removeIds=new Set();
+ chosen.forEach(function(r){if(r.movementId)records.filter(function(x){return x.movementId===r.movementId}).forEach(function(x){removeIds.add(Number(x.id))});else removeIds.add(Number(r.id))});
+ const removing=records.filter(function(r){return removeIds.has(Number(r.id))}),remaining=records.filter(function(r){return !removeIds.has(Number(r.id))});
+ const impacted=new Map();
+ removing.forEach(function(r){impacted.set(cleanKey(r.name)+'|'+cleanKey(r.unit)+'|'+r.plant,{name:r.name,unit:r.unit,plant:r.plant})});
+ for(const x of impacted.values()){const stock=stockAt(x.name,x.unit,x.plant,remaining);if(stock<0){alert('Data tidak dapat dipindahkan karena stok '+x.name+' di '+x.plant+' menjadi minus. Hapus atau koreksi transaksi terkait terlebih dahulu.');return}}
+ if(!confirm('Pindahkan '+removing.length+' catatan ke Sampah? Transaksi perpindahan akan ikut dipindahkan sebagai pasangan. Data dapat dipulihkan kembali.'))return;
+ const entry={id:'TR-'+Date.now()+'-'+Math.floor(Math.random()*100000),deletedAt:new Date().toISOString(),kind:'Penghapusan Massal',records:removing.map(function(r){return Object.assign({},r)})};
+ selectedInventoryIds=[];closeBulkEditor();commitTrashChanges(remaining,trashItems.concat([entry]));
+}
 function deleteRecord(id){
  const target=records.find(function(r){return Number(r.id)===Number(id)});if(!target)return;
  const isMove=!!target.movementId;
