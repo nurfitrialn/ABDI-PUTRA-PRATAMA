@@ -313,6 +313,22 @@ body.cloud-lock .app{display:none}
 .cloud-gate-panel.hidden{display:none}
 .cloud-login-form{display:grid;gap:13px}
 .cloud-login-form .btn{width:100%;margin-top:3px}
+.cloud-auth-switch{display:block;width:100%;border:0;background:transparent;color:#1768ad;font-size:12px;font-weight:800;padding:8px 4px;margin-top:4px}
+.cloud-auth-switch:hover{text-decoration:underline}
+.cloud-register-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.cloud-register-grid .field.full{grid-column:1/-1}
+.cloud-register-grid .field input,.cloud-register-grid .field select{width:100%}
+.cloud-admin-modal{position:fixed;inset:0;z-index:10001;background:rgba(7,28,51,.65);display:flex;align-items:center;justify-content:center;padding:18px}
+.cloud-admin-modal.hidden{display:none}
+.cloud-admin-card{width:min(100%,900px);max-height:calc(100vh - 36px);overflow:auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.25)}
+.cloud-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.cloud-admin-head h2{margin:0;font-size:19px;color:#173451}
+.cloud-admin-table{width:100%;border-collapse:collapse;white-space:nowrap}
+.cloud-admin-table th,.cloud-admin-table td{padding:10px;border-bottom:1px solid #e6edf4;text-align:left;font-size:12px}
+.cloud-admin-actions{display:flex;gap:7px}
+.cloud-admin-actions .btn{padding:7px 10px;font-size:11px}
+.cloud-admin-empty{padding:24px;text-align:center;color:#718397;font-size:13px}
+@media(max-width:620px){.cloud-register-grid{grid-template-columns:1fr}.cloud-register-grid .field.full{grid-column:auto}.cloud-admin-card{padding:16px}.cloud-admin-table{min-width:650px}}
 .cloud-gate-message{min-height:18px;color:#a34336;font-size:12px}
 .cloud-gate-foot{margin-top:12px;padding-top:12px;border-top:1px solid #e6edf4;color:#718397;font-size:11px}
 .cloud-callout{padding:13px 14px;border-radius:10px;background:#edf7ef;color:#276541;font-size:13px}
@@ -363,7 +379,7 @@ body.cloud-lock .app{display:none}
  <div class="side-foot">INVENTORY MANAGEMENT SYSTEM<br>PLANT 1 &nbsp;•&nbsp; PLANT 2</div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><div class="avatar">WH</div><span id="cloud-user-label">Operator Warehouse</span><button class="btn secondary cloud-signout" type="button" onclick="warehouseCloudSignOut()">Keluar</button></div></header>
+<header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><button id="operator-admin-button" class="btn secondary hidden" type="button" onclick="warehouseAdminOpen()">Persetujuan Akun</button><div class="avatar">WH</div><span id="cloud-user-label">Operator Warehouse</span><button class="btn secondary cloud-signout" type="button" onclick="warehouseCloudSignOut()">Keluar</button></div></header>
 <div class="content">
 <section id="page-dashboard" class="page">
  <div class="welcome"><div><div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div><h1 class="title">Dashboard Persediaan</h1><div class="subtitle">Pantau jumlah persediaan barang dari seluruh lokasi gudang.</div></div><div class="date-chip" id="today"></div></div>
@@ -603,7 +619,35 @@ body.cloud-lock .app{display:none}
     <button id="cloud-login-submit" class="btn primary" type="submit">Masuk & Hubungkan</button>
     <div id="cloud-login-message" class="cloud-gate-message" aria-live="polite"></div>
    </form>
-   <div class="cloud-gate-foot">Akun dibuat oleh administrator melalui Supabase. Pendaftaran umum tidak tersedia.</div>
+   <button id="cloud-register-open" class="cloud-auth-switch" type="button">Belum punya akun? Daftar sebagai operator</button>
+   <div class="cloud-gate-foot">Akses hanya diberikan kepada operator yang sudah disetujui Admin.</div>
+  </section>
+
+  <section id="cloud-panel-register" class="cloud-gate-panel hidden">
+   <form id="cloud-register-form" class="cloud-login-form">
+    <div class="cloud-register-grid">
+     <div class="field full"><label for="cloud-register-name">Nama lengkap</label><input id="cloud-register-name" type="text" autocomplete="name" maxlength="120" placeholder="Nama sesuai data karyawan" required></div>
+     <div class="field full"><label for="cloud-register-npk">NPK (Nomor Pokok Karyawan)</label><input id="cloud-register-npk" type="text" autocomplete="off" maxlength="40" placeholder="Masukkan NPK" required></div>
+     <div class="field full"><label for="cloud-register-email">Email</label><input id="cloud-register-email" type="email" autocomplete="email" maxlength="254" placeholder="nama@perusahaan.com" required></div>
+     <div class="field"><label for="cloud-register-plant">Lokasi gudang</label><select id="cloud-register-plant" required><option value="">Pilih lokasi</option><option value="Plant 1">Plant 1</option><option value="Plant 2">Plant 2</option></select></div>
+     <div class="field"><label for="cloud-register-password">Password</label><input id="cloud-register-password" type="password" autocomplete="new-password" minlength="8" placeholder="Minimal 8 karakter" required></div>
+    </div>
+    <button id="cloud-register-submit" class="btn primary" type="submit">Daftar akun operator</button>
+    <div id="cloud-register-message" class="cloud-gate-message" aria-live="polite"></div>
+   </form>
+   <button id="cloud-login-open" class="cloud-auth-switch" type="button">Sudah punya akun? Kembali ke login</button>
+   <div class="cloud-gate-foot">Role pendaftar ditetapkan otomatis sebagai Operator. Pendaftar tidak dapat memilih role Admin.</div>
+  </section>
+
+  <section id="cloud-panel-pending" class="cloud-gate-panel hidden">
+   <div class="cloud-callout warning"><strong>Pendaftaran menunggu persetujuan.</strong><p id="cloud-pending-detail">Akun berhasil didaftarkan. Admin perlu menyetujui akun sebelum akses gudang dibuka.</p></div>
+   <p>Setelah disetujui, silakan login menggunakan email dan password yang didaftarkan.</p>
+   <button class="btn secondary cloud-wide-button" type="button" onclick="warehouseCloudSignOut()">Kembali ke login</button>
+  </section>
+
+  <section id="cloud-panel-rejected" class="cloud-gate-panel hidden">
+   <div class="cloud-callout warning"><strong>Pendaftaran belum disetujui.</strong><p>Hubungi Admin Warehouse untuk memastikan data NPK dan lokasi gudang.</p></div>
+   <button class="btn secondary cloud-wide-button" type="button" onclick="warehouseCloudSignOut()">Kembali ke login</button>
   </section>
 
   <section id="cloud-panel-loading" class="cloud-gate-panel hidden">
@@ -635,6 +679,22 @@ body.cloud-lock .app{display:none}
    <button class="btn primary cloud-wide-button" type="button" onclick="warehouseCloudRetry()">Coba lagi</button>
    <button class="btn secondary cloud-wide-button" type="button" onclick="warehouseCloudSignOut()">Keluar</button>
   </section>
+ </div>
+</div>
+
+<div id="warehouse-admin-modal" class="cloud-admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="warehouse-admin-title">
+ <div class="cloud-admin-card">
+  <div class="cloud-admin-head">
+   <div><h2 id="warehouse-admin-title">Persetujuan Akun Operator</h2><p class="subtitle">Periksa NPK dan lokasi sebelum memberikan akses gudang.</p></div>
+   <button class="btn secondary" type="button" onclick="warehouseAdminClose()">Tutup</button>
+  </div>
+  <div id="warehouse-admin-message" class="cloud-gate-message" aria-live="polite"></div>
+  <div class="table-wrap">
+   <table class="cloud-admin-table">
+    <thead><tr><th>Nama</th><th>NPK</th><th>Email</th><th>Lokasi</th><th>Tanggal Daftar</th><th>Tindakan</th></tr></thead>
+    <tbody id="warehouse-admin-pending-rows"><tr><td colspan="6" class="cloud-admin-empty">Memuat pendaftaran...</td></tr></tbody>
+   </table>
+  </div>
  </div>
 </div>
 
@@ -1693,6 +1753,7 @@ const WAREHOUSE_CLOUD_ROW_ID='pt-abdi-putra-pratama';
 let warehouseSupabase=null;
 let warehouseCloudUser=null;
 let warehouseCloudUserId=null;
+let warehouseCloudProfile=null;
 let warehouseCloudRevision=0;
 let warehouseCloudReady=false;
 let warehouseCloudPaused=false;
@@ -1715,7 +1776,7 @@ function warehouseCloudStatus(message,kind){
 }
 function warehouseCloudGate(panel,message){
  const gate=document.getElementById('cloud-gate');
- const panels=['login','loading','seed','empty','conflict','error'];
+ const panels=['login','register','pending','rejected','loading','seed','empty','conflict','error'];
  panels.forEach(function(name){
   const el=document.getElementById('cloud-panel-'+name);
   if(el)el.classList.toggle('hidden',name!==panel);
@@ -1859,7 +1920,9 @@ function warehouseCloudAfterReady(){
  warehouseCloudUnlock();
  warehouseCloudStatus('Cloud aktif · revisi '+warehouseCloudRevision,'ready');
  const label=document.getElementById('cloud-user-label');
- if(label)label.textContent=warehouseCloudUser&&warehouseCloudUser.email?warehouseCloudUser.email:'Operator Warehouse';
+ if(label)label.textContent=warehouseCloudProfile&&warehouseCloudProfile.full_name?warehouseCloudProfile.full_name:(warehouseCloudUser&&warehouseCloudUser.email?warehouseCloudUser.email:'Operator Warehouse');
+ const adminButton=document.getElementById('operator-admin-button');
+ if(adminButton)adminButton.classList.toggle('hidden',!(warehouseCloudProfile&&warehouseCloudProfile.role==='admin'));
 }
 async function warehouseCloudFetchRow(){
  const result=await warehouseSupabase.from('warehouse_app_state')
@@ -1879,6 +1942,22 @@ async function warehouseCloudActivate(session){
  warehouseCloudGate('loading','Memeriksa persediaan dan riwayat di cloud.');
  warehouseCloudActivationPromise=(async function(){
   try{
+   const profileResult=await warehouseSupabase.from('warehouse_operator_profiles')
+    .select('id,full_name,npk,email,plant,role,approval_status,created_at')
+    .eq('id',session.user.id).maybeSingle();
+   if(profileResult.error)throw profileResult.error;
+   if(!profileResult.data)throw new Error('Profil operator belum terbentuk. Jalankan SQL registrasi operator di Supabase, lalu daftar ulang.');
+   warehouseCloudProfile=profileResult.data;
+   if(warehouseCloudProfile.approval_status==='pending'){
+    warehouseCloudReady=false;
+    warehouseCloudGate('pending','Pendaftaran diterima. Akses akan dibuka setelah Admin menyetujui akun Anda.');
+    return;
+   }
+   if(warehouseCloudProfile.approval_status!=='approved'&&warehouseCloudProfile.role!=='admin'){
+    warehouseCloudReady=false;
+    warehouseCloudGate('rejected','Akun belum mendapat persetujuan untuk mengakses sistem gudang.');
+    return;
+   }
    const row=await warehouseCloudFetchRow();
    const local=warehouseCloudLocalSnapshot();
    if(!row){
@@ -2027,7 +2106,8 @@ async function warehouseCloudPush(){
 async function warehouseCloudSignOut(){
  if(warehouseSupabase)await warehouseSupabase.auth.signOut();
  warehouseCloudReady=false;warehouseCloudPaused=false;warehouseCloudDirty=false;
- warehouseCloudUser=null;warehouseCloudUserId=null;warehouseCloudRevision=0;
+ warehouseCloudUser=null;warehouseCloudUserId=null;warehouseCloudProfile=null;warehouseCloudRevision=0;
+ const adminButton=document.getElementById('operator-admin-button');if(adminButton)adminButton.classList.add('hidden');
  if(warehouseCloudChannel){try{await warehouseSupabase.removeChannel(warehouseCloudChannel)}catch(ignore){}warehouseCloudChannel=null}
  warehouseCloudStatus('Cloud: belum login','');
  warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk membuka data bersama dari komputer dan smartphone.');
@@ -2052,7 +2132,8 @@ async function warehouseCloudInit(){
    if(event==='SIGNED_IN'&&session)setTimeout(function(){warehouseCloudActivate(session)},0);
    if(event==='SIGNED_OUT'){
     warehouseCloudReady=false;warehouseCloudPaused=false;warehouseCloudDirty=false;
-    warehouseCloudUser=null;warehouseCloudUserId=null;warehouseCloudRevision=0;
+    warehouseCloudUser=null;warehouseCloudUserId=null;warehouseCloudProfile=null;warehouseCloudRevision=0;
+    const adminButton=document.getElementById('operator-admin-button');if(adminButton)adminButton.classList.add('hidden');
     warehouseCloudStatus('Cloud: belum login','');
     warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk membuka data bersama.');
    }
@@ -2070,6 +2151,120 @@ async function warehouseCloudInit(){
   document.getElementById('cloud-error-title').textContent='Koneksi Supabase belum siap.';
   document.getElementById('cloud-error-detail').textContent=error&&error.message?error.message:'Periksa koneksi internet dan konfigurasi website.';
   warehouseCloudGate('error','Website belum dapat mengakses layanan cloud.');
+ }
+}
+
+
+function warehouseShowAuthPanel(panel,message){
+ warehouseCloudGate(panel,message||'');
+ const loginMessage=document.getElementById('cloud-login-message');
+ const registerMessage=document.getElementById('cloud-register-message');
+ if(loginMessage)loginMessage.textContent='';
+ if(registerMessage)registerMessage.textContent='';
+}
+document.getElementById('cloud-register-open').addEventListener('click',function(){
+ warehouseShowAuthPanel('register','Lengkapi data karyawan untuk mengajukan akun operator warehouse.');
+});
+document.getElementById('cloud-login-open').addEventListener('click',function(){
+ warehouseShowAuthPanel('login','Masuk menggunakan akun warehouse untuk membuka data bersama dari komputer dan smartphone.');
+});
+document.getElementById('cloud-register-form').addEventListener('submit',async function(event){
+ event.preventDefault();
+ const fullName=document.getElementById('cloud-register-name').value.trim();
+ const npk=document.getElementById('cloud-register-npk').value.trim().toUpperCase();
+ const email=document.getElementById('cloud-register-email').value.trim().toLowerCase();
+ const plant=document.getElementById('cloud-register-plant').value;
+ const password=document.getElementById('cloud-register-password').value;
+ const button=document.getElementById('cloud-register-submit');
+ const message=document.getElementById('cloud-register-message');
+ if(!fullName||!npk||!email||!plant||password.length<8){
+  message.textContent='Lengkapi semua data. Password minimal 8 karakter.';
+  return;
+ }
+ button.disabled=true;button.textContent='Mengirim pendaftaran...';message.textContent='';
+ try{
+  if(!warehouseSupabase)throw new Error('Layanan cloud belum siap. Refresh halaman lalu coba lagi.');
+  const result=await warehouseSupabase.auth.signUp({
+   email:email,
+   password:password,
+   options:{data:{full_name:fullName,npk:npk,plant:plant}}
+  });
+  if(result.error)throw result.error;
+  if(result.data&&result.data.session){
+   message.style.color='#267044';
+   message.textContent='Pendaftaran berhasil dikirim. Akun menunggu persetujuan Admin.';
+   warehouseCloudGate('pending','Pendaftaran operator berhasil dikirim dan sedang menunggu persetujuan Admin.');
+  }else{
+   warehouseCloudGate('pending','Pendaftaran berhasil dibuat. Periksa email untuk konfirmasi alamat email bila diminta, kemudian tunggu persetujuan Admin.');
+  }
+ }catch(error){
+  message.style.color='#a34336';
+  const raw=error&&error.message?error.message:'Pendaftaran gagal. Periksa data dan koneksi.';
+  message.textContent=/duplicate|unique|already registered|user already/i.test(raw)?'Email atau NPK sudah terdaftar. Periksa kembali data yang digunakan.':raw;
+ }finally{
+  button.disabled=false;button.textContent='Daftar akun operator';
+ }
+});
+
+function warehouseAdminOpen(){
+ if(!warehouseCloudProfile||warehouseCloudProfile.role!=='admin'){
+  alert('Menu ini hanya dapat diakses Admin.');
+  return;
+ }
+ document.getElementById('warehouse-admin-modal').classList.remove('hidden');
+ warehouseAdminLoadPending();
+}
+function warehouseAdminClose(){
+ document.getElementById('warehouse-admin-modal').classList.add('hidden');
+}
+async function warehouseAdminLoadPending(){
+ const body=document.getElementById('warehouse-admin-pending-rows');
+ const message=document.getElementById('warehouse-admin-message');
+ body.innerHTML='<tr><td colspan="6" class="cloud-admin-empty">Memuat pendaftaran...</td></tr>';
+ message.textContent='';
+ try{
+  const result=await warehouseSupabase.from('warehouse_operator_profiles')
+   .select('id,full_name,npk,email,plant,created_at')
+   .eq('approval_status','pending')
+   .order('created_at',{ascending:true});
+  if(result.error)throw result.error;
+  body.innerHTML='';
+  if(!result.data||!result.data.length){
+   body.innerHTML='<tr><td colspan="6" class="cloud-admin-empty">Tidak ada pendaftaran yang menunggu persetujuan.</td></tr>';
+   return;
+  }
+  result.data.forEach(function(profile){
+   const tr=document.createElement('tr');
+   [profile.full_name,profile.npk,profile.email,profile.plant,new Date(profile.created_at).toLocaleString('id-ID')].forEach(function(value){
+    const td=document.createElement('td');td.textContent=value||'—';tr.appendChild(td);
+   });
+   const action=document.createElement('td');
+   const group=document.createElement('div');group.className='cloud-admin-actions';
+   const approve=document.createElement('button');approve.type='button';approve.className='btn primary';approve.textContent='Setujui';
+   approve.addEventListener('click',function(){warehouseAdminSetStatus(profile.id,'approved')});
+   const reject=document.createElement('button');reject.type='button';reject.className='btn danger';reject.textContent='Tolak';
+   reject.addEventListener('click',function(){warehouseAdminSetStatus(profile.id,'rejected')});
+   group.appendChild(approve);group.appendChild(reject);action.appendChild(group);tr.appendChild(action);body.appendChild(tr);
+  });
+ }catch(error){
+  body.innerHTML='<tr><td colspan="6" class="cloud-admin-empty">Gagal memuat pendaftaran.</td></tr>';
+  message.textContent=error&&error.message?error.message:'Terjadi kesalahan saat membaca data.';
+ }
+}
+async function warehouseAdminSetStatus(userId,status){
+ const message=document.getElementById('warehouse-admin-message');
+ message.textContent='Menyimpan keputusan...';
+ try{
+  const result=await warehouseSupabase.from('warehouse_operator_profiles')
+   .update({approval_status:status})
+   .eq('id',userId);
+  if(result.error)throw result.error;
+  message.style.color='#267044';
+  message.textContent=status==='approved'?'Akun operator disetujui. Operator dapat login sekarang.':'Pendaftaran operator ditolak.';
+  await warehouseAdminLoadPending();
+ }catch(error){
+  message.style.color='#a34336';
+  message.textContent=error&&error.message?error.message:'Keputusan tidak dapat disimpan.';
  }
 }
 
