@@ -1953,7 +1953,7 @@ async function warehouseCloudActivate(session){
     warehouseCloudGate('pending','Pendaftaran diterima. Akses akan dibuka setelah Admin menyetujui akun Anda.');
     return;
    }
-   if(warehouseCloudProfile.approval_status!=='approved'&&warehouseCloudProfile.role!=='admin'){
+   if(warehouseCloudProfile.approval_status!=='approved'){
     warehouseCloudReady=false;
     warehouseCloudGate('rejected','Akun belum mendapat persetujuan untuk mengakses sistem gudang.');
     return;
