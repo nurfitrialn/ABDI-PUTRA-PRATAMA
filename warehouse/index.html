@@ -983,7 +983,26 @@ function drawWarehouseHistory(){
  if(!document.getElementById('page-history'))return;
  if(activeHistoryTab==='delivery')drawDeliveryHistoryList();else drawDailyMovementHistory(activeHistoryTab);
 }
-function viewDeliveryNote(id){activeDeliveryNoteId=id;go('transfer');drawDeliveryNoteHistory();document.getElementById('delivery-note-panel').scrollIntoView({behavior:'smooth',block:'start'})}
+function viewDeliveryNote(id){
+ const doc=deliveryNotes.find(function(item){return String(item.id)===String(id)});
+ if(!doc){alert('Surat Jalan tidak ditemukan dalam riwayat.');return}
+ // Open the viewer synchronously from the click so the browser does not block the PDF tab.
+ const pdfTab=window.open('about:blank','_blank');
+ if(!pdfTab){alert('Popup diblokir browser. Izinkan pop-up untuk website Warehouse, lalu klik Lihat PDF Surat Jalan kembali.');return}
+ try{
+  pdfTab.document.title='Menyiapkan Surat Jalan '+String(doc.number||'');
+  pdfTab.document.body.innerHTML='<p style="font:14px Arial,sans-serif;padding:24px;color:#173a5e">Menyiapkan PDF Surat Jalan...</p>';
+ }catch(ignore){}
+ createDeliveryNotePdfBlob(doc).then(function(blob){
+  const url=URL.createObjectURL(blob);
+  pdfTab.location.href=url;
+  // Keep the object URL alive long enough for the browser PDF viewer to load and print.
+  setTimeout(function(){URL.revokeObjectURL(url)},10*60*1000);
+ }).catch(function(error){
+  try{pdfTab.close()}catch(ignore){}
+  alert('PDF Surat Jalan gagal dibuka: '+(error&&error.message?error.message:'Kesalahan tidak diketahui'));
+ });
+}
 function drawDeliveryNoteCanvas(doc,canvas,logo){
  const ctx=canvas.getContext('2d'),W=canvas.width,M=100,CONTENT=W-M*2,GAP=36,COL=(CONTENT-GAP)/2;
  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,canvas.height);
