@@ -627,6 +627,30 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
 }
 @media(prefers-reduced-motion:reduce){.profile-dropdown{animation:none}.profile-trigger-caret{transition:none}}
 
+
+/* Profile photo picker and private avatar preview */
+.avatar-photo-container{position:relative;overflow:hidden;isolation:isolate}
+.avatar-photo-container img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.warehouse-avatar-fallback{position:relative;z-index:0}
+.avatar-photo-container img:not([hidden]){z-index:1}
+.warehouse-profile-avatar.avatar-photo-container{width:66px;height:66px;flex:0 0 66px;font-size:19px}
+.warehouse-profile-avatar.avatar-photo-container img{border:2px solid #fff}
+.warehouse-photo-editor{padding:13px 14px;margin:-5px 0 16px;border:1px solid #e4edf5;border-radius:12px;background:#fbfdff}
+.warehouse-photo-copy strong{display:block;color:#1c405f;font-size:12px}
+.warehouse-photo-copy span{display:block;margin-top:3px;color:#7b8d9e;font-size:10px;line-height:1.45}
+.warehouse-photo-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.warehouse-photo-actions .btn,.warehouse-photo-actions label{min-height:34px;padding:7px 10px;font-size:10px;display:inline-flex;align-items:center;justify-content:center}
+.warehouse-photo-pick{cursor:pointer}
+.warehouse-photo-actions button:disabled{opacity:.48;cursor:not-allowed}
+.warehouse-photo-remove{color:#a34a43!important}
+.warehouse-photo-hint{display:block;margin-top:8px;color:#8796a5;font-size:9px}
+#warehouse-profile-photo-message{margin-top:4px;font-size:11px}
+@media(max-width:650px){
+ .warehouse-photo-actions{gap:6px}
+ .warehouse-photo-actions .btn,.warehouse-photo-actions label{flex:1 1 auto}
+ .warehouse-profile-avatar.avatar-photo-container{width:58px;height:58px;flex-basis:58px}
+}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -650,7 +674,7 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
 <main class="main">
 <header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><button id="operator-admin-button" class="btn secondary hidden" type="button" onclick="warehouseAdminOpen()">Persetujuan Akun</button><div class="profile-menu-wrap" id="warehouse-profile-menu-wrap">
  <button id="warehouse-profile-trigger" class="profile-trigger" type="button" onclick="warehouseAccountMenuToggle()" aria-label="Buka menu akun" aria-haspopup="true" aria-expanded="false" aria-controls="warehouse-account-menu" title="Menu akun">
-  <span class="avatar" id="cloud-user-avatar">WH</span><span class="profile-trigger-name" id="cloud-user-label">Operator Warehouse</span><span class="profile-trigger-caret" aria-hidden="true">⌄</span>
+  <span class="avatar avatar-photo-container" id="cloud-user-avatar"><span class="warehouse-avatar-fallback">WH</span><img id="cloud-user-avatar-image" alt="" hidden></span><span class="profile-trigger-name" id="cloud-user-label">Operator Warehouse</span><span class="profile-trigger-caret" aria-hidden="true">⌄</span>
  </button>
  <div id="warehouse-account-menu" class="profile-dropdown hidden" role="menu" aria-labelledby="warehouse-profile-trigger">
   <button class="profile-dropdown-item" type="button" role="menuitem" onclick="warehouseProfileOpen();warehouseAccountMenuClose()"><span class="profile-dropdown-icon">♙</span><span>Edit Profil</span></button>
@@ -999,8 +1023,19 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
    <button class="btn secondary" type="button" onclick="warehouseProfileClose()">Tutup</button>
   </div>
   <div class="warehouse-profile-identity">
-   <div class="warehouse-profile-avatar" id="warehouse-profile-avatar">WH</div>
-   <div><strong id="warehouse-profile-summary-name">Operator Warehouse</strong><span id="warehouse-profile-summary-role">Operator</span></div>
+   <div class="warehouse-profile-avatar avatar-photo-container" id="warehouse-profile-avatar"><span class="warehouse-avatar-fallback" id="warehouse-profile-avatar-fallback">WH</span><img id="warehouse-profile-avatar-image" alt="Foto profil" hidden></div>
+   <div class="warehouse-profile-identity-copy"><strong id="warehouse-profile-summary-name">Operator Warehouse</strong><span id="warehouse-profile-summary-role">Operator</span></div>
+  </div>
+  <div class="warehouse-photo-editor">
+   <div class="warehouse-photo-copy"><strong>Foto Profil</strong><span>Gunakan foto yang jelas agar mudah dikenali oleh tim gudang.</span></div>
+   <div class="warehouse-photo-actions">
+    <label class="btn secondary warehouse-photo-pick" for="warehouse-profile-photo-input">Pilih Foto</label>
+    <input id="warehouse-profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <button id="warehouse-profile-photo-save" class="btn primary" type="button" disabled>Simpan Foto</button>
+    <button id="warehouse-profile-photo-remove" class="btn secondary warehouse-photo-remove" type="button" disabled>Hapus Foto</button>
+   </div>
+   <small class="warehouse-photo-hint">Format JPG, PNG, atau WebP · Maksimal 3 MB.</small>
+   <div id="warehouse-profile-photo-message" class="cloud-gate-message" aria-live="polite"></div>
   </div>
   <form id="warehouse-profile-form" class="warehouse-profile-form">
    <div class="warehouse-profile-grid">
@@ -2250,8 +2285,7 @@ function warehouseCloudAfterReady(){
  warehouseCloudStatus('Cloud aktif · revisi '+warehouseCloudRevision,'ready');
  const label=document.getElementById('cloud-user-label');
  if(label)label.textContent=warehouseCloudProfile&&warehouseCloudProfile.full_name?warehouseCloudProfile.full_name:(warehouseCloudUser&&warehouseCloudUser.email?warehouseCloudUser.email:'Operator Warehouse');
- const userAvatar=document.getElementById('cloud-user-avatar');
- if(userAvatar)userAvatar.textContent=warehouseProfileInitials(warehouseCloudProfile&&warehouseCloudProfile.full_name);
+ warehouseProfileRefreshAvatar(warehouseCloudProfile&&warehouseCloudProfile.avatar_path||null);
  const adminButton=document.getElementById('operator-admin-button');
  if(adminButton)adminButton.classList.toggle('hidden',!(warehouseCloudProfile&&warehouseCloudProfile.role==='admin'));
 }
@@ -2274,7 +2308,7 @@ async function warehouseCloudActivate(session){
  warehouseCloudActivationPromise=(async function(){
   try{
    const profileResult=await warehouseSupabase.from('warehouse_operator_profiles')
-    .select('id,full_name,npk,email,plant,role,approval_status,created_at')
+    .select('id,full_name,npk,email,plant,role,approval_status,avatar_path,created_at')
     .eq('id',session.user.id).maybeSingle();
    if(profileResult.error)throw profileResult.error;
    if(!profileResult.data)throw new Error('Profil operator belum terbentuk. Jalankan SQL registrasi operator di Supabase, lalu daftar ulang.');
@@ -2538,6 +2572,9 @@ document.getElementById('cloud-register-form').addEventListener('submit',async f
 });
 
 
+let warehouseProfileSelectedPhoto=null;
+let warehouseProfilePreviewUrl=null;
+
 function warehouseProfileInitials(name){
  const words=String(name||'WH').trim().split(/\s+/).filter(Boolean);
  if(!words.length)return 'WH';
@@ -2548,6 +2585,44 @@ function warehouseProfileRoleLabel(profile){
  return profile.role==='admin'?'Administrator':'Operator Warehouse';
 }
 
+function warehouseProfileSetAvatarElement(elementId,signedUrl,initials){
+ const element=document.getElementById(elementId);
+ if(!element)return;
+ const fallback=element.querySelector('.warehouse-avatar-fallback');
+ const image=document.getElementById(elementId+'-image');
+ if(fallback)fallback.textContent=initials||'WH';
+ if(image){
+  if(signedUrl){image.src=signedUrl;image.hidden=false;}
+  else{image.removeAttribute('src');image.hidden=true;}
+ }
+}
+async function warehouseProfileRefreshAvatar(path){
+ let signedUrl='';
+ if(path&&warehouseSupabase&&warehouseCloudUser){
+  try{
+   const result=await warehouseSupabase.storage.from('warehouse-avatars').createSignedUrl(path,86400);
+   if(!result.error&&result.data&&result.data.signedUrl)signedUrl=result.data.signedUrl;
+  }catch(ignore){}
+ }
+ const initials=warehouseProfileInitials(warehouseCloudProfile&&warehouseCloudProfile.full_name);
+ warehouseProfileSetAvatarElement('cloud-user-avatar',signedUrl,initials);
+ warehouseProfileSetAvatarElement('warehouse-profile-avatar',signedUrl,initials);
+ return signedUrl;
+}
+function warehouseProfilePhotoMessage(message,kind){
+ const target=document.getElementById('warehouse-profile-photo-message');
+ if(!target)return;
+ target.style.color=kind==='success'?'#267044':kind==='error'?'#a34336':'#718397';
+ target.textContent=message||'';
+}
+function warehouseProfileResetSelectedPhoto(){
+ warehouseProfileSelectedPhoto=null;
+ const input=document.getElementById('warehouse-profile-photo-input');
+ const save=document.getElementById('warehouse-profile-photo-save');
+ if(input)input.value='';
+ if(save)save.disabled=true;
+ if(warehouseProfilePreviewUrl){URL.revokeObjectURL(warehouseProfilePreviewUrl);warehouseProfilePreviewUrl=null;}
+}
 function warehouseAccountMenuToggle(){
  const menu=document.getElementById('warehouse-account-menu');
  const trigger=document.getElementById('warehouse-profile-trigger');
@@ -2571,7 +2646,7 @@ document.addEventListener('keydown',function(event){
  if(event.key==='Escape')warehouseAccountMenuClose();
 });
 
-function warehouseProfileOpen(){
+async function warehouseProfileOpen(){
  if(!warehouseCloudUser||!warehouseCloudProfile){
   alert('Profil belum tersedia. Silakan login kembali.');
   return;
@@ -2582,7 +2657,11 @@ function warehouseProfileOpen(){
  document.getElementById('warehouse-profile-plant').value=warehouseCloudProfile.plant||'Belum ditentukan';
  document.getElementById('warehouse-profile-summary-name').textContent=warehouseCloudProfile.full_name||'Pengguna Warehouse';
  document.getElementById('warehouse-profile-summary-role').textContent=warehouseProfileRoleLabel(warehouseCloudProfile)+' · '+(warehouseCloudProfile.plant||'Lokasi belum ditentukan');
- document.getElementById('warehouse-profile-avatar').textContent=warehouseProfileInitials(warehouseCloudProfile.full_name);
+ warehouseProfileResetSelectedPhoto();
+ await warehouseProfileRefreshAvatar(warehouseCloudProfile.avatar_path||null);
+ const removePhotoButton=document.getElementById('warehouse-profile-photo-remove');
+ if(removePhotoButton)removePhotoButton.disabled=!warehouseCloudProfile.avatar_path;
+ warehouseProfilePhotoMessage('','');
  document.getElementById('warehouse-profile-message').textContent='';
  document.getElementById('warehouse-profile-password-message').textContent='';
  document.getElementById('warehouse-profile-new-password').value='';
@@ -2591,6 +2670,8 @@ function warehouseProfileOpen(){
 }
 function warehouseProfileClose(){
  document.getElementById('warehouse-profile-modal').classList.add('hidden');
+ warehouseProfileResetSelectedPhoto();
+ warehouseProfileRefreshAvatar(warehouseCloudProfile&&warehouseCloudProfile.avatar_path||null);
 }
 document.getElementById('warehouse-profile-form').addEventListener('submit',async function(event){
  event.preventDefault();
@@ -2608,9 +2689,7 @@ document.getElementById('warehouse-profile-form').addEventListener('submit',asyn
   warehouseCloudProfile=Object.assign({},warehouseCloudProfile,{full_name:result.data.full_name,npk:result.data.npk});
   const label=document.getElementById('cloud-user-label');
   if(label)label.textContent=warehouseCloudProfile.full_name;
-  const avatar=document.getElementById('cloud-user-avatar');
-  if(avatar)avatar.textContent=warehouseProfileInitials(warehouseCloudProfile.full_name);
-  document.getElementById('warehouse-profile-avatar').textContent=warehouseProfileInitials(warehouseCloudProfile.full_name);
+  await warehouseProfileRefreshAvatar(warehouseCloudProfile.avatar_path||null);
   document.getElementById('warehouse-profile-summary-name').textContent=warehouseCloudProfile.full_name;
   document.getElementById('warehouse-profile-summary-role').textContent=warehouseProfileRoleLabel(warehouseCloudProfile)+' · '+(warehouseCloudProfile.plant||'Lokasi belum ditentukan');
   message.style.color='#267044';
@@ -2623,6 +2702,89 @@ document.getElementById('warehouse-profile-form').addEventListener('submit',asyn
   button.disabled=false;button.textContent='Simpan Perubahan';
  }
 });
+document.getElementById('warehouse-profile-photo-input').addEventListener('change',function(event){
+ const file=event.target.files&&event.target.files[0];
+ if(!file){warehouseProfileResetSelectedPhoto();warehouseProfileRefreshAvatar(warehouseCloudProfile&&warehouseCloudProfile.avatar_path||null);return;}
+ const allowed=['image/jpeg','image/png','image/webp'];
+ if(!allowed.includes(file.type)){
+  warehouseProfileResetSelectedPhoto();
+  warehouseProfilePhotoMessage('Format foto harus JPG, PNG, atau WebP.','error');
+  warehouseProfileRefreshAvatar(warehouseCloudProfile&&warehouseCloudProfile.avatar_path||null);
+  return;
+ }
+ if(file.size>3*1024*1024){
+  warehouseProfileResetSelectedPhoto();
+  warehouseProfilePhotoMessage('Ukuran foto melebihi 3 MB. Pilih gambar yang lebih kecil.','error');
+  warehouseProfileRefreshAvatar(warehouseCloudProfile&&warehouseCloudProfile.avatar_path||null);
+  return;
+ }
+ if(warehouseProfilePreviewUrl)URL.revokeObjectURL(warehouseProfilePreviewUrl);
+ warehouseProfileSelectedPhoto=file;
+ warehouseProfilePreviewUrl=URL.createObjectURL(file);
+ const image=document.getElementById('warehouse-profile-avatar-image');
+ const fallback=document.getElementById('warehouse-profile-avatar-fallback');
+ if(image){image.src=warehouseProfilePreviewUrl;image.hidden=false;}
+ if(fallback)fallback.textContent='';
+ document.getElementById('warehouse-profile-photo-save').disabled=false;
+ warehouseProfilePhotoMessage('Pratinjau siap. Klik Simpan Foto untuk mengunggahnya.','info');
+});
+document.getElementById('warehouse-profile-photo-save').addEventListener('click',async function(){
+ const file=warehouseProfileSelectedPhoto;
+ const button=document.getElementById('warehouse-profile-photo-save');
+ if(!file||!warehouseCloudUser||!warehouseCloudProfile)return;
+ const extension=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp';
+ const path=warehouseCloudUser.id+'/avatar-'+crypto.randomUUID()+'.'+extension;
+ const previousPath=warehouseCloudProfile.avatar_path||null;
+ button.disabled=true;button.textContent='Mengunggah...';
+ warehouseProfilePhotoMessage('Mengunggah foto profil dengan aman...','info');
+ let uploaded=false;
+ try{
+  const upload=await warehouseSupabase.storage.from('warehouse-avatars').upload(path,file,{
+   cacheControl:'86400',upsert:false,contentType:file.type
+  });
+  if(upload.error)throw upload.error;
+  uploaded=true;
+  const saved=await warehouseSupabase.rpc('update_my_warehouse_avatar',{p_avatar_path:path});
+  if(saved.error)throw saved.error;
+  warehouseCloudProfile=Object.assign({},warehouseCloudProfile,{avatar_path:path});
+  warehouseProfileResetSelectedPhoto();
+  await warehouseProfileRefreshAvatar(path);
+  const removeButton=document.getElementById('warehouse-profile-photo-remove');
+  if(removeButton)removeButton.disabled=false;
+  warehouseProfilePhotoMessage('Foto profil berhasil diperbarui.','success');
+  if(previousPath&&previousPath!==path){
+   try{await warehouseSupabase.storage.from('warehouse-avatars').remove([previousPath]);}catch(ignore){}
+  }
+ }catch(error){
+  if(uploaded){try{await warehouseSupabase.storage.from('warehouse-avatars').remove([path]);}catch(ignore){}}
+  warehouseProfilePhotoMessage(error&&error.message?error.message:'Foto gagal diunggah. Periksa koneksi dan pengaturan Storage.','error');
+ }finally{
+  button.textContent='Simpan Foto';
+  button.disabled=!warehouseProfileSelectedPhoto;
+ }
+});
+document.getElementById('warehouse-profile-photo-remove').addEventListener('click',async function(){
+ if(!warehouseCloudUser||!warehouseCloudProfile||!warehouseCloudProfile.avatar_path)return;
+ const button=document.getElementById('warehouse-profile-photo-remove');
+ const previousPath=warehouseCloudProfile.avatar_path;
+ if(!confirm('Hapus foto profil dan kembali menggunakan inisial nama?'))return;
+ button.disabled=true;button.textContent='Menghapus...';
+ warehouseProfilePhotoMessage('Menghapus foto profil...','info');
+ try{
+  const result=await warehouseSupabase.rpc('update_my_warehouse_avatar',{p_avatar_path:null});
+  if(result.error)throw result.error;
+  warehouseCloudProfile=Object.assign({},warehouseCloudProfile,{avatar_path:null});
+  await warehouseProfileRefreshAvatar(null);
+  try{await warehouseSupabase.storage.from('warehouse-avatars').remove([previousPath]);}catch(ignore){}
+  warehouseProfilePhotoMessage('Foto profil berhasil dihapus.','success');
+ }catch(error){
+  warehouseProfilePhotoMessage(error&&error.message?error.message:'Foto gagal dihapus.','error');
+ }finally{
+  button.disabled=!warehouseCloudProfile.avatar_path;
+  button.textContent='Hapus Foto';
+ }
+});
+
 document.getElementById('warehouse-profile-password-form').addEventListener('submit',async function(event){
  event.preventDefault();
  const password=document.getElementById('warehouse-profile-new-password').value;
