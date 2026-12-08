@@ -597,6 +597,36 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
  .warehouse-profile-card .cloud-admin-head{align-items:flex-start}
 }
 
+
+/* Account dropdown menu: profile and sign-out stay together */
+.profile-menu-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto}
+.profile-trigger{gap:8px;padding:3px 9px 3px 3px;border-radius:999px}
+.profile-trigger[aria-expanded="true"]{background:#f0f6fb;border-color:#d8e8f4}
+.profile-trigger-caret{display:inline-block;transition:transform .18s ease}
+.profile-trigger[aria-expanded="true"] .profile-trigger-caret{transform:rotate(180deg)}
+.profile-dropdown{
+ position:absolute;top:calc(100% + 10px);right:0;z-index:10020;width:194px;padding:6px;
+ border:1px solid #dce7f0;border-radius:13px;background:rgba(255,255,255,.99);
+ box-shadow:0 14px 36px rgba(16,44,68,.18);transform-origin:top right;
+ animation:profile-dropdown-in .14s ease-out;
+}
+.profile-dropdown.hidden{display:none}
+@keyframes profile-dropdown-in{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.profile-dropdown-item{
+ display:flex;width:100%;align-items:center;gap:11px;padding:10px 11px;border:0;border-radius:8px;
+ background:transparent;color:#29465f;text-align:left;font:inherit;font-size:12px;font-weight:750;cursor:pointer;
+}
+.profile-dropdown-item:hover,.profile-dropdown-item:focus-visible{outline:none;background:#edf5fb;color:#145b91}
+.profile-dropdown-icon{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#eaf2f9;color:#1768ad;font-size:15px}
+.profile-dropdown-logout{margin-top:3px;border-top:1px solid #edf1f5;border-radius:0 0 8px 8px;padding-top:12px;color:#a33f3b}
+.profile-dropdown-logout .profile-dropdown-icon{background:#fff0ee;color:#b34843}
+.profile-dropdown-logout:hover,.profile-dropdown-logout:focus-visible{background:#fff5f4;color:#a33f3b}
+@media(max-width:620px){
+ .profile-dropdown{right:0;width:185px}
+ .profile-trigger-name{max-width:120px}
+}
+@media(prefers-reduced-motion:reduce){.profile-dropdown{animation:none}.profile-trigger-caret{transition:none}}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -618,7 +648,15 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
  <div class="side-foot">INVENTORY MANAGEMENT SYSTEM<br>PLANT 1 &nbsp;•&nbsp; PLANT 2</div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><button id="operator-admin-button" class="btn secondary hidden" type="button" onclick="warehouseAdminOpen()">Persetujuan Akun</button><button id="warehouse-profile-trigger" class="profile-trigger" type="button" onclick="warehouseProfileOpen()" aria-label="Buka profil saya" title="Profil Saya"><span class="avatar" id="cloud-user-avatar">WH</span><span class="profile-trigger-name" id="cloud-user-label">Operator Warehouse</span><span class="profile-trigger-caret">⌄</span></button><button class="btn secondary cloud-signout" type="button" onclick="warehouseCloudSignOut()">Keluar</button></div></header>
+<header class="topbar"><div class="crumb">Warehouse / <b id="breadcrumb">Dashboard</b></div><div class="operator"><button id="cloud-status-pill" class="cloud-status-pill" type="button" onclick="warehouseCloudRefresh()" title="Periksa sinkronisasi"><i></i><span id="cloud-status-text">Cloud: belum login</span></button><button id="operator-admin-button" class="btn secondary hidden" type="button" onclick="warehouseAdminOpen()">Persetujuan Akun</button><div class="profile-menu-wrap" id="warehouse-profile-menu-wrap">
+ <button id="warehouse-profile-trigger" class="profile-trigger" type="button" onclick="warehouseAccountMenuToggle()" aria-label="Buka menu akun" aria-haspopup="true" aria-expanded="false" aria-controls="warehouse-account-menu" title="Menu akun">
+  <span class="avatar" id="cloud-user-avatar">WH</span><span class="profile-trigger-name" id="cloud-user-label">Operator Warehouse</span><span class="profile-trigger-caret" aria-hidden="true">⌄</span>
+ </button>
+ <div id="warehouse-account-menu" class="profile-dropdown hidden" role="menu" aria-labelledby="warehouse-profile-trigger">
+  <button class="profile-dropdown-item" type="button" role="menuitem" onclick="warehouseProfileOpen();warehouseAccountMenuClose()"><span class="profile-dropdown-icon">♙</span><span>Edit Profil</span></button>
+  <button class="profile-dropdown-item profile-dropdown-logout" type="button" role="menuitem" onclick="warehouseAccountMenuClose();warehouseCloudSignOut()"><span class="profile-dropdown-icon">↪</span><span>Keluar</span></button>
+ </div>
+</div></div></header>
 <div class="content">
 <section id="page-dashboard" class="page">
  <div class="welcome dashboard-hero">
@@ -2509,6 +2547,30 @@ function warehouseProfileRoleLabel(profile){
  if(!profile)return 'Pengguna Warehouse';
  return profile.role==='admin'?'Administrator':'Operator Warehouse';
 }
+
+function warehouseAccountMenuToggle(){
+ const menu=document.getElementById('warehouse-account-menu');
+ const trigger=document.getElementById('warehouse-profile-trigger');
+ if(!menu||!trigger)return;
+ const isOpen=!menu.classList.contains('hidden');
+ if(isOpen){warehouseAccountMenuClose();return;}
+ menu.classList.remove('hidden');
+ trigger.setAttribute('aria-expanded','true');
+}
+function warehouseAccountMenuClose(){
+ const menu=document.getElementById('warehouse-account-menu');
+ const trigger=document.getElementById('warehouse-profile-trigger');
+ if(menu)menu.classList.add('hidden');
+ if(trigger)trigger.setAttribute('aria-expanded','false');
+}
+document.addEventListener('click',function(event){
+ const wrap=document.getElementById('warehouse-profile-menu-wrap');
+ if(wrap&&!wrap.contains(event.target))warehouseAccountMenuClose();
+});
+document.addEventListener('keydown',function(event){
+ if(event.key==='Escape')warehouseAccountMenuClose();
+});
+
 function warehouseProfileOpen(){
  if(!warehouseCloudUser||!warehouseCloudProfile){
   alert('Profil belum tersedia. Silakan login kembali.');
