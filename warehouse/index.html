@@ -1258,7 +1258,7 @@ function openBulkEditor(){
  const categories=['Consumable','Bahan Baku/Material','Maintenance','Barang Jadi','Work In Progress','Asset'];
  document.getElementById('inventory-bulk-edit-rows').innerHTML=editable.map(function(r){
   const options=categories.map(function(c){return '<option value="'+esc(c)+'"'+(canonicalCategory(r.category)===c?' selected':'')+'>'+esc(c)+'</option>'}).join('');
-  return '<tr data-edit-id="'+Number(r.id)+'"><td><input type="text" data-edit-field="name" value="'+esc(r.name)+'" required></td><td><select data-edit-field="category">'+options+'</select></td><td><select data-edit-field="plant"><option'+(r.plant==='Plant 1'?' selected':'')+'>Plant 1</option><option'+(r.plant==='Plant 2'?' selected':'')+'>Plant 2</option></select></td><td><input type="number" min="0" step="any" data-edit-field="qty" value="'+esc(String(r.qty))+'" required></td><td><input type="text" data-edit-field="unit" value="'+esc(r.unit)+'" required></td><td><input type="date" data-edit-field="date" value="'+esc(r.date)+'" required></td><td><input type="text" data-edit-field="operator" value="'+esc(r.operator||'')+'"></td><td><input type="text" data-edit-field="notes" value="'+esc(r.notes||'')+'"></td></tr>';
+  return '<tr data-edit-id="'+Number(r.id)+'"><td><input type="text" data-edit-field="name" value="'+esc(r.name)+'" required></td><td><input type="text" data-edit-field="size" value="'+esc(r.size||'')+'" placeholder="Ukuran"></td><td><select data-edit-field="category">'+options+'</select></td><td><select data-edit-field="plant"><option'+(r.plant==='Plant 1'?' selected':'')+'>Plant 1</option><option'+(r.plant==='Plant 2'?' selected':'')+'>Plant 2</option></select></td><td><input type="number" min="0" step="any" data-edit-field="qty" value="'+esc(String(r.qty))+'" required></td><td><input type="text" data-edit-field="unit" value="'+esc(r.unit)+'" required></td><td><input type="date" data-edit-field="date" value="'+esc(r.date)+'" required></td><td><input type="text" data-edit-field="operator" value="'+esc(r.operator||'')+'"></td><td><input type="text" data-edit-field="notes" value="'+esc(r.notes||'')+'"></td></tr>';
  }).join('');
  const notice=document.getElementById('bulk-edit-notice');
  if(skipped){notice.textContent=skipped+' transaksi perpindahan tidak ditampilkan untuk diedit. Gunakan koreksi perpindahan secara berpasangan agar stok Plant 1 dan Plant 2 tetap seimbang.';notice.classList.remove('hidden')}else{notice.classList.add('hidden');notice.textContent=''}
@@ -1273,21 +1273,24 @@ function saveBulkEdits(){
  for(let i=0;i<rows.length;i++){
   const row=rows[i],id=Number(row.dataset.editId),original=records.find(function(r){return Number(r.id)===id});if(!original)continue;
   const read=function(field){const el=row.querySelector('[data-edit-field="'+field+'"]');return el?el.value.trim():''};
-  const name=read('name').replace(/\\s+/g,' '),category=canonicalCategory(read('category')),plant=read('plant'),qty=Number(read('qty')),unit=read('unit').toUpperCase(),date=read('date'),operator=read('operator'),notes=read('notes');
+  const name=read('name').replace(/\s+/g,' '),size=read('size').replace(/\s+/g,' '),category=canonicalCategory(read('category')),plant=read('plant'),qty=Number(read('qty')),unit=read('unit').toUpperCase(),date=read('date'),operator=read('operator'),notes=read('notes');
   if(!name||!unit||!date||!['Plant 1','Plant 2'].includes(plant)||!Number.isFinite(qty)||qty<0){alert('Periksa baris '+(i+1)+'. Nama, gudang, satuan, tanggal, dan quantity 0 atau lebih wajib valid.');return}
-  changes.push({id:id,values:{name:name,category:category,plant:plant,qty:qty,unit:unit,date:date,operator:operator,notes:notes}});
+  changes.push({id:id,values:{name:name,size:size,category:category,plant:plant,qty:qty,unit:unit,date:date,operator:operator,notes:notes}});
  }
  const changeMap=new Map(changes.map(function(x){return [Number(x.id),x.values]}));
- const nextRecords=records.map(function(r){const v=changeMap.get(Number(r.id));return v?Object.assign({},r,v,{code:codeFor(v.name,v.unit,v.category)}):Object.assign({},r)});
+ const nextRecords=records.map(function(r){const v=changeMap.get(Number(r.id));return v?Object.assign({},r,v,{code:codeFor(v.name,v.unit,v.category,v.size)}):Object.assign({},r)});
  const itemMap=new Map();
  for(let i=0;i<nextRecords.length;i++){
-  const r=nextRecords[i],k=cleanKey(r.name);
-  if(!itemMap.has(k))itemMap.set(k,{unit:cleanKey(r.unit),category:canonicalCategory(r.category),name:r.name});
-  else{const x=itemMap.get(k);if(x.unit!==cleanKey(r.unit)||x.category!==canonicalCategory(r.category)){alert('Nama barang "'+r.name+'" memiliki satuan atau kategori yang berbeda pada catatan lain. Samakan seluruh catatan terkait sebelum menyimpan perubahan.');return}}
+  const r=nextRecords[i],key=itemNameSizeKey(r.name,r.size);
+  if(!itemMap.has(key))itemMap.set(key,{unit:cleanKey(r.unit),category:canonicalCategory(r.category),name:r.name,size:r.size||''});
+  else{const x=itemMap.get(key);if(x.unit!==cleanKey(r.unit)||x.category!==canonicalCategory(r.category)){alert('Varian "'+r.name+(r.size?' · '+r.size:'')+'" memiliki satuan atau kategori berbeda pada transaksi lain. Samakan sebelum menyimpan.');return}}
  }
  const impacted=new Map();
- records.concat(nextRecords).forEach(function(r){impacted.set(cleanKey(r.name)+'|'+cleanKey(r.unit)+'|'+r.plant,{name:r.name,unit:r.unit,plant:r.plant})});
- for(const x of impacted.values()){const stock=stockAt(x.name,x.unit,x.plant,nextRecords);if(stock<0){alert('Perubahan ditolak karena stok '+x.name+' di '+x.plant+' menjadi minus ('+fmt(stock)+' '+x.unit+'). Periksa quantity atau lokasi gudang.');return}}
+ records.concat(nextRecords).forEach(function(r){impacted.set(itemVariantKey(r.name,r.size,r.unit)+'|'+r.plant,{name:r.name,size:r.size||'',unit:r.unit,plant:r.plant})});
+ for(const x of impacted.values()){
+  const stock=stockAt(x.name,x.unit,x.plant,nextRecords,x.size);
+  if(stock<0){alert('Perubahan ditolak karena stok '+x.name+(x.size?' · '+x.size:'')+' di '+x.plant+' menjadi minus.');return}
+ }
  const previous=records;
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(nextRecords));records=nextRecords;ensureCodes();selectedInventoryIds=[];closeBulkEditor();render();alert(changes.length+' data berhasil diperbarui.')}
  catch(e){records=previous;alert('Perubahan gagal disimpan. Penyimpanan browser penuh atau tidak tersedia.')}
@@ -1299,8 +1302,11 @@ function moveSelectedToTrash(){
  chosen.forEach(function(r){if(r.movementId)records.filter(function(x){return x.movementId===r.movementId}).forEach(function(x){removeIds.add(Number(x.id))});else removeIds.add(Number(r.id))});
  const removing=records.filter(function(r){return removeIds.has(Number(r.id))}),remaining=records.filter(function(r){return !removeIds.has(Number(r.id))});
  const impacted=new Map();
- removing.forEach(function(r){impacted.set(cleanKey(r.name)+'|'+cleanKey(r.unit)+'|'+r.plant,{name:r.name,unit:r.unit,plant:r.plant})});
- for(const x of impacted.values()){const stock=stockAt(x.name,x.unit,x.plant,remaining);if(stock<0){alert('Data tidak dapat dipindahkan karena stok '+x.name+' di '+x.plant+' menjadi minus. Hapus atau koreksi transaksi terkait terlebih dahulu.');return}}
+ removing.forEach(function(r){impacted.set(itemVariantKey(r.name,r.size,r.unit)+'|'+r.plant,{name:r.name,size:r.size||'',unit:r.unit,plant:r.plant})});
+ for(const x of impacted.values()){
+  const stock=stockAt(x.name,x.unit,x.plant,remaining,x.size);
+  if(stock<0){alert('Data tidak dapat dipindahkan karena stok '+x.name+(x.size?' · '+x.size:'')+' di '+x.plant+' menjadi minus.');return}
+ }
  if(!confirm('Pindahkan '+removing.length+' catatan ke Sampah? Transaksi perpindahan akan ikut dipindahkan sebagai pasangan. Data dapat dipulihkan kembali.'))return;
  const entry={id:'TR-'+Date.now()+'-'+Math.floor(Math.random()*100000),deletedAt:new Date().toISOString(),kind:'Penghapusan Massal',records:removing.map(function(r){return Object.assign({},r)})};
  selectedInventoryIds=[];closeBulkEditor();commitTrashChanges(remaining,trashItems.concat([entry]));
@@ -1312,20 +1318,20 @@ function deleteRecord(id){
  const remaining=records.filter(function(r){return !removing.some(function(x){return Number(x.id)===Number(r.id)})});
  const plants=['Plant 1','Plant 2'];
  for(let i=0;i<plants.length;i++){
-  const after=stockAt(target.name,target.unit,plants[i],remaining);
-  if(after<0){alert('Catatan tidak dapat dipindahkan ke Sampah karena akan membuat stok '+plants[i]+' menjadi minus setelah memperhitungkan perpindahan berikutnya. Hapus atau koreksi transaksi terkait terlebih dahulu.');return}
+  const after=stockAt(target.name,target.unit,plants[i],remaining,target.size);
+  if(after<0){alert('Catatan tidak dapat dipindahkan ke Sampah karena stok varian '+target.name+(target.size?' · '+target.size:'')+' di '+plants[i]+' menjadi minus.');return}
  }
- const msg=isMove?'Pindahkan seluruh transaksi perpindahan '+target.name+' ('+target.movementId+') ke Sampah? Kedua catatan Plant akan disimpan sebagai satu kelompok.':'Pindahkan catatan barang "'+target.name+'" dari '+target.plant+' sebanyak '+fmt(target.qty)+' '+target.unit+' ke Sampah?';
+ const msg=isMove?'Pindahkan seluruh transaksi perpindahan '+target.name+(target.size?' · '+target.size:'')+' ('+target.movementId+') ke Sampah? Kedua catatan Plant akan disimpan sebagai satu kelompok.':'Pindahkan catatan barang "'+target.name+(target.size?' · '+target.size:'')+'" dari '+target.plant+' sebanyak '+fmt(target.qty)+' '+target.unit+' ke Sampah?';
  if(!confirm(msg+' Data dapat dipulihkan kembali dari menu Sampah.'))return;
  const entry={id:'TR-'+Date.now()+'-'+Math.floor(Math.random()*100000),deletedAt:new Date().toISOString(),kind:isMove?'Perpindahan Barang':'Barang Masuk',records:removing.map(function(r){return Object.assign({},r)})};
  commitTrashChanges(remaining,trashItems.concat([entry]));
 }
 function drawTrash(){
- const q=cleanKey(document.getElementById('trash-search').value),groups=trashItems.slice().reverse().filter(function(g){return (g.records||[]).some(function(r){return cleanKey(r.name).includes(q)})});
+ const q=cleanKey(document.getElementById('trash-search').value),groups=trashItems.slice().reverse().filter(function(g){return (g.records||[]).some(function(r){return cleanKey(r.name).includes(q)||cleanKey(r.size||'').includes(q)})});
  const count=trashItems.reduce(function(s,g){return s+(g.records||[]).length},0);
  put('trash-groups',trashItems.length);put('trash-records',count);
  document.getElementById('trash-rows').innerHTML=groups.length?groups.map(function(g){
-  const items=(g.records||[]).map(function(r){return '<div class="trash-item-line"><strong>'+esc(r.name)+'</strong> <span class="hint">('+esc(r.plant)+' · '+(Number(r.qty)<0?'−':'')+fmt(Math.abs(Number(r.qty)))+' '+esc(r.unit)+')</span></div>'}).join('');
+  const items=(g.records||[]).map(function(r){return '<div class="trash-item-line"><strong>'+esc(r.name)+'</strong>'+(r.size?' <span class="hint">· '+esc(r.size)+'</span>':'')+' <span class="hint">('+esc(r.plant)+' · '+(Number(r.qty)<0?'−':'')+fmt(Math.abs(Number(r.qty)))+' '+esc(r.unit)+')</span></div>'}).join('');
   const plants=Array.from(new Set((g.records||[]).map(function(r){return r.plant}))).join(', ');
   const qty=(g.records||[]).map(function(r){return (Number(r.qty)<0?'−':'')+fmt(Math.abs(Number(r.qty)))+' '+r.unit}).join(' / ');
   const dates=(g.records||[]).map(function(r){return r.date}).join(' / ');
@@ -1339,10 +1345,13 @@ function restoreTrash(id){
  if(!restoring.length){alert('Data dalam Sampah ini kosong.');return}
  const nextRecords=records.concat(restoring.map(function(r){return Object.assign({},r)}));
  const affected=[];
- restoring.forEach(function(r){const k=cleanKey(r.name)+'|'+cleanKey(r.unit)+'|'+r.plant;if(!affected.some(function(x){return x.key===k}))affected.push({key:k,name:r.name,unit:r.unit,plant:r.plant})});
+ restoring.forEach(function(r){
+  const key=itemVariantKey(r.name,r.size,r.unit)+'|'+r.plant;
+  if(!affected.some(function(x){return x.key===key}))affected.push({key:key,name:r.name,size:r.size||'',unit:r.unit,plant:r.plant});
+ });
  for(let i=0;i<affected.length;i++){
-  const x=affected[i],after=stockAt(x.name,x.unit,x.plant,nextRecords);
-  if(after<0){alert('Data belum dapat dipulihkan karena stok '+x.name+' di '+x.plant+' akan menjadi minus ('+fmt(after)+' '+x.unit+'). Periksa transaksi setelah tanggal penghapusan terlebih dahulu.');return}
+  const x=affected[i],after=stockAt(x.name,x.unit,x.plant,nextRecords,x.size);
+  if(after<0){alert('Data belum dapat dipulihkan karena stok varian '+x.name+(x.size?' · '+x.size:'')+' di '+x.plant+' akan menjadi minus ('+fmt(after)+' '+x.unit+').');return}
  }
  if(!confirm('Pulihkan '+restoring.length+' catatan ke Data Persediaan? Data akan kembali memengaruhi jumlah stok dan laporan.'))return;
  const nextTrash=trashItems.filter(function(g){return String(g.id)!==String(id)});
