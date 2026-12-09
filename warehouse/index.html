@@ -927,6 +927,16 @@ input[type=checkbox],input[type=radio]{
  .panel-head{background:#fff}
 }
 
+
+/* Safe admin action for resetting Surat Jalan document history */
+.delivery-history-head-actions{justify-content:flex-end}
+.delivery-reset-btn{min-height:36px;padding:8px 12px;font-size:11px}
+.delivery-reset-btn.hidden{display:none!important}
+@media(max-width:680px){
+ .delivery-history-head-actions{width:100%;display:grid;grid-template-columns:1fr}
+ .delivery-reset-btn{width:100%}
+}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -1166,7 +1176,7 @@ input[type=checkbox],input[type=radio]{
  </div>
  <div id="history-delivery-view" class="hidden">
   <div class="panel history-filter-panel">
-   <div class="panel-head"><div><h2>Filter Riwayat Surat Jalan</h2><p>Cari berdasarkan tanggal, nomor Surat Jalan, nama pengirim, atau penerima.</p></div><span class="tag">DOKUMEN MUTASI</span></div>
+   <div class="panel-head"><div><h2>Filter Riwayat Surat Jalan</h2><p>Cari berdasarkan tanggal, nomor Surat Jalan, nama pengirim, atau penerima.</p></div><div class="tools delivery-history-head-actions"><span class="tag">DOKUMEN MUTASI</span><button id="history-delivery-reset-all" class="btn danger hidden delivery-reset-btn" type="button" onclick="clearDeliveryNoteHistory()">Hapus Riwayat &amp; Reset Nomor</button></div></div>
    <div class="panel-body">
     <div class="history-filters">
      <div class="field"><label for="history-delivery-from">Dari Tanggal</label><input id="history-delivery-from" type="date"></div>
@@ -1913,7 +1923,79 @@ function getFilteredDeliveryNotes(){
   return !q||cleanKey([doc.number,doc.sender,doc.receiver,doc.from,doc.to,names].join(' ')).includes(q);
  }).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))});
 }
+async function clearDeliveryNoteHistory(){
+ if(!warehouseCloudReady||!warehouseCloudProfile||warehouseCloudProfile.role!=='admin'){
+  alert('Fitur ini hanya dapat digunakan oleh Admin Warehouse setelah data cloud terhubung.');
+  return;
+ }
+ const count=deliveryNotes.length;
+ if(!count){alert('Riwayat Surat Jalan sudah kosong. Nomor berikutnya akan dimulai dari 001 untuk bulan dan tahun yang dipilih.');return}
+ const confirmed=confirm(
+  'RESET RIWAYAT SURAT JALAN\\n\\n'+
+  'Sebanyak '+count+' dokumen Surat Jalan akan dihapus dari daftar riwayat.\\n\\n'+
+  'Sebelum dihapus, sistem akan mengunduh arsip cadangan JSON.\\n\\n'+
+  'PENTING: Catatan perpindahan stok, saldo persediaan, batas stok, data barang, dan riwayat transaksi gudang TIDAK dihapus. PDF Surat Jalan lama tidak lagi tersedia dari menu Riwayat setelah reset.\\n\\n'+
+  'Nomor Surat Jalan baru akan dimulai dari 001 untuk bulan/tahun yang dipilih. Lanjutkan?'
+ );
+ if(!confirmed)return;
+ const now=new Date();
+ const stamp=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+ const archive={
+  application:'WAREHOUSE PT ABDI PUTRA PRATAMA',
+  archiveType:'delivery-note-history-before-reset',
+  createdAt:now.toISOString(),
+  documentCount:count,
+  note:'Arsip cadangan sebelum reset riwayat Surat Jalan. Catatan transaksi perpindahan stok tersimpan terpisah.',
+  deliveryNotes:deliveryNotes
+ };
+ let archiveUrl='';
+ try{
+  const blob=new Blob([JSON.stringify(archive,null,2)],{type:'application/json;charset=utf-8'});
+  archiveUrl=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=archiveUrl;
+  link.download='Arsip-Riwayat-Surat-Jalan-PT-APP-'+stamp+'.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+ }catch(error){
+  if(archiveUrl)URL.revokeObjectURL(archiveUrl);
+  alert('Arsip cadangan tidak berhasil dibuat. Riwayat tidak jadi dihapus. Periksa pengaturan unduhan browser, lalu coba lagi.');
+  return;
+ }
+ try{
+  localStorage.setItem(DELIVERY_NOTES_KEY,'[]');
+ }catch(error){
+  URL.revokeObjectURL(archiveUrl);
+  alert('Penyimpanan gagal. Riwayat Surat Jalan tidak jadi dihapus.');
+  return;
+ }
+ deliveryNotes=[];
+ activeDeliveryNoteId=null;
+ deliveryPdfCache={};
+ deliveryImageCache={};
+ ['history-delivery-from','history-delivery-to','history-delivery-search'].forEach(function(id){
+  const field=document.getElementById(id);if(field)field.value='';
+ });
+ drawDeliveryHistoryList();
+ drawDeliveryNoteHistory();
+ updateTransferDocumentNumber();
+ if(warehouseCloudSaveTimer){clearTimeout(warehouseCloudSaveTimer);warehouseCloudSaveTimer=null}
+ await warehouseCloudPush();
+ const synced=!warehouseCloudDirty&&!warehouseCloudPaused;
+ alert(
+  count+' dokumen Surat Jalan berhasil dihapus dari riwayat.\\n\\n'+
+  'Arsip cadangan: Arsip-Riwayat-Surat-Jalan-PT-APP-'+stamp+'.json\\n'+
+  'Catatan transaksi perpindahan stok dan saldo persediaan tetap dipertahankan.\\n'+
+  'Nomor dokumen berikutnya dimulai dari 001 sesuai bulan/tahun tanggal Surat Jalan baru.\\n\\n'+
+  (synced?'Perubahan sudah tersinkron ke cloud dan perangkat lain.':'Reset tersimpan pada perangkat ini, tetapi sinkronisasi cloud belum selesai. Periksa indikator Cloud sebelum menggunakan perangkat lain.')
+ );
+ if(archiveUrl)setTimeout(function(){URL.revokeObjectURL(archiveUrl)},60000);
+}
+
 function drawDeliveryHistoryList(){
+ const resetButton=document.getElementById('history-delivery-reset-all');
+ if(resetButton)resetButton.classList.toggle('hidden',!(warehouseCloudReady&&warehouseCloudProfile&&warehouseCloudProfile.role==='admin'));
  const docs=getFilteredDeliveryNotes(),totalItems=docs.reduce(function(sum,doc){return sum+(doc.items||[]).length},0);
  put('history-delivery-count',docs.length);put('history-delivery-items',totalItems);
  put('history-delivery-p1p2',docs.filter(function(d){return d.from==='Plant 1'&&d.to==='Plant 2'}).length);
