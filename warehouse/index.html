@@ -1272,10 +1272,6 @@ function go(page){
  put('breadcrumb',names[page]||'Warehouse');
  render()
 }
-document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page)});
- put('breadcrumb',({dashboard:'Dashboard',input:'Input Barang',inventory:'Data Persediaan',trash:'Sampah',transfer:'Perpindahan Barang',history:'Riwayat',report:'Laporan Keseluruhan'})[page]);
- render()
-}
 document.querySelectorAll('.nav button').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.page)})});
 const now=new Date();put('today',now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));document.getElementById('date').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');document.getElementById('transfer-date').value=document.getElementById('date').value;
 function grouped(){const map=new Map();records.forEach(function(r){const size=String(r.size||'').trim(),key=itemVariantKey(r.name,size,r.unit);if(!map.has(key))map.set(key,{code:codeFor(r.name,r.unit,r.category,size),name:r.name,size:size,category:canonicalCategory(r.category),unit:r.unit,p1:0,p2:0});const x=map.get(key);if(r.plant==='Plant 1')x.p1+=Number(r.qty);else if(r.plant==='Plant 2')x.p2+=Number(r.qty)});return Array.from(map.values()).sort(function(a,b){return a.name.localeCompare(b.name,'id')||a.size.localeCompare(b.size,'id')})}
