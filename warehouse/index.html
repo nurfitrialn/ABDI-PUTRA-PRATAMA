@@ -1740,7 +1740,6 @@ function updateStockLimitFields(){
  const outgoing=activeStockMovementMode==='outgoing';
  document.querySelectorAll('.stock-limit-only').forEach(function(el){el.classList.toggle('hidden',outgoing)});
  const info=document.getElementById('movement-stock-info'),qty=document.getElementById('qty');
- if(!outgoing&&!purchaseType){notice.className='notice error';notice.textContent='Pilih jenis pembelian Cash Online atau PO untuk transaksi Barang Masuk.';return}
  if(outgoing){
   const item=masterItems().find(function(x){return cleanKey(x.name)===cleanKey(name)&&cleanKey(x.size||'')===cleanKey(size)});
   const available=item?stockAt(item.name,item.unit,plant,undefined,item.size):0;
@@ -2861,6 +2860,7 @@ document.getElementById('form').addEventListener('submit',function(e){
  const name=itemInput.value.trim().replace(/\s+/g,' '),size=itemSizeInput.value.trim().replace(/\s+/g,' '),category=document.getElementById('category').value,unit=document.getElementById('unit').value.toUpperCase(),qty=Number(document.getElementById('qty').value),plant=document.querySelector('input[name="plant"]:checked').value,old=records.find(function(r){return itemNameSizeKey(r.name,r.size)===itemNameSizeKey(name,size)}),notice=document.getElementById('notice'),outgoing=activeStockMovementMode==='outgoing',purchaseType=outgoing?'':document.getElementById('purchase-type').value,poNumber=outgoing?'':document.getElementById('po-number').value.trim();
  const minRaw=document.getElementById('stock-min').value,maxRaw=document.getElementById('stock-max').value,min=Number(minRaw),max=Number(maxRaw);
  if(!name||!category||!unit||!Number.isFinite(qty)||qty<=0){notice.className='notice error';notice.textContent='Periksa kembali kolom wajib. Jumlah barang harus lebih dari 0.';return}
+ if(!outgoing&&!purchaseType){notice.className='notice error';notice.textContent='Pilih jenis pembelian Cash Online atau PO untuk transaksi Barang Masuk.';return}
  if(old&&cleanKey(old.unit)!==cleanKey(unit)){notice.className='notice error';notice.textContent='Varian '+name+(size?' · '+size:'')+' sebelumnya menggunakan satuan '+old.unit+'. Gunakan satuan yang sama.';return}
  if(old&&canonicalCategory(old.category)!==canonicalCategory(category)){notice.className='notice error';notice.textContent='Varian '+name+(size?' · '+size:'')+' sudah terdaftar pada kategori '+canonicalCategory(old.category)+'. Gunakan kategori yang sama.';document.getElementById('category').value=canonicalCategory(old.category);updateCodePreview();return}
  if(outgoing){
