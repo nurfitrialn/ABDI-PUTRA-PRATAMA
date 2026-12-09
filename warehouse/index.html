@@ -1034,8 +1034,7 @@ input[type=checkbox],input[type=radio]{
  <div><div class="nav-label">MENU UTAMA</div><nav class="nav">
   <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
   <button data-page="inventory"><span class="ico">▤</span>Persediaan</button>
-  <button data-page="trash"><span class="ico">♻</span>Sampah</button>
-  <button data-page="recycle"><span class="ico">↶</span>Recycle <span class="nav-count" id="recycle-nav-count">0</span></button>
+  <button data-page="recycle"><span class="ico">♻</span>Recycle Bin <span class="nav-count" id="recycle-nav-count">0</span></button>
   <button data-page="transfer"><span class="ico">⇄</span>Perpindahan Barang</button>
   <button data-page="history"><span class="ico">◷</span>Riwayat</button>
   <button data-page="report"><span class="ico">▥</span>Laporan Keseluruhan</button>
@@ -1169,28 +1168,20 @@ input[type=checkbox],input[type=radio]{
  </div>
 </section>
 
-<section id="page-trash" class="page hidden">
- <div class="welcome"><div><div class="eyebrow">RECYCLE BIN · DELETED ITEMS</div><h1 class="title">Sampah</h1><div class="subtitle">Setiap penghapusan tersusun per grup. Data masih dapat dipulihkan sebelum dihapus permanen.</div></div><div class="tools"><button class="btn secondary" type="button" onclick="go('recycle')">↶ Buka Recycle</button><button class="btn danger" type="button" onclick="emptyTrash()">Kosongkan Sampah</button></div></div>
- <div class="stats">
-  <div class="stat"><div class="stat-head">Grup Terhapus</div><strong id="trash-groups">0</strong><small>Kelompok penghapusan</small></div>
-  <div class="stat"><div class="stat-head">Catatan di Sampah</div><strong id="trash-records">0</strong><small>Termasuk pasangan perpindahan</small></div>
- </div>
- <div class="panel">
-  <div class="panel-head"><div><h2>Daftar Data Terhapus</h2><p>Periksa isi setiap grup. Pulihkan seluruh grup atau hapus permanen bila sudah dipastikan tidak dibutuhkan.</p></div><input class="search" id="trash-search" placeholder="Cari nama / ukuran barang..."></div>
-  <div class="panel-body"><div class="trash-group-list" id="trash-rows"></div></div>
- </div>
- <p class="report-note">Catatan: transaksi perpindahan disimpan dan dipulihkan sebagai satu kelompok agar catatan Plant asal dan Plant tujuan tetap berpasangan.</p>
-</section>
 <section id="page-recycle" class="page hidden">
- <div class="welcome"><div><div class="eyebrow">RECYCLE · DATA RECOVERY</div><h1 class="title">Recycle</h1><div class="subtitle">Pulihkan data yang tidak sengaja terhapus. Pemulihan dilakukan per grup agar transaksi terkait tetap utuh.</div></div><div class="tools"><button class="btn secondary" type="button" onclick="go('trash')">Lihat Sampah</button></div></div>
+ <div class="welcome"><div><div class="eyebrow">RECYCLE BIN · DATA RECOVERY</div><h1 class="title">Recycle Bin</h1><div class="subtitle">Kelola seluruh grup data terhapus, pulihkan jika salah hapus, atau hapus permanen jika sudah dipastikan tidak diperlukan.</div></div><div class="tools"><button class="btn danger" type="button" onclick="emptyTrash()">Kosongkan Recycle Bin</button></div></div>
  <div class="stats">
-  <div class="stat"><div class="stat-head">Grup Siap Dipulihkan</div><strong id="recycle-groups">0</strong><small>Kelompok data yang tersedia</small></div>
-  <div class="stat"><div class="stat-head">Catatan Siap Dipulihkan</div><strong id="recycle-records">0</strong><small>Termasuk transaksi perpindahan berpasangan</small></div>
+  <div class="stat"><div class="stat-head">Grup Terhapus</div><strong id="recycle-groups">0</strong><small>Kelompok penghapusan</small></div>
+  <div class="stat"><div class="stat-head">Catatan Terhapus</div><strong id="recycle-records">0</strong><small>Termasuk pasangan perpindahan Plant</small></div>
  </div>
  <div class="panel">
-  <div class="panel-head"><div><h2>Pemulihan Data</h2><p>Pilih grup untuk mengembalikan seluruh catatan ke Persediaan dan perhitungan stok.</p></div><input class="search" id="recycle-search" placeholder="Cari nama / ukuran barang..."></div>
-  <div class="panel-body"><div class="recycle-safety-note"><span>ⓘ</span><div><strong>Pemulihan aman per grup</strong><p>Untuk transaksi perpindahan, catatan Plant asal dan Plant tujuan dipulihkan bersamaan. Sistem memeriksa stok agar hasil pemulihan tidak membuat saldo menjadi minus.</p></div></div><div class="trash-group-list" id="recycle-rows"></div></div>
+  <div class="panel-head"><div><h2>Data Terhapus &amp; Pemulihan</h2><p>Setiap grup ditampilkan beserta rincian barang. Pulihkan seluruh grup atau hapus permanen sesuai kebutuhan.</p></div><input class="search" id="recycle-search" placeholder="Cari nama / ukuran / kode barang..."></div>
+  <div class="panel-body">
+   <div class="recycle-safety-note"><span>ⓘ</span><div><strong>Pemulihan aman per grup</strong><p>Transaksi perpindahan dipulihkan sebagai satu grup, termasuk catatan Plant asal dan Plant tujuan. Sistem memeriksa stok dan mencegah catatan yang sama dipulihkan dua kali.</p></div></div>
+   <div class="trash-group-list" id="recycle-rows"></div>
+  </div>
  </div>
+ <p class="report-note">Catatan: data yang dipulihkan akan kembali memengaruhi Persediaan dan Laporan. Penghapusan permanen tidak dapat dibatalkan.</p>
 </section>
 <section id="page-transfer" class="page hidden">
  <div class="welcome"><div><div class="eyebrow">MUTASI PERSEDIAAN</div><h1 class="title">Perpindahan Barang & Surat Jalan</h1><div class="subtitle">Pindahkan stok antar-Plant dan buat dokumen Surat Jalan yang siap dicetak atau dibagikan melalui WhatsApp.</div></div></div>
@@ -1600,7 +1591,7 @@ function go(page){
  document.querySelectorAll('.nav button').forEach(function(b){
   b.classList.toggle('active',b.dataset.page===page||(page==='input'&&b.dataset.page==='inventory'));
  });
- const names={dashboard:'Dashboard',input:activeStockMovementMode==='outgoing'?'Barang Keluar':'Barang Masuk',inventory:'Persediaan',trash:'Sampah',recycle:'Recycle',transfer:'Perpindahan Barang',history:'Riwayat',report:'Laporan Keseluruhan'};
+ const names={dashboard:'Dashboard',input:activeStockMovementMode==='outgoing'?'Barang Keluar':'Barang Masuk',inventory:'Persediaan',recycle:'Recycle Bin',transfer:'Perpindahan Barang',history:'Riwayat',report:'Laporan Keseluruhan'};
  put('breadcrumb',names[page]||'Warehouse');
  render()
 }
@@ -1612,7 +1603,7 @@ function render(){const sums=grouped(),p1=sums.reduce(function(s,x){return s+x.p
  document.getElementById('dashboard-rows').innerHTML=sums.length?sums.slice(0,8).map(function(x){return '<tr><td><span class="tag">'+esc(x.code)+'</span></td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.size||'—')+'</td><td>'+esc(x.category)+'</td><td>'+fmt(x.p1)+' '+esc(x.unit)+'</td><td>'+fmt(x.p2)+' '+esc(x.unit)+'</td><td class="num">'+fmt(x.p1+x.p2)+' '+esc(x.unit)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Belum ada data persediaan. Silakan mulai dengan transaksi Barang Masuk.</td></tr>';
  const recent=records.slice().reverse().slice(0,5);document.getElementById('recent').innerHTML=recent.length?recent.map(function(r){const label=r.movementType==='TRANSFER_OUT'?'Pindah keluar':r.movementType==='TRANSFER_IN'?'Pindah masuk':(Number(r.qty)<0?'Barang keluar':'Barang masuk');return '<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #edf1ed"><div><b style="font-size:13px">'+esc(r.name)+'</b><div class="hint">'+esc(label)+' · '+esc(r.plant)+' · '+esc(r.date)+'</div></div><span class="tag">'+(Number(r.qty)<0?'−':'+')+fmt(Math.abs(Number(r.qty)))+' '+esc(r.unit)+'</span></div>'}).join(''):'<div class="empty">Belum ada aktivitas input.</div>';
  const names=Array.from(new Set(records.map(function(r){return r.name}))).sort(function(a,b){return a.localeCompare(b,'id')});document.getElementById('known-items').innerHTML=names.map(function(n){return '<option value="'+esc(n)+'"></option>'}).join('');
- drawInventory();drawReport();drawCategoryChart();drawStockLimitChart();drawTrash();drawRecycle();drawDeliveryNoteHistory();drawWarehouseHistory();
+ drawInventory();drawReport();drawCategoryChart();drawStockLimitChart();drawRecycle();drawDeliveryNoteHistory();drawWarehouseHistory();
 }
 
 function stockAt(name,unit,plant,source,size){return (source||records).filter(function(r){return cleanKey(r.name)===cleanKey(name)&&cleanKey(r.size||'')===cleanKey(size||'')&&cleanKey(r.unit)===cleanKey(unit)&&r.plant===plant}).reduce(function(sum,r){return sum+Number(r.qty||0)},0)}
@@ -1797,7 +1788,7 @@ function deleteRecord(id){
   if(after<0){alert('Catatan tidak dapat dipindahkan ke Sampah karena stok varian '+target.name+(target.size?' · '+target.size:'')+' di '+plants[i]+' menjadi minus.');return}
  }
  const msg=isMove?'Pindahkan seluruh transaksi perpindahan '+target.name+(target.size?' · '+target.size:'')+' ('+target.movementId+') ke Sampah? Kedua catatan Plant akan disimpan sebagai satu kelompok.':'Pindahkan catatan '+(Number(target.qty)<0?'barang keluar':'barang masuk')+' "'+target.name+(target.size?' · '+target.size:'')+'" dari '+target.plant+' sebanyak '+fmt(Math.abs(Number(target.qty)))+' '+target.unit+' ke Sampah?';
- if(!confirm(msg+' Data dapat dipulihkan kembali dari menu Sampah.'))return;
+ if(!confirm(msg+' Data dapat dipulihkan kembali dari Recycle Bin.'))return;
  const entry={id:'TR-'+Date.now()+'-'+Math.floor(Math.random()*100000),deletedAt:new Date().toISOString(),kind:isMove?'Perpindahan Barang':(Number(target.qty)<0?'Barang Keluar':'Barang Masuk'),records:removing.map(function(r){return Object.assign({},r)})};
  commitTrashChanges(remaining,trashItems.concat([entry]));
 }
@@ -1841,16 +1832,10 @@ function renderTrashGroupCards(targetId,searchId,allowPermanent){
   button.addEventListener('click',function(){permanentlyDeleteTrash(this.getAttribute('data-trash-delete'))});
  });
 }
-function drawTrash(){
- const count=trashItems.reduce(function(sum,group){return sum+(group.records||[]).length},0);
- put('trash-groups',trashItems.length);put('trash-records',count);
- put('recycle-nav-count',trashItems.length);
- renderTrashGroupCards('trash-rows','trash-search',true);
-}
 function drawRecycle(){
  const count=trashItems.reduce(function(sum,group){return sum+(group.records||[]).length},0);
- put('recycle-groups',trashItems.length);put('recycle-records',count);
- renderTrashGroupCards('recycle-rows','recycle-search',false);
+ put('recycle-groups',trashItems.length);put('recycle-records',count);put('recycle-nav-count',trashItems.length);
+ renderTrashGroupCards('recycle-rows','recycle-search',true);
 }
 function restoreTrash(id){
  const entry=trashItems.find(function(g){return String(g.id)===String(id)});if(!entry)return;
@@ -1878,8 +1863,8 @@ function permanentlyDeleteTrash(id){
  commitTrashChanges(records,nextTrash);
 }
 function emptyTrash(){
- if(!trashItems.length){alert('Sampah sudah kosong.');return}
- if(!confirm('Kosongkan seluruh Sampah? Semua data di dalamnya akan dihapus permanen dan tidak dapat dipulihkan.'))return;
+ if(!trashItems.length){alert('Recycle Bin sudah kosong.');return}
+ if(!confirm('Kosongkan seluruh Recycle Bin? Semua data di dalamnya akan dihapus permanen dan tidak dapat dipulihkan.'))return;
  commitTrashChanges(records,[]);
 }
 const PLANT_ADDRESSES={
@@ -2608,7 +2593,7 @@ function drawReport(){
   return '<tr><td><span class="tag">'+esc(x.code)+'</span></td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.size||'—')+'</td><td>'+esc(x.category)+'</td><td>'+fmt(x.p1)+'</td><td>'+fmt(x.p2)+'</td><td class="num">'+fmt(x.p1+x.p2)+'</td><td>'+esc(x.unit)+'</td></tr>';
  }).join(''):'<tr><td colspan="8" class="empty">Tidak ada barang yang sesuai dengan filter. Ubah kategori, nama, atau ukuran barang.</td></tr>';
 }
-document.getElementById('inventory-search').addEventListener('input',drawInventory);document.getElementById('trash-search').addEventListener('input',drawTrash);document.getElementById('recycle-search').addEventListener('input',drawRecycle);document.getElementById('inventory-plant').addEventListener('change',drawInventory);document.getElementById('report-search').addEventListener('input',drawReport);document.getElementById('report-category').addEventListener('change',drawReport);
+document.getElementById('inventory-search').addEventListener('input',drawInventory);document.getElementById('recycle-search').addEventListener('input',drawRecycle);document.getElementById('inventory-plant').addEventListener('change',drawInventory);document.getElementById('report-search').addEventListener('input',drawReport);document.getElementById('report-category').addEventListener('change',drawReport);
 ['history-date-from','history-date-to','history-search'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){drawDailyMovementHistory(activeHistoryTab)})});
 document.getElementById('history-plant').addEventListener('change',function(){drawDailyMovementHistory(activeHistoryTab)});
 ['history-delivery-from','history-delivery-to','history-delivery-search'].forEach(function(id){document.getElementById(id).addEventListener('input',drawDeliveryHistoryList)});
