@@ -1931,10 +1931,10 @@ async function clearDeliveryNoteHistory(){
  const count=deliveryNotes.length;
  if(!count){alert('Riwayat Surat Jalan sudah kosong. Nomor berikutnya akan dimulai dari 001 untuk bulan dan tahun yang dipilih.');return}
  const confirmed=confirm(
-  'RESET RIWAYAT SURAT JALAN\\n\\n'+
-  'Sebanyak '+count+' dokumen Surat Jalan akan dihapus dari daftar riwayat.\\n\\n'+
-  'Sebelum dihapus, sistem akan mengunduh arsip cadangan JSON.\\n\\n'+
-  'PENTING: Catatan perpindahan stok, saldo persediaan, batas stok, data barang, dan riwayat transaksi gudang TIDAK dihapus. PDF Surat Jalan lama tidak lagi tersedia dari menu Riwayat setelah reset.\\n\\n'+
+  'RESET RIWAYAT SURAT JALAN\n\n'+
+  'Sebanyak '+count+' dokumen Surat Jalan akan dihapus dari daftar riwayat.\n\n'+
+  'Sebelum dihapus, sistem akan mengunduh arsip cadangan JSON.\n\n'+
+  'PENTING: Catatan perpindahan stok, saldo persediaan, batas stok, data barang, dan riwayat transaksi gudang TIDAK dihapus. PDF Surat Jalan lama tidak lagi tersedia dari menu Riwayat setelah reset.\n\n'+
   'Nomor Surat Jalan baru akan dimulai dari 001 untuk bulan/tahun yang dipilih. Lanjutkan?'
  );
  if(!confirmed)return;
@@ -1984,10 +1984,10 @@ async function clearDeliveryNoteHistory(){
  await warehouseCloudPush();
  const synced=!warehouseCloudDirty&&!warehouseCloudPaused;
  alert(
-  count+' dokumen Surat Jalan berhasil dihapus dari riwayat.\\n\\n'+
-  'Arsip cadangan: Arsip-Riwayat-Surat-Jalan-PT-APP-'+stamp+'.json\\n'+
-  'Catatan transaksi perpindahan stok dan saldo persediaan tetap dipertahankan.\\n'+
-  'Nomor dokumen berikutnya dimulai dari 001 sesuai bulan/tahun tanggal Surat Jalan baru.\\n\\n'+
+  count+' dokumen Surat Jalan berhasil dihapus dari riwayat.\n\n'+
+  'Arsip cadangan: Arsip-Riwayat-Surat-Jalan-PT-APP-'+stamp+'.json\n'+
+  'Catatan transaksi perpindahan stok dan saldo persediaan tetap dipertahankan.\n'+
+  'Nomor dokumen berikutnya dimulai dari 001 sesuai bulan/tahun tanggal Surat Jalan baru.\n\n'+
   (synced?'Perubahan sudah tersinkron ke cloud dan perangkat lain.':'Reset tersimpan pada perangkat ini, tetapi sinkronisasi cloud belum selesai. Periksa indikator Cloud sebelum menggunakan perangkat lain.')
  );
  if(archiveUrl)setTimeout(function(){URL.revokeObjectURL(archiveUrl)},60000);
