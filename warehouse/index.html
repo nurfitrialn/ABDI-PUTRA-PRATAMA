@@ -1073,6 +1073,109 @@ input[type=checkbox],input[type=radio]{
  #page-report .report-view th,#page-report .report-view td{font-size:8pt;padding:5px}
 }
 
+
+/* Dashboard hero refinement — Warehouse APP */
+#page-dashboard .dashboard-hero{
+ min-height:224px;align-items:stretch;gap:clamp(22px,4vw,58px);
+ padding:25px clamp(22px,3vw,34px);margin-bottom:19px;
+ border:1px solid rgba(190,220,243,.42);border-radius:22px;
+ background:
+  radial-gradient(ellipse at 78% 0%,rgba(83,166,218,.30),transparent 34%),
+  radial-gradient(ellipse at 0% 100%,rgba(22,105,164,.35),transparent 43%),
+  linear-gradient(116deg,#0b2947 0%,#123e65 49%,#1d6594 100%);
+ box-shadow:0 18px 42px rgba(9,43,73,.20),inset 0 1px 0 rgba(255,255,255,.12);
+}
+#page-dashboard .dashboard-hero::before{
+ opacity:.19;
+ background:
+  radial-gradient(circle at 82% 18%,rgba(255,255,255,.9) 0 1px,transparent 1.7px),
+  linear-gradient(130deg,transparent 34%,rgba(255,255,255,.17) 72%,transparent);
+ background-size:22px 22px,100% 100%;
+}
+#page-dashboard .dashboard-hero::after{
+ right:-45px;bottom:-205px;width:490px;height:380px;
+ border-color:rgba(255,255,255,.15);
+ box-shadow:0 0 0 32px rgba(255,255,255,.045),0 0 0 70px rgba(255,255,255,.028),0 0 0 112px rgba(255,255,255,.018);
+}
+#page-dashboard .dashboard-hero-copy{flex:1 1 52%;min-width:0;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+#page-dashboard .dashboard-hero-overline{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#page-dashboard .dashboard-hero .eyebrow{display:flex;align-items:center;gap:8px;color:#b8ddfa;font-size:9px;letter-spacing:.19em;font-weight:900}
+#page-dashboard .dashboard-eyebrow-mark{
+ display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;
+ background:linear-gradient(145deg,#eaf6ff,#b9def7);color:#174b72;
+ font-size:8px;letter-spacing:.04em;box-shadow:0 4px 12px rgba(0,0,0,.13)
+}
+#page-dashboard .dashboard-overview-label{
+ display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid rgba(193,226,248,.19);
+ border-radius:999px;background:rgba(230,246,255,.09);color:#d7edfc;
+ font-size:8px;font-weight:850;letter-spacing:.12em
+}
+#page-dashboard .dashboard-overview-label i,#page-dashboard .dashboard-hero-foot-dot{
+ display:inline-block;width:6px;height:6px;border-radius:50%;background:#69d6b0;
+ box-shadow:0 0 0 4px rgba(105,214,176,.13)
+}
+#page-dashboard .dashboard-hero .title{margin:15px 0 7px;font-size:clamp(27px,3vw,36px);line-height:1.08;letter-spacing:-.05em}
+#page-dashboard .dashboard-hero .subtitle{max-width:560px;color:rgba(235,246,255,.78);font-size:12px;line-height:1.65}
+#page-dashboard .dashboard-hero-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:19px}
+#page-dashboard .dashboard-hero-meta span{
+ display:inline-flex;align-items:center;gap:7px;min-height:27px;padding:5px 9px;
+ border:1px solid rgba(213,236,251,.19);border-radius:8px;background:rgba(255,255,255,.075);
+ color:#e2f1fb;font-size:8px;font-weight:850;letter-spacing:.1em
+}
+#page-dashboard .dashboard-hero-meta b{color:#9ed0f3;font-size:9px}
+#page-dashboard .dashboard-hero-meta .dashboard-hero-meta-wide{color:rgba(231,244,253,.72);font-weight:750}
+#page-dashboard .dashboard-hero-meta i{color:#83c4ed;font-style:normal}
+#page-dashboard .dashboard-hero-actions{
+ flex:0 1 390px;min-width:310px;align-self:center;align-items:stretch;gap:10px;
+ position:relative;z-index:1;padding:14px 15px;border:1px solid rgba(211,234,250,.19);
+ border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.065));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 28px rgba(2,25,45,.10);
+ backdrop-filter:blur(12px)
+}
+#page-dashboard .dashboard-hero-date-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#page-dashboard .dashboard-date-caption{color:#c5e1f4;font-size:8px;letter-spacing:.15em;font-weight:900}
+#page-dashboard .date-chip{padding:6px 9px;border-color:rgba(225,241,252,.2);background:rgba(5,30,52,.2);font-size:9px}
+#page-dashboard .dashboard-action-heading{margin-top:2px;color:rgba(219,239,252,.65);font-size:8px;font-weight:900;letter-spacing:.16em}
+#page-dashboard .dashboard-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#page-dashboard .dashboard-action{
+ min-height:37px;justify-content:center;gap:7px;padding:8px 10px;border-radius:9px;
+ font-size:9px;font-weight:850;box-shadow:0 5px 13px rgba(2,24,43,.12);transition:transform .18s ease,background .18s ease,border-color .18s ease
+}
+#page-dashboard .dashboard-action-primary{background:linear-gradient(135deg,#fff,#e9f5fd);color:#124b75;border:1px solid rgba(255,255,255,.7)}
+#page-dashboard .dashboard-action-light{background:rgba(255,255,255,.105);color:#f2f8fd;border:1px solid rgba(223,241,253,.22);box-shadow:none}
+#page-dashboard .dashboard-action-outline{background:rgba(8,38,64,.16);color:#e9f5fd;border:1px solid rgba(203,230,249,.28);box-shadow:none}
+#page-dashboard .dashboard-action span{font-size:13px}
+#page-dashboard .dashboard-hero-foot{display:flex;align-items:center;gap:8px;margin-top:2px;color:rgba(222,240,252,.66);font-size:7px;font-weight:850;letter-spacing:.13em}
+#page-dashboard .dashboard-hero-foot-dot{width:5px;height:5px;box-shadow:none}
+#page-dashboard .dashboard-hero-foot-divider{opacity:.45}
+#page-dashboard .dashboard-action:hover{transform:translateY(-2px);filter:brightness(1.08)}
+#page-dashboard .dashboard-action:focus-visible{outline:2px solid #b8e2ff;outline-offset:3px}
+@media(max-width:1050px){
+ #page-dashboard .dashboard-hero{gap:20px}
+ #page-dashboard .dashboard-hero-actions{flex-basis:350px;min-width:290px}
+}
+@media(max-width:850px){
+ #page-dashboard .dashboard-hero{min-height:0;gap:18px;padding:22px;flex-direction:column}
+ #page-dashboard .dashboard-hero-actions{width:100%;min-width:0;flex:1 1 auto;align-self:stretch}
+ #page-dashboard .dashboard-hero .title{margin-top:12px}
+}
+@media(max-width:560px){
+ #page-dashboard .dashboard-hero{gap:16px;padding:17px;border-radius:16px}
+ #page-dashboard .dashboard-hero-overline{gap:8px}
+ #page-dashboard .dashboard-overview-label{font-size:7px}
+ #page-dashboard .dashboard-hero .title{font-size:25px}
+ #page-dashboard .dashboard-hero .subtitle{font-size:10px}
+ #page-dashboard .dashboard-hero-meta{margin-top:13px;gap:6px}
+ #page-dashboard .dashboard-hero-meta span{font-size:7px;padding:5px 7px}
+ #page-dashboard .dashboard-hero-actions{padding:12px;border-radius:13px}
+ #page-dashboard .dashboard-quick-actions{gap:7px}
+ #page-dashboard .dashboard-action{min-height:39px;padding:8px 7px;font-size:8px}
+ #page-dashboard .dashboard-hero-foot{font-size:6px;letter-spacing:.08em}
+}
+@media(prefers-reduced-motion:reduce){
+ #page-dashboard .dashboard-action{transition:none}
+}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -1106,16 +1209,31 @@ input[type=checkbox],input[type=radio]{
 <section id="page-dashboard" class="page">
  <div class="welcome dashboard-hero">
   <div class="dashboard-hero-copy">
-   <div class="eyebrow">WAREHOUSE MANAGEMENT SYSTEM</div>
+   <div class="dashboard-hero-overline">
+    <div class="eyebrow"><span class="dashboard-eyebrow-mark">APP</span> WAREHOUSE MANAGEMENT SYSTEM</div>
+    <span class="dashboard-overview-label"><i></i> INVENTORY OVERVIEW</span>
+   </div>
    <h1 class="title">Dashboard Persediaan</h1>
-   <div class="subtitle">Pantau kondisi stok dan aktivitas gudang Plant 1 &amp; Plant 2 dalam satu tampilan.</div>
+   <div class="subtitle">Pusat kendali persediaan dan aktivitas operasional gudang PT Abdi Putra Pratama.</div>
+   <div class="dashboard-hero-meta" aria-label="Cakupan dashboard">
+    <span><b>01</b> PLANT 1</span>
+    <span><b>02</b> PLANT 2</span>
+    <span class="dashboard-hero-meta-wide">STOCK <i>·</i> TRANSACTIONS <i>·</i> REPORTS</span>
+   </div>
   </div>
   <div class="dashboard-hero-actions">
-   <div class="date-chip" id="today"></div>
-   <div class="dashboard-quick-actions">
-    <button class="btn dashboard-action" type="button" onclick="openStockMovement('incoming')"><span>↓</span> Barang Masuk</button>
-    <button class="btn dashboard-action dashboard-action-light" type="button" onclick="go('report')">Lihat Laporan <span>↗</span></button>
+   <div class="dashboard-hero-date-row">
+    <span class="dashboard-date-caption">HARI INI</span>
+    <div class="date-chip" id="today"></div>
    </div>
+   <div class="dashboard-action-heading">AKSES CEPAT</div>
+   <div class="dashboard-quick-actions">
+    <button class="btn dashboard-action dashboard-action-primary" type="button" onclick="openStockMovement('incoming')"><span>↓</span> Barang Masuk</button>
+    <button class="btn dashboard-action dashboard-action-light" type="button" onclick="openStockMovement('outgoing')"><span>↑</span> Barang Keluar</button>
+    <button class="btn dashboard-action dashboard-action-light" type="button" onclick="go('transfer')"><span>⇄</span> Perpindahan</button>
+    <button class="btn dashboard-action dashboard-action-outline" type="button" onclick="go('report')">Lihat Laporan <span>↗</span></button>
+   </div>
+   <div class="dashboard-hero-foot"><span class="dashboard-hero-foot-dot"></span> MULTI-WAREHOUSE CONTROL <span class="dashboard-hero-foot-divider">/</span> PLANT 1 ↔ PLANT 2</div>
   </div>
  </div>
  <div class="stats dashboard-stats">
