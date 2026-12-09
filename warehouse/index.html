@@ -400,6 +400,10 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
 #cloud-login-submit:hover{filter:brightness(1.07);transform:translateY(-1px)}
 .cloud-auth-switch{display:block;width:100%;border:0;background:transparent;color:#1768ad;font-size:12px;font-weight:800;padding:9px 4px;margin-top:6px}
 .cloud-auth-switch:hover{text-decoration:underline}
+.cloud-auth-help-row{display:flex;align-items:center;justify-content:space-between;gap:7px 14px;flex-wrap:wrap;margin-top:4px}
+.cloud-auth-help-row .cloud-auth-switch{width:auto;margin:0;padding:7px 2px;font-size:11px;text-align:left}
+.cloud-auth-help-message{min-height:18px;margin-top:5px;color:#a34336;font-size:11px;line-height:1.5}
+#cloud-panel-recovery .cloud-login-form{margin-top:13px}
 .cloud-gate-foot{text-align:center;margin-top:8px;padding-top:12px;border-top:1px solid #e6edf4;color:#718397;font-size:11px}
 .cloud-register-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .cloud-register-grid .field.full{grid-column:1/-1}
@@ -984,8 +988,24 @@ body.cloud-lock .warehouse-chat-widget{display:block}
     <button id="cloud-login-submit" class="btn primary" type="submit">Masuk</button>
     <div id="cloud-login-message" class="cloud-gate-message" aria-live="polite"></div>
    </form>
+   <div class="cloud-auth-help-row">
+    <button id="cloud-resend-confirmation" class="cloud-auth-switch" type="button">Kirim ulang email verifikasi</button>
+    <button id="cloud-forgot-password" class="cloud-auth-switch" type="button">Lupa password?</button>
+   </div>
+   <div id="cloud-auth-help-message" class="cloud-auth-help-message" aria-live="polite"></div>
    <button id="cloud-register-open" class="cloud-auth-switch" type="button">Belum punya akun? Daftar sebagai operator</button>
    <div class="cloud-gate-foot">Akses hanya diberikan kepada operator yang sudah disetujui Admin.</div>
+  </section>
+
+  <section id="cloud-panel-recovery" class="cloud-gate-panel hidden">
+   <div class="cloud-callout"><strong>Buat password baru</strong><p>Masukkan password baru untuk akun Warehouse Anda. Gunakan minimal 8 karakter.</p></div>
+   <form id="cloud-recovery-form" class="cloud-login-form">
+    <div class="field"><label for="cloud-recovery-password">Password baru</label><input id="cloud-recovery-password" type="password" minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter" required></div>
+    <div class="field"><label for="cloud-recovery-confirm">Konfirmasi password baru</label><input id="cloud-recovery-confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Ulangi password baru" required></div>
+    <button id="cloud-recovery-submit" class="btn primary" type="submit">Simpan password baru</button>
+    <div id="cloud-recovery-message" class="cloud-gate-message" aria-live="polite"></div>
+   </form>
+   <button id="cloud-recovery-back" class="cloud-auth-switch" type="button">Kembali ke halaman login</button>
   </section>
 
   <section id="cloud-panel-register" class="cloud-gate-panel hidden">
@@ -2298,6 +2318,8 @@ function exportCSV(){
 const WAREHOUSE_SUPABASE_URL='https://oxcgvdogvnoznmrslgnh.supabase.co';
 const WAREHOUSE_SUPABASE_PUBLISHABLE_KEY='sb_publishable_4B1NIaH9a788ui00dycCcQ_mZhHs-TP';
 const WAREHOUSE_CLOUD_ROW_ID='pt-abdi-putra-pratama';
+const WAREHOUSE_AUTH_REDIRECT_URL='https://nurfitrialn.github.io/ABDI-PUTRA-PRATAMA/';
+let warehousePasswordRecoveryMode=window.location.hash.includes('type=recovery')||new URLSearchParams(window.location.search).get('type')==='recovery';
 let warehouseSupabase=null;
 let warehouseCloudUser=null;
 let warehouseCloudUserId=null;
@@ -2324,7 +2346,7 @@ function warehouseCloudStatus(message,kind){
 }
 function warehouseCloudGate(panel,message){
  const gate=document.getElementById('cloud-gate');
- const panels=['login','register','pending','rejected','loading','seed','empty','conflict','error'];
+ const panels=['login','register','recovery','pending','rejected','loading','seed','empty','conflict','error'];
  panels.forEach(function(name){
   const el=document.getElementById('cloud-panel-'+name);
   if(el)el.classList.toggle('hidden',name!==panel);
@@ -2682,7 +2704,14 @@ async function warehouseCloudInit(){
   });
   warehouseChatStart();
   warehouseSupabase.auth.onAuthStateChange(function(event,session){
-   if(event==='SIGNED_IN'&&session)setTimeout(function(){warehouseCloudActivate(session)},0);
+   if(event==='PASSWORD_RECOVERY'){
+    warehousePasswordRecoveryMode=true;
+    warehouseCloudGate('recovery','Tautan pemulihan diterima. Buat password baru untuk melanjutkan.');
+   }
+   if(event==='SIGNED_IN'&&session){
+    if(warehousePasswordRecoveryMode)warehouseCloudGate('recovery','Buat password baru untuk akun Warehouse Anda.');
+    else setTimeout(function(){warehouseCloudActivate(session)},0);
+   }
    if(event==='SIGNED_OUT'){
     warehouseCloudReady=false;warehouseCloudPaused=false;warehouseCloudDirty=false;
     warehouseCloudUser=null;warehouseCloudUserId=null;warehouseCloudProfile=null;warehouseCloudRevision=0;
@@ -2694,7 +2723,10 @@ async function warehouseCloudInit(){
   const sessionResult=await warehouseSupabase.auth.getSession();
   if(sessionResult.error)throw sessionResult.error;
   if(sessionResult.data&&sessionResult.data.session){
-   await warehouseCloudActivate(sessionResult.data.session);
+   if(warehousePasswordRecoveryMode)warehouseCloudGate('recovery','Buat password baru untuk akun Warehouse Anda.');
+   else await warehouseCloudActivate(sessionResult.data.session);
+  }else if(warehousePasswordRecoveryMode){
+   warehouseCloudGate('recovery','Tautan pemulihan sedang diproses. Jika formulir tidak dapat digunakan, minta tautan pemulihan baru.');
   }else{
    warehouseCloudStatus('Cloud: belum login','');
    warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk membuka data bersama dari komputer dan smartphone.');
@@ -2740,7 +2772,7 @@ document.getElementById('cloud-register-form').addEventListener('submit',async f
   const result=await warehouseSupabase.auth.signUp({
    email:email,
    password:password,
-   options:{emailRedirectTo:'https://nurfitrialn.github.io/ABDI-PUTRA-PRATAMA/',data:{full_name:fullName,npk:npk,plant:plant}}
+   options:{emailRedirectTo:WAREHOUSE_AUTH_REDIRECT_URL,data:{full_name:fullName,npk:npk,plant:plant}}
   });
   if(result.error)throw result.error;
   if(result.data&&result.data.session){
@@ -3059,6 +3091,103 @@ async function warehouseAdminSetStatus(userId,status){
   message.textContent=error&&error.message?error.message:'Keputusan tidak dapat disimpan.';
  }
 }
+
+
+async function warehouseAuthEmailAction(action){
+ const emailInput=document.getElementById('cloud-login-email');
+ const email=String(emailInput&&emailInput.value||'').trim().toLowerCase();
+ const message=document.getElementById('cloud-auth-help-message');
+ const resendButton=document.getElementById('cloud-resend-confirmation');
+ const resetButton=document.getElementById('cloud-forgot-password');
+ const button=action==='resend'?resendButton:resetButton;
+ if(message){message.style.color='#a34336';message.textContent='';}
+ if(!email||!emailInput.checkValidity()){
+  if(message)message.textContent='Masukkan alamat email operator yang terdaftar terlebih dahulu.';
+  if(emailInput)emailInput.focus();
+  return;
+ }
+ if(!warehouseSupabase){
+  if(message)message.textContent='Layanan autentikasi belum siap. Refresh halaman lalu coba lagi.';
+  return;
+ }
+ if(resendButton)resendButton.disabled=true;
+ if(resetButton)resetButton.disabled=true;
+ const previous=button?button.textContent:'';
+ if(button)button.textContent=action==='resend'?'Mengirim...':'Memproses...';
+ try{
+  if(action==='resend'){
+   const result=await warehouseSupabase.auth.resend({
+    type:'signup',
+    email:email,
+    options:{emailRedirectTo:WAREHOUSE_AUTH_REDIRECT_URL}
+   });
+   if(result.error)throw result.error;
+   if(message){
+    message.style.color='#267044';
+    message.textContent='Jika email tersebut terdaftar dan belum dikonfirmasi, tautan verifikasi telah dikirim. Periksa Inbox dan Spam.';
+   }
+  }else{
+   const result=await warehouseSupabase.auth.resetPasswordForEmail(email,{
+    redirectTo:WAREHOUSE_AUTH_REDIRECT_URL
+   });
+   if(result.error)throw result.error;
+   if(message){
+    message.style.color='#267044';
+    message.textContent='Jika email tersebut terdaftar, tautan untuk membuat password baru telah dikirim. Periksa Inbox dan Spam.';
+   }
+  }
+ }catch(error){
+  const raw=String(error&&error.message||'');
+  if(message){
+   message.style.color='#a34336';
+   if(/already confirmed|already verified|email.*confirmed/i.test(raw)){
+    message.textContent='Email sudah terverifikasi. Gunakan fitur Lupa Password atau langsung masuk.';
+   }else if(/rate limit|too many requests/i.test(raw)){
+    message.textContent='Terlalu banyak permintaan. Tunggu beberapa saat sebelum mencoba lagi.';
+   }else{
+    message.textContent=raw||'Permintaan gagal. Periksa email dan koneksi, lalu coba lagi.';
+   }
+  }
+ }finally{
+  if(resendButton)resendButton.disabled=false;
+  if(resetButton)resetButton.disabled=false;
+  if(button)button.textContent=previous;
+ }
+}
+document.getElementById('cloud-resend-confirmation').addEventListener('click',function(){warehouseAuthEmailAction('resend')});
+document.getElementById('cloud-forgot-password').addEventListener('click',function(){warehouseAuthEmailAction('reset')});
+document.getElementById('cloud-recovery-back').addEventListener('click',function(){
+ warehousePasswordRecoveryMode=false;
+ try{history.replaceState(null,document.title,window.location.pathname)}catch(ignore){}
+ warehouseCloudGate('login','Silakan masuk menggunakan email dan password Warehouse Anda.');
+});
+document.getElementById('cloud-recovery-form').addEventListener('submit',async function(event){
+ event.preventDefault();
+ const password=document.getElementById('cloud-recovery-password').value;
+ const confirmPassword=document.getElementById('cloud-recovery-confirm').value;
+ const button=document.getElementById('cloud-recovery-submit');
+ const message=document.getElementById('cloud-recovery-message');
+ message.style.color='#a34336';message.textContent='';
+ if(password.length<8){message.textContent='Password baru minimal 8 karakter.';return;}
+ if(password!==confirmPassword){message.textContent='Konfirmasi password belum sama.';return;}
+ if(!warehouseSupabase){message.textContent='Layanan autentikasi belum siap. Refresh halaman.';return;}
+ button.disabled=true;button.textContent='Menyimpan...';
+ try{
+  const result=await warehouseSupabase.auth.updateUser({password:password});
+  if(result.error)throw result.error;
+  document.getElementById('cloud-recovery-password').value='';
+  document.getElementById('cloud-recovery-confirm').value='';
+  warehousePasswordRecoveryMode=false;
+  try{history.replaceState(null,document.title,window.location.pathname)}catch(ignore){}
+  await warehouseCloudSignOut();
+  warehouseCloudGate('login','Password berhasil diperbarui. Silakan masuk menggunakan password baru.');
+ }catch(error){
+  message.style.color='#a34336';
+  message.textContent=error&&error.message?error.message:'Password belum berhasil diperbarui. Buka kembali tautan pemulihan terbaru dari email.';
+ }finally{
+  button.disabled=false;button.textContent='Simpan password baru';
+ }
+});
 
 document.getElementById('cloud-login-form').addEventListener('submit',async function(event){
  event.preventDefault();
