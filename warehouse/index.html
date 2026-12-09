@@ -266,6 +266,8 @@ input,select,textarea{font-size:16px;min-height:44px}
 }
 
 /* Multi-select and bulk inventory editing */
+.inventory-movement-actions{display:flex;gap:8px;flex-wrap:wrap}
+.stock-limit-only.hidden{display:none!important}
 .inventory-bulk-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;background:#f1f6fb;border-bottom:1px solid var(--line)}
 .bulk-selection-label{font-size:12px;color:#49627b;font-weight:700}
 .bulk-selection-label strong{display:inline-grid;place-items:center;min-width:25px;height:25px;margin-right:5px;padding:0 6px;border-radius:8px;background:#dcecf9;color:#1768ad}
@@ -712,8 +714,7 @@ body.cloud-lock .warehouse-chat-widget{display:block}
  </div>
  <div><div class="nav-label">MENU UTAMA</div><nav class="nav">
   <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
-  <button data-page="input"><span class="ico">＋</span>Input Barang</button>
-  <button data-page="inventory"><span class="ico">▤</span>Data Persediaan</button>
+  <button data-page="inventory"><span class="ico">▤</span>Persediaan</button>
   <button data-page="trash"><span class="ico">♻</span>Sampah</button>
   <button data-page="transfer"><span class="ico">⇄</span>Perpindahan Barang</button>
   <button data-page="history"><span class="ico">◷</span>Riwayat</button>
@@ -742,7 +743,7 @@ body.cloud-lock .warehouse-chat-widget{display:block}
   <div class="dashboard-hero-actions">
    <div class="date-chip" id="today"></div>
    <div class="dashboard-quick-actions">
-    <button class="btn dashboard-action" type="button" onclick="go('input')"><span>＋</span> Input Barang</button>
+    <button class="btn dashboard-action" type="button" onclick="openStockMovement('incoming')"><span>↓</span> Barang Masuk</button>
     <button class="btn dashboard-action dashboard-action-light" type="button" onclick="go('report')">Lihat Laporan <span>↗</span></button>
    </div>
   </div>
@@ -761,7 +762,7 @@ body.cloud-lock .warehouse-chat-widget{display:block}
   </div>
   <div class="panel dashboard-chart-panel dashboard-stock-panel">
    <div class="panel-head"><div><span class="panel-kicker">INVENTORY CONTROL</span><h2>Monitoring Batas Stok</h2><p>Kontrol stok minimum dan maksimum</p></div><span class="tag">MIN–MAX</span></div>
-   <div class="panel-body"><div class="stock-status-summary" id="stock-status-summary"></div><div id="stock-limit-chart" class="stock-limit-chart" aria-live="polite"></div><p class="chart-note">Batas stok diatur per barang dan per gudang melalui menu Input Barang. Stok di luar rentang perlu ditindaklanjuti.</p></div>
+   <div class="panel-body"><div class="stock-status-summary" id="stock-status-summary"></div><div id="stock-limit-chart" class="stock-limit-chart" aria-live="polite"></div><p class="chart-note">Batas stok diatur per barang dan per gudang melalui transaksi Barang Masuk. Stok di luar rentang perlu ditindaklanjuti.</p></div>
   </div>
  </div>
  <div class="layout">
@@ -770,29 +771,31 @@ body.cloud-lock .warehouse-chat-widget{display:block}
  </div>
 </section>
 <section id="page-input" class="page hidden">
- <div class="welcome"><div><div class="eyebrow">FORM OPERASIONAL</div><h1 class="title">Input Data Barang</h1><div class="subtitle">Catat barang dan tentukan lokasi penyimpanannya.</div></div></div>
- <div class="input-mode-switch" role="tablist" aria-label="Metode input barang">
-  <button type="button" id="input-mode-manual" class="input-mode-btn active" role="tab" aria-selected="true" onclick="setInputMode('manual')"><span>＋</span> Input Manual</button>
+ <div class="welcome"><div><div class="eyebrow">TRANSAKSI PERSEDIAAN</div><h1 class="title" id="movement-page-title">Barang Masuk</h1><div class="subtitle" id="movement-page-subtitle">Catat penerimaan barang ke gudang Plant 1 atau Plant 2.</div></div></div>
+ <div class="input-mode-switch" role="tablist" aria-label="Jenis transaksi persediaan">
+  <button type="button" id="input-mode-incoming" class="input-mode-btn active" role="tab" aria-selected="true" onclick="setInputMode('incoming')"><span>↓</span> Barang Masuk</button>
+  <button type="button" id="input-mode-outgoing" class="input-mode-btn" role="tab" aria-selected="false" onclick="setInputMode('outgoing')"><span>↑</span> Barang Keluar</button>
   <button type="button" id="input-mode-excel" class="input-mode-btn" role="tab" aria-selected="false" onclick="setInputMode('excel')"><span>⇧</span> Import Excel</button>
  </div>
  <div id="input-manual-panel"> <div class="layout">
-  <div class="panel"><div class="panel-head"><div><h2>Formulir Persediaan</h2><p>Kolom bertanda * wajib diisi</p></div><span class="tag">INPUT DATA</span></div><div class="panel-body">
+  <div class="panel"><div class="panel-head"><div><h2 id="movement-form-title">Form Barang Masuk</h2><p id="movement-form-description">Pilih barang yang diterima atau daftarkan varian barang baru.</p></div><span class="tag" id="movement-form-badge">INCOMING</span></div><div class="panel-body">
    <form id="form">
     <div class="form-grid">
      <div class="field"><label for="category">Kategori Barang *</label><select id="category" required><option value="">Pilih kategori</option><option value="Consumable">CS — Consumable</option><option value="Bahan Baku/Material">BB — Bahan Baku / Material</option><option value="Maintenance">MTC — Maintenance</option><option value="Barang Jadi">BJ — Barang Jadi</option><option value="Work In Progress">WIP — Work In Progress / Barang Setengah Jadi</option><option value="Asset">AST — Asset</option></select></div>
      <div class="field"><label for="unit">Satuan *</label><select id="unit" required><option value="">Pilih satuan</option><option>pcs</option><option>unit</option><option>set</option><option>kg</option><option>liter</option><option>meter</option><option>roll</option><option>box</option><option>pack</option><option>lembar</option><option>batang</option></select></div>
-     <div class="field full"><label for="item">Nama Barang *</label><input id="item" list="known-items" placeholder="Ketik nama barang atau pilih barang yang pernah diinput" autocomplete="off" required><datalist id="known-items"></datalist></div>
+     <div class="field full"><label for="item">Nama Barang *</label><input id="item" list="known-items" placeholder="Pilih barang yang diterima atau ketik nama barang baru" autocomplete="off" required><datalist id="known-items"></datalist></div>
      <div class="field full"><label for="item-size">Ukuran / Spesifikasi</label><input id="item-size" type="text" maxlength="100" list="known-sizes" placeholder="Contoh: 10 mm, M8, 1/2 inch, 20 × 30 cm (opsional)" autocomplete="off"><datalist id="known-sizes"></datalist><div class="hint" id="item-hint">Nama barang yang sama dapat dicatat sebagai item berbeda berdasarkan ukuran atau spesifikasinya.</div><div class="hint" id="code-preview" style="font-weight:800;color:#155da0">Kode barang akan dibuat otomatis berdasarkan nama dan ukuran.</div></div>
      <div class="field full"><label>Lokasi Gudang *</label><div class="plant-row"><label class="plant-option"><input type="radio" name="plant" value="Plant 1" checked><span><b>Plant 1</b><br><span class="hint">Gudang Plant 1</span></span></label><label class="plant-option"><input type="radio" name="plant" value="Plant 2"><span><b>Plant 2</b><br><span class="hint">Gudang Plant 2</span></span></label></div></div>
-     <div class="field"><label for="qty">Jumlah Barang *</label><input type="number" id="qty" min="0" step="any" placeholder="Contoh: 100 atau 0" required></div>
+     <div class="field full"><div id="movement-stock-info" class="notice" style="display:block">Barang masuk akan menambah stok pada gudang yang dipilih.</div></div>
+     <div class="field"><label for="qty" id="movement-qty-label">Jumlah Barang Masuk *</label><input type="number" id="qty" min="0.01" step="any" placeholder="Jumlah yang diterima" required></div>
      <div class="field"><label for="date">Tanggal Pencatatan *</label><input type="date" id="date" required></div>
-     <div class="field"><label for="stock-min">Stok Minimum</label><input type="number" id="stock-min" min="0" step="any" placeholder="Contoh: 20"><div class="hint">Batas bawah stok di gudang terpilih.</div></div>
-     <div class="field"><label for="stock-max">Stok Maksimum</label><input type="number" id="stock-max" min="0.01" step="any" placeholder="Contoh: 100"><div class="hint">Batas atas stok di gudang terpilih.</div></div>
-     <div class="field full"><div class="hint" id="stock-limit-hint">Atur batas minimum dan maksimum untuk barang dan gudang yang dipilih. Batas dapat disimpan tanpa menambah transaksi stok.</div><button class="btn secondary" type="button" onclick="saveStockLimits()">Simpan Batas Stok</button></div>
+     <div class="field stock-limit-only"><label for="stock-min">Stok Minimum</label><input type="number" id="stock-min" min="0" step="any" placeholder="Contoh: 20"><div class="hint">Batas bawah stok di gudang terpilih.</div></div>
+     <div class="field stock-limit-only"><label for="stock-max">Stok Maksimum</label><input type="number" id="stock-max" min="0.01" step="any" placeholder="Contoh: 100"><div class="hint">Batas atas stok di gudang terpilih.</div></div>
+     <div class="field full stock-limit-only"><div class="hint" id="stock-limit-hint">Atur batas minimum dan maksimum untuk barang dan gudang yang dipilih. Batas dapat disimpan tanpa menambah transaksi stok.</div><button class="btn secondary" type="button" onclick="saveStockLimits()">Simpan Batas Stok</button></div>
      <div class="field"><label for="operator-name">Nama Operator</label><input id="operator-name" placeholder="Nama petugas"></div>
      <div class="field"><label for="notes">Keterangan</label><input id="notes" placeholder="Catatan tambahan (opsional)"></div>
     </div>
-    <div id="notice" class="notice"></div><div class="actions"><button class="btn primary" type="submit">＋ Simpan Data Barang</button><button class="btn secondary" type="reset">Reset Form</button></div>
+    <div id="notice" class="notice"></div><div class="actions"><button class="btn primary" id="movement-submit" type="submit">↓ Simpan Barang Masuk</button><button class="btn secondary" type="reset">Reset Form</button></div>
    </form>
   </div></div>
   <div class="panel"><div class="panel-head"><div><h2>Panduan Pengisian</h2><p>Alur pencatatan warehouse</p></div></div><div class="panel-body">
@@ -811,7 +814,7 @@ body.cloud-lock .warehouse-chat-widget{display:block}
   <div class="welcome import-inner-welcome"><div><div class="eyebrow">BULK DATA ENTRY</div><h2 class="title">Import Data dari Excel</h2><div class="subtitle">Unggah data barang secara massal menggunakan template resmi warehouse.</div></div><button class="btn secondary" type="button" onclick="downloadImportTemplate()">↓ Download Template Import</button></div>
  <div class="layout">
   <div class="panel"><div class="panel-head"><div><h2>Unggah File Persediaan</h2><p>Format yang didukung: .xlsx, .xls, dan .csv</p></div><span class="tag">EXCEL IMPORT</span></div><div class="panel-body">
-   <div class="field"><label for="import-file">Pilih File Excel *</label><input type="file" id="import-file" accept=".xlsx,.xls,.csv" style="width:100%;border:1px solid #d6e2ee;border-radius:9px;padding:12px;background:#fff"><div class="hint">Gunakan sheet "Data Barang" dari template dengan urutan kolom yang sama seperti Form Input Barang. Kode barang dibuat otomatis; Stok Minimum dan Stok Maksimum opsional tetapi harus diisi berpasangan.</div></div>
+   <div class="field"><label for="import-file">Pilih File Excel *</label><input type="file" id="import-file" accept=".xlsx,.xls,.csv" style="width:100%;border:1px solid #d6e2ee;border-radius:9px;padding:12px;background:#fff"><div class="hint">Gunakan sheet "Data Barang" dari template dengan urutan kolom yang sama seperti form Barang Masuk. Kode barang dibuat otomatis; Stok Minimum dan Stok Maksimum opsional tetapi harus diisi berpasangan.</div></div>
    <div class="actions"><button class="btn primary" type="button" onclick="previewImport()">Periksa & Preview Data</button><button class="btn secondary" type="button" onclick="resetImport()">Reset</button></div>
    <div id="import-summary" class="notice" style="display:block">Belum ada file yang diperiksa.</div>
    <div id="import-errors" class="notice error" style="display:none"></div>
@@ -896,7 +899,7 @@ body.cloud-lock .warehouse-chat-widget{display:block}
 </section>
 
 <section id="page-inventory" class="page hidden">
- <div class="welcome"><div><div class="eyebrow">MASTER DATA</div><h1 class="title">Data Persediaan</h1><div class="subtitle">Rincian catatan barang berdasarkan lokasi gudang.</div></div><button class="btn primary" onclick="go('input')">＋ Input Barang</button></div>
+ <div class="welcome"><div><div class="eyebrow">INVENTORY CONTROL</div><h1 class="title">Persediaan</h1><div class="subtitle">Pantau stok dan catat transaksi barang masuk maupun barang keluar.</div></div><div class="tools inventory-movement-actions"><button class="btn primary" type="button" onclick="openStockMovement('incoming')">↓ Barang Masuk</button><button class="btn danger" type="button" onclick="openStockMovement('outgoing')">↑ Barang Keluar</button></div></div>
  <div class="panel">
   <div class="panel-head"><div><h2>Rincian Stok per Lokasi</h2><p>Centang beberapa baris untuk mengedit atau memindahkan data ke Sampah</p></div><div class="tools"><input class="search" id="inventory-search" placeholder="Cari nama barang..."><select class="search" id="inventory-plant"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select></div></div>
   <div id="inventory-bulk-actions" class="inventory-bulk-actions hidden"><div class="bulk-selection-label"><strong id="inventory-selected-count">0</strong> data dipilih</div><div class="tools"><button class="btn secondary" type="button" onclick="openBulkEditor()">✎ Edit Terpilih</button><button class="btn danger" type="button" onclick="moveSelectedToTrash()">♻ Pindahkan ke Sampah</button><button class="btn" type="button" onclick="clearInventorySelection()">Batal Pilih</button></div></div>
@@ -1246,7 +1249,7 @@ const now=new Date();put('today',now.toLocaleDateString('id-ID',{weekday:'long',
 function grouped(){const map=new Map();records.forEach(function(r){const size=String(r.size||'').trim(),key=itemVariantKey(r.name,size,r.unit);if(!map.has(key))map.set(key,{code:codeFor(r.name,r.unit,r.category,size),name:r.name,size:size,category:canonicalCategory(r.category),unit:r.unit,p1:0,p2:0});const x=map.get(key);if(r.plant==='Plant 1')x.p1+=Number(r.qty);else if(r.plant==='Plant 2')x.p2+=Number(r.qty)});return Array.from(map.values()).sort(function(a,b){return a.name.localeCompare(b.name,'id')||a.size.localeCompare(b.size,'id')})}
 function render(){const sums=grouped(),p1=sums.reduce(function(s,x){return s+x.p1},0),p2=sums.reduce(function(s,x){return s+x.p2},0);
  put('s-items',sums.length);put('s-total',fmt(p1+p2));put('s-p1',fmt(p1));put('s-p2',fmt(p2));put('r-items',sums.length);put('r-p1',fmt(p1));put('r-p2',fmt(p2));put('r-total',fmt(p1+p2));
- document.getElementById('dashboard-rows').innerHTML=sums.length?sums.slice(0,8).map(function(x){return '<tr><td><span class="tag">'+esc(x.code)+'</span></td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.size||'—')+'</td><td>'+esc(x.category)+'</td><td>'+fmt(x.p1)+' '+esc(x.unit)+'</td><td>'+fmt(x.p2)+' '+esc(x.unit)+'</td><td class="num">'+fmt(x.p1+x.p2)+' '+esc(x.unit)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Belum ada data persediaan. Silakan mulai input barang.</td></tr>';
+ document.getElementById('dashboard-rows').innerHTML=sums.length?sums.slice(0,8).map(function(x){return '<tr><td><span class="tag">'+esc(x.code)+'</span></td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.size||'—')+'</td><td>'+esc(x.category)+'</td><td>'+fmt(x.p1)+' '+esc(x.unit)+'</td><td>'+fmt(x.p2)+' '+esc(x.unit)+'</td><td class="num">'+fmt(x.p1+x.p2)+' '+esc(x.unit)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Belum ada data persediaan. Silakan mulai dengan transaksi Barang Masuk.</td></tr>';
  const recent=records.slice().reverse().slice(0,5);document.getElementById('recent').innerHTML=recent.length?recent.map(function(r){const label=r.movementType==='TRANSFER_OUT'?'Pindah keluar':r.movementType==='TRANSFER_IN'?'Pindah masuk':'Barang masuk';return '<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #edf1ed"><div><b style="font-size:13px">'+esc(r.name)+'</b><div class="hint">'+esc(label)+' · '+esc(r.plant)+' · '+esc(r.date)+'</div></div><span class="tag">'+(Number(r.qty)<0?'−':'+')+fmt(Math.abs(Number(r.qty)))+' '+esc(r.unit)+'</span></div>'}).join(''):'<div class="empty">Belum ada aktivitas input.</div>';
  const names=Array.from(new Set(records.map(function(r){return r.name}))).sort(function(a,b){return a.localeCompare(b,'id')});document.getElementById('known-items').innerHTML=names.map(function(n){return '<option value="'+esc(n)+'"></option>'}).join('');
  drawInventory();drawReport();drawCategoryChart();drawStockLimitChart();drawTrash();drawDeliveryNoteHistory();drawWarehouseHistory();
@@ -1282,7 +1285,7 @@ function drawStockLimitChart(){
  })});
  document.getElementById('stock-status-summary').innerHTML='<span class="stock-status-pill low">Di bawah minimum: '+low+'</span><span class="stock-status-pill ok">Dalam rentang: '+ok+'</span><span class="stock-status-pill high">Di atas maksimum: '+high+'</span>';
  const note=unconfigured?' '+unconfigured+' pasangan barang–gudang belum memiliki batas stok.':'';
- document.getElementById('stock-limit-chart').innerHTML=rows.length?rows.join(''):'<div class="stock-limit-empty">Belum ada batas stok untuk Consumable, Material, dan Maintenance. Atur Stok Minimum dan Stok Maksimum melalui menu Input Barang.'+(items.length?' Terdapat '+unconfigured+' pasangan barang–gudang yang belum diatur.':' Belum ada barang pada kategori yang dipantau.')+'</div>';
+ document.getElementById('stock-limit-chart').innerHTML=rows.length?rows.join(''):'<div class="stock-limit-empty">Belum ada batas stok untuk Consumable, Material, dan Maintenance. Atur Stok Minimum dan Stok Maksimum melalui transaksi Barang Masuk.'+(items.length?' Terdapat '+unconfigured+' pasangan barang–gudang yang belum diatur.':' Belum ada barang pada kategori yang dipantau.')+'</div>';
  if(rows.length&&unconfigured){document.getElementById('stock-limit-chart').insertAdjacentHTML('beforeend','<div class="chart-note">'+note+'</div>')}
 }
 function updateStockLimitFields(){
