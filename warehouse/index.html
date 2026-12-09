@@ -1291,6 +1291,75 @@ input[type=checkbox],input[type=radio]{
  #page-dashboard .dashboard-hero-foot{font-size:7px;letter-spacing:.06em}
 }
 
+
+/* Dashboard brand badge — high contrast Warehouse Management System */
+#page-dashboard .dashboard-hero-overline{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ flex-wrap:wrap;
+}
+#page-dashboard .dashboard-brand-pill{
+ display:inline-flex;
+ align-items:center;
+ align-self:flex-start;
+ gap:12px;
+ max-width:100%;
+ min-height:52px;
+ padding:7px 18px 7px 8px;
+ border:1px solid rgba(225,241,252,.92);
+ border-radius:999px;
+ background:linear-gradient(135deg,#ffffff 0%,#f2f9ff 58%,#e5f3ff 100%);
+ box-shadow:0 8px 22px rgba(0,19,38,.18),inset 0 1px 0 rgba(255,255,255,.95);
+}
+#page-dashboard .dashboard-brand-pill .dashboard-eyebrow-mark{
+ display:inline-grid;
+ place-items:center;
+ flex:0 0 36px;
+ width:36px;
+ height:36px;
+ border-radius:11px;
+ background:linear-gradient(145deg,#d5efff 0%,#76c4f4 100%);
+ color:#103c65;
+ font-size:11px;
+ font-weight:950;
+ letter-spacing:.035em;
+ box-shadow:0 3px 9px rgba(27,107,164,.16);
+}
+#page-dashboard .dashboard-brand-divider{
+ display:block;
+ flex:0 0 1px;
+ width:1px;
+ height:29px;
+ background:#a8c8df;
+}
+#page-dashboard .dashboard-brand-name{
+ display:block;
+ min-width:0;
+ color:#10365f;
+ font-size:clamp(10px,.95vw,13px);
+ font-weight:950;
+ line-height:1.2;
+ letter-spacing:.075em;
+ white-space:nowrap;
+ text-shadow:none;
+}
+@media(max-width:560px){
+ #page-dashboard .dashboard-brand-pill{
+  min-height:46px;
+  gap:9px;
+  padding:6px 12px 6px 6px;
+ }
+ #page-dashboard .dashboard-brand-pill .dashboard-eyebrow-mark{
+  flex-basis:32px;width:32px;height:32px;border-radius:9px;font-size:10px;
+ }
+ #page-dashboard .dashboard-brand-divider{height:25px}
+ #page-dashboard .dashboard-brand-name{
+  font-size:clamp(8px,2.45vw,10px);
+  letter-spacing:.045em;
+ }
+}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -1325,8 +1394,11 @@ input[type=checkbox],input[type=radio]{
  <div class="welcome dashboard-hero">
   <div class="dashboard-hero-copy">
    <div class="dashboard-hero-overline">
-    <div class="eyebrow"><span class="dashboard-eyebrow-mark">APP</span> SISTEM MANAJEMEN GUDANG</div>
-    <span class="dashboard-overview-label"><i></i> RINGKASAN PERSEDIAAN</span>
+    <div class="dashboard-brand-pill" aria-label="Warehouse Management System">
+     <span class="dashboard-eyebrow-mark">APP</span>
+     <span class="dashboard-brand-divider" aria-hidden="true"></span>
+     <span class="dashboard-brand-name">WAREHOUSE MANAGEMENT SYSTEM</span>
+    </div>
    </div>
    <h1 class="title">Dashboard Persediaan</h1>
    <div class="subtitle">Pantau stok, barang masuk, barang keluar, dan perpindahan barang di Plant 1 dan Plant 2.</div>
