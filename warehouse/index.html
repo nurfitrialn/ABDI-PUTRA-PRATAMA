@@ -1468,7 +1468,7 @@ function processTransfer(e){
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(nextRecords));localStorage.setItem(DELIVERY_NOTES_KEY,JSON.stringify(nextDeliveryNotes))}
  catch(err){try{if(oldRecords===null)localStorage.removeItem(STORAGE_KEY);else localStorage.setItem(STORAGE_KEY,oldRecords)}catch(ignore){}try{if(oldDocs===null)localStorage.removeItem(DELIVERY_NOTES_KEY);else localStorage.setItem(DELIVERY_NOTES_KEY,oldDocs)}catch(ignore){}notice.className='notice error';notice.textContent='Perpindahan belum disimpan karena penyimpanan browser gagal. Tidak ada transaksi yang diterapkan.';return}
  records=nextRecords;deliveryNotes=nextDeliveryNotes;activeDeliveryNoteId=docId;transferDraftItems=[];render();drawTransferDraft();updateTransferDocumentNumber();
- document.getElementById('transfer-item').value='';document.getElementById('transfer-qty').value='';document.getElementById('transfer-notes').value='';
+ document.getElementById('transfer-item').value='';document.getElementById('transfer-size').value='';document.getElementById('transfer-qty').value='';document.getElementById('transfer-notes').value='';
  notice.className='notice ok';notice.textContent='Perpindahan '+doc.items.length+' jenis barang berhasil dicatat. Surat Jalan '+docNumber+' siap dicetak atau dikirim melalui WhatsApp.';
  document.getElementById('delivery-note-panel').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1508,7 +1508,7 @@ function getDailyHistoryRows(kind){
   if(kind==='outgoing'&&qty>=0)return false;
   if(!historyDatePass(r.date,from,to))return false;
   if(plant&&r.plant!==plant)return false;
-  const searchText=[r.name,r.code,canonicalCategory(r.category),r.operator,r.notes].join(' ');
+  const searchText=[r.name,r.size||'',r.code,canonicalCategory(r.category),r.operator,r.notes].join(' ');
   if(q&&!cleanKey(searchText).includes(q))return false;
   return true;
  }).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||Number(b.id||0)-Number(a.id||0)});
@@ -1528,9 +1528,9 @@ function drawDailyMovementHistory(kind){
   const dayRows=entry[1];
   const body=dayRows.map(function(r){
    const qty=Math.abs(Number(r.qty||0)),code=r.code||codeFor(r.name,r.unit,r.category,r.size);
-   return '<tr><td><span class="tag">'+esc(code)+'</span></td><td><strong>'+esc(r.name)+'</strong></td><td>'+esc(canonicalCategory(r.category))+'</td><td>'+esc(r.plant)+'</td><td class="history-qty '+(incoming?'in':'out')+'">'+(incoming?'+':'−')+fmt(qty)+' '+esc(r.unit)+'</td><td class="history-optional">'+esc(r.operator||'—')+'</td><td class="history-optional">'+esc(r.notes||'—')+'</td></tr>';
+   return '<tr><td><span class="tag">'+esc(code)+'</span></td><td><strong>'+esc(r.name)+'</strong></td><td>'+esc(r.size||'—')+'</td><td>'+esc(canonicalCategory(r.category))+'</td><td>'+esc(r.plant)+'</td><td class="history-qty '+(incoming?'in':'out')+'">'+(incoming?'+':'−')+fmt(qty)+' '+esc(r.unit)+'</td><td class="history-optional">'+esc(r.operator||'—')+'</td><td class="history-optional">'+esc(r.notes||'—')+'</td></tr>';
   }).join('');
-  return '<div class="panel history-day-panel"><div class="history-day-head"><strong>'+esc(dateLabel)+'</strong><span>'+dayRows.length+' transaksi</span></div><div class="table-wrap"><table class="history-day-table"><thead><tr><th>Kode Barang</th><th>Nama Barang</th><th>Kategori</th><th>Gudang</th><th>Quantity</th><th class="history-optional">Operator</th><th class="history-optional">Keterangan</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
+  return '<div class="panel history-day-panel"><div class="history-day-head"><strong>'+esc(dateLabel)+'</strong><span>'+dayRows.length+' transaksi</span></div><div class="table-wrap"><table class="history-day-table"><thead><tr><th>Kode Barang</th><th>Nama Barang</th><th>Ukuran</th><th>Kategori</th><th>Gudang</th><th>Quantity</th><th class="history-optional">Operator</th><th class="history-optional">Keterangan</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
  }).join('');
 }
 function resetHistoryFilters(){
@@ -1542,7 +1542,7 @@ function getFilteredDeliveryNotes(){
  const from=document.getElementById('history-delivery-from').value,to=document.getElementById('history-delivery-to').value,q=cleanKey(document.getElementById('history-delivery-search').value);
  return deliveryNotes.filter(function(doc){
   if(!historyDatePass(doc.date,from,to))return false;
-  const names=(doc.items||[]).map(function(item){return [item.name,item.code,item.category].join(' ')}).join(' ');
+  const names=(doc.items||[]).map(function(item){return [item.name,item.size||'',item.code,item.category].join(' ')}).join(' ');
   return !q||cleanKey([doc.number,doc.sender,doc.receiver,doc.from,doc.to,names].join(' ')).includes(q);
  }).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))});
 }
@@ -1552,7 +1552,7 @@ function drawDeliveryHistoryList(){
  put('history-delivery-p1p2',docs.filter(function(d){return d.from==='Plant 1'&&d.to==='Plant 2'}).length);
  put('history-delivery-p2p1',docs.filter(function(d){return d.from==='Plant 2'&&d.to==='Plant 1'}).length);
  document.getElementById('history-delivery-list').innerHTML=docs.length?docs.map(function(doc){
-  const itemSummary=(doc.items||[]).slice(0,4).map(function(item){return item.name+' ('+fmt(item.qty)+' '+item.unit+')'}).join(' · ')+(doc.items&&doc.items.length>4?' · +'+(doc.items.length-4)+' barang lainnya':'');
+  const itemSummary=(doc.items||[]).slice(0,4).map(function(item){return item.name+(item.size?' · '+item.size:'')+' ('+fmt(item.qty)+' '+item.unit+')'}).join(' · ')+(doc.items&&doc.items.length>4?' · +'+(doc.items.length-4)+' barang lainnya':'');
   return '<div class="history-delivery-card"><div class="history-delivery-main"><strong>'+esc(doc.number)+'</strong><p>'+esc(doc.date)+' · '+esc(doc.from)+' → '+esc(doc.to)+'</p><p>Pengirim: '+esc(doc.sender)+' · Penerima: '+esc(doc.receiver)+'</p><p>'+esc(itemSummary)+'</p></div><button class="btn secondary" type="button" data-history-delivery-id="'+esc(doc.id)+'">Lihat PDF Surat Jalan</button></div>';
  }).join(''):'<div class="history-empty">Belum ada Surat Jalan yang sesuai dengan filter.</div>';
  document.querySelectorAll('[data-history-delivery-id]').forEach(function(button){button.addEventListener('click',function(){viewDeliveryNote(this.dataset.historyDeliveryId)})});
@@ -1835,7 +1835,7 @@ function createDeliveryNotePdfBlob(doc){
     items.forEach(function(item,index){
      const codeLines=wrapped(item.code||codeFor(item.name,item.unit,item.category,item.size),widths[1]-3.0,8.1,false);
      const categoryLines=wrapped(canonicalCategory(item.category),widths[2]-3.0,7.7,false);
-     const nameLines=wrapped(item.name,widths[3]-5.0,8.6,false);
+     const nameLines=wrapped(item.name+(item.size?' (Ukuran: '+item.size+')':''),widths[3]-5.0,8.6,false);
      const qtyLines=wrapped(fmt(item.qty)+' '+item.unit,widths[4]-3.0,8.6,false);
      const maxLines=Math.max(codeLines.length,categoryLines.length,nameLines.length,qtyLines.length);
      const rowStep=8.4*0.3528*lineFactor;
@@ -2184,9 +2184,35 @@ function downloadImportTemplate(){
  XLSX.writeFile(wb,'TEMPLATE_IMPORT_WAREHOUSE_PT_APP.xlsx');
 }
 
-function hasExplicitPlantRecord(item,plant){return records.some(function(r){return cleanKey(r.name)===cleanKey(item.name)&&cleanKey(r.unit)===cleanKey(item.unit)&&r.plant===plant})}
-function exportExcel(){const sums=grouped();const detail=[['Kode Barang','Nama Barang','Gudang','Satuan','Quantity Barang']];sums.forEach(function(x){if(x.p1>0||hasExplicitPlantRecord(x,'Plant 1'))detail.push([x.code,x.name,'Plant 1',x.unit,x.p1]);if(x.p2>0||hasExplicitPlantRecord(x,'Plant 2'))detail.push([x.code,x.name,'Plant 2',x.unit,x.p2])});const recap=[['Kode Barang','Nama Barang','Kategori','Plant 1','Plant 2','Total Keseluruhan','Satuan']].concat(sums.map(function(x){return [x.code,x.name,x.category,x.p1,x.p2,x.p1+x.p2,x.unit]}));if(!window.XLSX){alert('Library Excel belum termuat. Periksa koneksi internet lalu coba kembali.');return}const wb=XLSX.utils.book_new();const ws1=XLSX.utils.aoa_to_sheet(detail);ws1['!cols']=[{wch:16},{wch:30},{wch:16},{wch:14},{wch:20}];const ws2=XLSX.utils.aoa_to_sheet(recap);ws2['!cols']=[{wch:16},{wch:30},{wch:24},{wch:14},{wch:14},{wch:22},{wch:14}];const history=[['Tanggal','Kode Barang','Nama Barang','Kategori','Gudang','Jenis Transaksi','Quantity','Satuan','Operator','Keterangan']].concat(records.slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))}).map(function(r){return [r.date,codeFor(r.name,r.unit,r.category,r.size),r.name,r.category,r.plant,r.movementType==='TRANSFER_OUT'?'Perpindahan Keluar':r.movementType==='TRANSFER_IN'?'Perpindahan Masuk':'Barang Masuk',r.qty,r.unit,r.operator||'',r.notes||'']}));const ws3=XLSX.utils.aoa_to_sheet(history);ws3['!cols']=[{wch:14},{wch:16},{wch:30},{wch:23},{wch:15},{wch:22},{wch:13},{wch:13},{wch:22},{wch:30}];XLSX.utils.book_append_sheet(wb,ws1,'Stok per Gudang');XLSX.utils.book_append_sheet(wb,ws2,'Rekap Keseluruhan');XLSX.utils.book_append_sheet(wb,ws3,'Riwayat Transaksi');XLSX.writeFile(wb,'Laporan_Warehouse_PT_Abdi_Putra_Pratama.xlsx')}
-function exportCSV(){const rows=[['Kode Barang','Nama Barang','Gudang','Satuan','Quantity Barang']];grouped().forEach(function(x){if(x.p1>0||hasExplicitPlantRecord(x,'Plant 1'))rows.push([x.code,x.name,'Plant 1',x.unit,x.p1]);if(x.p2>0||hasExplicitPlantRecord(x,'Plant 2'))rows.push([x.code,x.name,'Plant 2',x.unit,x.p2])});const csv=rows.map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Laporan_Warehouse_PT_APP.csv';a.click();URL.revokeObjectURL(url)}
+function hasExplicitPlantRecord(item,plant){
+ return records.some(function(r){return itemVariantKey(r.name,r.size,r.unit)===itemVariantKey(item.name,item.size,item.unit)&&r.plant===plant});
+}
+function exportExcel(){
+ const sums=grouped();
+ const detail=[['Kode Barang','Nama Barang','Ukuran / Spesifikasi','Gudang','Satuan','Quantity Barang']];
+ sums.forEach(function(x){
+  if(x.p1>0||hasExplicitPlantRecord(x,'Plant 1'))detail.push([x.code,x.name,x.size||'','Plant 1',x.unit,x.p1]);
+  if(x.p2>0||hasExplicitPlantRecord(x,'Plant 2'))detail.push([x.code,x.name,x.size||'','Plant 2',x.unit,x.p2]);
+ });
+ const recap=[['Kode Barang','Nama Barang','Ukuran / Spesifikasi','Kategori','Plant 1','Plant 2','Total Keseluruhan','Satuan']].concat(sums.map(function(x){return [x.code,x.name,x.size||'',x.category,x.p1,x.p2,x.p1+x.p2,x.unit]}));
+ if(!window.XLSX){alert('Library Excel belum termuat. Periksa koneksi internet lalu coba kembali.');return}
+ const wb=XLSX.utils.book_new();
+ const ws1=XLSX.utils.aoa_to_sheet(detail);ws1['!cols']=[{wch:16},{wch:30},{wch:24},{wch:16},{wch:14},{wch:20}];
+ const ws2=XLSX.utils.aoa_to_sheet(recap);ws2['!cols']=[{wch:16},{wch:30},{wch:24},{wch:24},{wch:14},{wch:14},{wch:22},{wch:14}];
+ const history=[['Tanggal','Kode Barang','Nama Barang','Ukuran / Spesifikasi','Kategori','Gudang','Jenis Transaksi','Quantity','Satuan','Operator','Keterangan']].concat(records.slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))}).map(function(r){return [r.date,codeFor(r.name,r.unit,r.category,r.size),r.name,r.size||'',r.category,r.plant,r.movementType==='TRANSFER_OUT'?'Perpindahan Keluar':r.movementType==='TRANSFER_IN'?'Perpindahan Masuk':'Barang Masuk',r.qty,r.unit,r.operator||'',r.notes||'']}));
+ const ws3=XLSX.utils.aoa_to_sheet(history);ws3['!cols']=[{wch:14},{wch:16},{wch:30},{wch:24},{wch:23},{wch:15},{wch:22},{wch:13},{wch:13},{wch:22},{wch:30}];
+ XLSX.utils.book_append_sheet(wb,ws1,'Stok per Gudang');XLSX.utils.book_append_sheet(wb,ws2,'Rekap Keseluruhan');XLSX.utils.book_append_sheet(wb,ws3,'Riwayat Transaksi');
+ XLSX.writeFile(wb,'Laporan_Warehouse_PT_Abdi_Putra_Pratama.xlsx');
+}
+function exportCSV(){
+ const rows=[['Kode Barang','Nama Barang','Ukuran / Spesifikasi','Gudang','Satuan','Quantity Barang']];
+ grouped().forEach(function(x){
+  if(x.p1>0||hasExplicitPlantRecord(x,'Plant 1'))rows.push([x.code,x.name,x.size||'','Plant 1',x.unit,x.p1]);
+  if(x.p2>0||hasExplicitPlantRecord(x,'Plant 2'))rows.push([x.code,x.name,x.size||'','Plant 2',x.unit,x.p2]);
+ });
+ const csv=rows.map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Laporan_Warehouse_PT_APP.csv';a.click();URL.revokeObjectURL(url);
+}
 
 /* =========================
    SUPABASE CLOUD SYNC
