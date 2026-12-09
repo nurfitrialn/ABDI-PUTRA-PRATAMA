@@ -679,7 +679,7 @@ body.cloud-lock{min-height:100vh;overflow:hidden;background:#112b43}
 .warehouse-chat-row.mine .warehouse-chat-bubble{background:#e4f1ff;border-color:#c9e0f5;border-radius:12px 12px 4px 12px}
 .warehouse-chat-time{font-size:9px;color:#8292a2;padding:0 4px}
 .warehouse-chat-compose{padding:11px 12px;background:#fff;border-top:1px solid #e5edf4;display:flex;align-items:flex-end;gap:8px}
-.warehouse-chat-compose textarea{flex:1;min-width:0;min-height:42px;max-height:96px;resize:vertical;border:1px solid #d7e3ee;border-radius:11px;padding:10px 11px;font:13px/1.45 inherit;color:#20384f;outline:none}
+.warehouse-chat-compose textarea{flex:1;min-width:0;min-height:42px;max-height:96px;resize:vertical;border:1px solid #d7e3ee;border-radius:11px;padding:10px 11px;font-family:inherit;font-size:13px;line-height:1.45;color:#20384f;outline:none}
 .warehouse-chat-compose textarea:focus{border-color:#68a3d5;box-shadow:0 0 0 3px #68a3d51f}
 .warehouse-chat-send{width:43px;height:43px;flex:0 0 43px;border:0;border-radius:11px;background:#1768ad;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
 .warehouse-chat-send:disabled{opacity:.45;cursor:not-allowed}
@@ -2667,6 +2667,7 @@ async function warehouseCloudInit(){
    if(event==='SIGNED_OUT'){
     warehouseCloudReady=false;warehouseCloudPaused=false;warehouseCloudDirty=false;
     warehouseCloudUser=null;warehouseCloudUserId=null;warehouseCloudProfile=null;warehouseCloudRevision=0;
+    warehouseChatReset();
     const adminButton=document.getElementById('operator-admin-button');if(adminButton)adminButton.classList.add('hidden');
     warehouseCloudStatus('Cloud: belum login','');
     warehouseCloudGate('login','Masuk menggunakan akun warehouse untuk membuka data bersama.');
@@ -3165,7 +3166,10 @@ async function warehouseChatLoad(){
    .order('created_at',{ascending:false})
    .limit(100);
   if(result.error)throw result.error;
+  const liveMessages=warehouseChatMessages.slice();
   warehouseChatMessages=(result.data||[]).slice().reverse();
+  liveMessages.forEach(function(row){if(!warehouseChatMessages.some(function(item){return String(item.id)===String(row.id)}))warehouseChatMessages.push(row)});
+  warehouseChatMessages.sort(function(a,b){return new Date(a.created_at).getTime()-new Date(b.created_at).getTime()});
   warehouseChatConfigured=true;
   warehouseChatSetNotice('',false);
   warehouseChatSetComposerEnabled(true);
