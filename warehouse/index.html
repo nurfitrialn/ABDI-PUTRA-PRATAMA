@@ -1176,6 +1176,121 @@ input[type=checkbox],input[type=radio]{
  #page-dashboard .dashboard-action{transition:none}
 }
 
+
+/* Dashboard readability refinement — stronger typography and contrast */
+#page-dashboard .dashboard-hero{
+ min-height:242px;
+ gap:clamp(28px,4.2vw,62px);
+ padding:30px clamp(24px,3.4vw,40px);
+ border-radius:23px;
+}
+#page-dashboard .dashboard-hero-overline{gap:12px}
+#page-dashboard .dashboard-hero .eyebrow{
+ color:#e1f2ff;
+ font-size:11px;
+ font-weight:900;
+ letter-spacing:.14em;
+}
+#page-dashboard .dashboard-eyebrow-mark{
+ width:29px;height:29px;border-radius:9px;
+ font-size:9px;
+}
+#page-dashboard .dashboard-overview-label{
+ padding:7px 11px;
+ color:#f0f8ff;
+ font-size:10px;
+ letter-spacing:.09em;
+}
+#page-dashboard .dashboard-hero .title{
+ margin:16px 0 10px;
+ color:#fff;
+ font-size:clamp(34px,3.5vw,43px);
+ line-height:1.12;
+ letter-spacing:-.04em;
+ text-shadow:0 2px 16px rgba(0,18,34,.18);
+}
+#page-dashboard .dashboard-hero .subtitle{
+ max-width:660px;
+ color:#f0f7fd;
+ font-size:clamp(14px,1.2vw,16px);
+ font-weight:550;
+ line-height:1.65;
+}
+#page-dashboard .dashboard-hero-meta{gap:9px;margin-top:20px}
+#page-dashboard .dashboard-hero-meta span{
+ min-height:32px;
+ padding:7px 11px;
+ color:#f0f8ff;
+ font-size:10px;
+ letter-spacing:.07em;
+}
+#page-dashboard .dashboard-hero-meta b{font-size:11px;color:#b7e0ff}
+#page-dashboard .dashboard-hero-meta .dashboard-hero-meta-wide{
+ color:#e8f4fc;
+ font-size:10px;
+}
+#page-dashboard .dashboard-hero-actions{
+ flex-basis:410px;
+ min-width:330px;
+ gap:12px;
+ padding:17px 18px;
+}
+#page-dashboard .dashboard-date-caption{
+ color:#e0f0fb;
+ font-size:10px;
+}
+#page-dashboard .dashboard-hero .date-chip{
+ padding:8px 12px;
+ color:#fff;
+ font-size:12px;
+}
+#page-dashboard .dashboard-action-heading{
+ color:#e1eff9;
+ font-size:10px;
+}
+#page-dashboard .dashboard-quick-actions{gap:10px}
+#page-dashboard .dashboard-action{
+ min-height:44px;
+ padding:10px 13px;
+ border-radius:10px;
+ font-size:12px;
+}
+#page-dashboard .dashboard-action span{font-size:16px}
+#page-dashboard .dashboard-hero-foot{
+ margin-top:4px;
+ color:#e4f1fa;
+ font-size:9px;
+ letter-spacing:.09em;
+}
+@media(max-width:1050px){
+ #page-dashboard .dashboard-hero{gap:24px}
+ #page-dashboard .dashboard-hero-actions{flex-basis:370px;min-width:305px}
+}
+@media(max-width:850px){
+ #page-dashboard .dashboard-hero{min-height:0;padding:24px}
+ #page-dashboard .dashboard-hero .title{font-size:36px}
+ #page-dashboard .dashboard-hero-actions{min-width:0}
+}
+@media(max-width:560px){
+ #page-dashboard .dashboard-hero{gap:17px;padding:18px;border-radius:17px}
+ #page-dashboard .dashboard-hero-overline{gap:8px}
+ #page-dashboard .dashboard-hero .eyebrow{font-size:9px;letter-spacing:.10em}
+ #page-dashboard .dashboard-eyebrow-mark{width:26px;height:26px;font-size:8px}
+ #page-dashboard .dashboard-overview-label{padding:6px 8px;font-size:8px}
+ #page-dashboard .dashboard-hero .title{margin:13px 0 8px;font-size:29px}
+ #page-dashboard .dashboard-hero .subtitle{font-size:13px;line-height:1.55}
+ #page-dashboard .dashboard-hero-meta{margin-top:14px;gap:6px}
+ #page-dashboard .dashboard-hero-meta span{min-height:29px;padding:6px 8px;font-size:8px}
+ #page-dashboard .dashboard-hero-meta b{font-size:9px}
+ #page-dashboard .dashboard-hero-meta .dashboard-hero-meta-wide{font-size:8px}
+ #page-dashboard .dashboard-hero-actions{gap:10px;padding:13px}
+ #page-dashboard .dashboard-date-caption{font-size:9px}
+ #page-dashboard .dashboard-hero .date-chip{font-size:11px}
+ #page-dashboard .dashboard-action-heading{font-size:9px}
+ #page-dashboard .dashboard-action{min-height:42px;padding:9px 8px;font-size:10px}
+ #page-dashboard .dashboard-hero-foot{font-size:7px;letter-spacing:.06em}
+}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -1210,15 +1325,15 @@ input[type=checkbox],input[type=radio]{
  <div class="welcome dashboard-hero">
   <div class="dashboard-hero-copy">
    <div class="dashboard-hero-overline">
-    <div class="eyebrow"><span class="dashboard-eyebrow-mark">APP</span> WAREHOUSE MANAGEMENT SYSTEM</div>
-    <span class="dashboard-overview-label"><i></i> INVENTORY OVERVIEW</span>
+    <div class="eyebrow"><span class="dashboard-eyebrow-mark">APP</span> SISTEM MANAJEMEN GUDANG</div>
+    <span class="dashboard-overview-label"><i></i> RINGKASAN PERSEDIAAN</span>
    </div>
    <h1 class="title">Dashboard Persediaan</h1>
-   <div class="subtitle">Pusat kendali persediaan dan aktivitas operasional gudang PT Abdi Putra Pratama.</div>
+   <div class="subtitle">Pantau stok, barang masuk, barang keluar, dan perpindahan barang di Plant 1 dan Plant 2.</div>
    <div class="dashboard-hero-meta" aria-label="Cakupan dashboard">
     <span><b>01</b> PLANT 1</span>
     <span><b>02</b> PLANT 2</span>
-    <span class="dashboard-hero-meta-wide">STOCK <i>·</i> TRANSACTIONS <i>·</i> REPORTS</span>
+    <span class="dashboard-hero-meta-wide">STOK <i>·</i> TRANSAKSI <i>·</i> LAPORAN</span>
    </div>
   </div>
   <div class="dashboard-hero-actions">
@@ -1233,7 +1348,7 @@ input[type=checkbox],input[type=radio]{
     <button class="btn dashboard-action dashboard-action-light" type="button" onclick="go('transfer')"><span>⇄</span> Perpindahan</button>
     <button class="btn dashboard-action dashboard-action-outline" type="button" onclick="go('report')">Lihat Laporan <span>↗</span></button>
    </div>
-   <div class="dashboard-hero-foot"><span class="dashboard-hero-foot-dot"></span> MULTI-WAREHOUSE CONTROL <span class="dashboard-hero-foot-divider">/</span> PLANT 1 ↔ PLANT 2</div>
+   <div class="dashboard-hero-foot"><span class="dashboard-hero-foot-dot"></span> KONTROL DUA GUDANG <span class="dashboard-hero-foot-divider">/</span> PLANT 1 ↔ PLANT 2</div>
   </div>
  </div>
  <div class="stats dashboard-stats">
