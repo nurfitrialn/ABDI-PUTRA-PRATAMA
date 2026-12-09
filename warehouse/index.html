@@ -767,7 +767,7 @@ body.cloud-lock .warehouse-chat-widget{display:block}
  </div>
  <div class="layout">
   <div class="panel"><div class="panel-head"><div><h2>Ringkasan Persediaan</h2><p>Barang yang sama digabung dari kedua lokasi</p></div><button class="btn secondary" onclick="go('report')">Lihat laporan →</button></div><div class="table-wrap"><table><thead><tr><th>Kode Barang</th><th>Nama Barang</th><th>Ukuran</th><th>Kategori</th><th>Plant 1</th><th>Plant 2</th><th>Total</th></tr></thead><tbody id="dashboard-rows"></tbody></table></div></div>
-  <div class="panel"><div class="panel-head"><div><h2>Aktivitas Terbaru</h2><p>Catatan input terakhir</p></div></div><div class="panel-body" id="recent"></div></div>
+  <div class="panel"><div class="panel-head"><div><h2>Aktivitas Terbaru</h2><p>Barang masuk, barang keluar, dan perpindahan terbaru</p></div></div><div class="panel-body" id="recent"></div></div>
  </div>
 </section>
 <section id="page-input" class="page hidden">
@@ -1464,9 +1464,9 @@ function deleteRecord(id){
   const after=stockAt(target.name,target.unit,plants[i],remaining,target.size);
   if(after<0){alert('Catatan tidak dapat dipindahkan ke Sampah karena stok varian '+target.name+(target.size?' · '+target.size:'')+' di '+plants[i]+' menjadi minus.');return}
  }
- const msg=isMove?'Pindahkan seluruh transaksi perpindahan '+target.name+(target.size?' · '+target.size:'')+' ('+target.movementId+') ke Sampah? Kedua catatan Plant akan disimpan sebagai satu kelompok.':'Pindahkan catatan barang "'+target.name+(target.size?' · '+target.size:'')+'" dari '+target.plant+' sebanyak '+fmt(target.qty)+' '+target.unit+' ke Sampah?';
+ const msg=isMove?'Pindahkan seluruh transaksi perpindahan '+target.name+(target.size?' · '+target.size:'')+' ('+target.movementId+') ke Sampah? Kedua catatan Plant akan disimpan sebagai satu kelompok.':'Pindahkan catatan '+(Number(target.qty)<0?'barang keluar':'barang masuk')+' "'+target.name+(target.size?' · '+target.size:'')+'" dari '+target.plant+' sebanyak '+fmt(Math.abs(Number(target.qty)))+' '+target.unit+' ke Sampah?';
  if(!confirm(msg+' Data dapat dipulihkan kembali dari menu Sampah.'))return;
- const entry={id:'TR-'+Date.now()+'-'+Math.floor(Math.random()*100000),deletedAt:new Date().toISOString(),kind:isMove?'Perpindahan Barang':'Barang Masuk',records:removing.map(function(r){return Object.assign({},r)})};
+ const entry={id:'TR-'+Date.now()+'-'+Math.floor(Math.random()*100000),deletedAt:new Date().toISOString(),kind:isMove?'Perpindahan Barang':(Number(target.qty)<0?'Barang Keluar':'Barang Masuk'),records:removing.map(function(r){return Object.assign({},r)})};
  commitTrashChanges(remaining,trashItems.concat([entry]));
 }
 function drawTrash(){
