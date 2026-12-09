@@ -1,38 +1,37 @@
--- Chat bersama operator WAREHOUSE PT ABDI PUTRA PRATAMA
--- Jalankan sekali melalui Supabase Dashboard > SQL Editor > New query.
+-- Chat publik WAREHOUSE PT ABDI PUTRA PRATAMA
+-- Jalankan ulang seluruh isi file ini di Supabase > SQL Editor setelah pembaruan.
+-- Semua pengunjung website dapat membaca dan mengirim pesan dengan nama tampilan.
 
 create table if not exists public.warehouse_chat_messages (
   id uuid primary key default gen_random_uuid(),
-  sender_id uuid not null references auth.users(id) on delete cascade,
-  sender_name text not null default 'Operator Warehouse',
+  sender_id uuid references auth.users(id) on delete set null,
+  sender_name text not null default 'Pengguna',
   sender_plant text,
   message text not null check (char_length(btrim(message)) between 1 and 2000),
   created_at timestamptz not null default now()
 );
+
+-- Migrasi dari versi chat sebelumnya yang hanya mengizinkan operator login.
+alter table public.warehouse_chat_messages
+  alter column sender_id drop not null;
+
+alter table public.warehouse_chat_messages
+  alter column sender_name set default 'Pengguna';
+
+alter table public.warehouse_chat_messages
+  drop constraint if exists warehouse_chat_messages_sender_name_length_check;
+
+alter table public.warehouse_chat_messages
+  add constraint warehouse_chat_messages_sender_name_length_check
+  check (char_length(btrim(sender_name)) between 2 and 60);
 
 create index if not exists warehouse_chat_messages_created_at_idx
   on public.warehouse_chat_messages (created_at desc);
 
 alter table public.warehouse_chat_messages enable row level security;
 
-create or replace function public.warehouse_chat_is_approved_operator()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $function$
-  select exists (
-    select 1
-    from public.warehouse_operator_profiles p
-    where p.id = auth.uid()
-      and p.approval_status = 'approved'
-  );
-$function$;
-
-revoke all on function public.warehouse_chat_is_approved_operator() from public;
-grant execute on function public.warehouse_chat_is_approved_operator() to authenticated;
-
+-- Nama tampilan berasal dari isian pengguna. Identitas akun tetap dicatat
+-- apabila pengirim sedang login; pengunjung tanpa login dicatat sebagai guest.
 create or replace function public.warehouse_chat_prepare_message()
 returns trigger
 language plpgsql
@@ -40,31 +39,33 @@ security definer
 set search_path = public
 as $function$
 declare
-  profile_name text;
   profile_plant text;
 begin
-  if auth.uid() is null then
-    raise exception 'AUTHENTICATED_OPERATOR_REQUIRED';
+  new.message := btrim(coalesce(new.message, ''));
+  new.sender_name := btrim(coalesce(new.sender_name, ''));
+
+  if char_length(new.message) < 1 or char_length(new.message) > 2000 then
+    raise exception 'CHAT_MESSAGE_LENGTH_INVALID';
   end if;
 
-  select
-    coalesce(nullif(btrim(p.full_name), ''), nullif(btrim(p.email), ''), 'Operator Warehouse'),
-    p.plant
-  into profile_name, profile_plant
-  from public.warehouse_operator_profiles p
-  where p.id = auth.uid()
-    and p.approval_status = 'approved';
-
-  if not found then
-    raise exception 'APPROVED_OPERATOR_REQUIRED';
+  if char_length(new.sender_name) < 2 or char_length(new.sender_name) > 60 then
+    raise exception 'CHAT_DISPLAY_NAME_LENGTH_INVALID';
   end if;
 
-  new.sender_id := auth.uid();
-  new.sender_name := profile_name;
-  new.sender_plant := profile_plant;
+  if auth.uid() is not null then
+    select p.plant
+      into profile_plant
+    from public.warehouse_operator_profiles p
+    where p.id = auth.uid();
+
+    new.sender_id := auth.uid();
+    new.sender_plant := coalesce(profile_plant, nullif(btrim(new.sender_plant), ''));
+  else
+    new.sender_id := null;
+    new.sender_plant := null;
+  end if;
+
   new.created_at := coalesce(new.created_at, now());
-  new.message := btrim(new.message);
-
   return new;
 end;
 $function$;
@@ -76,30 +77,34 @@ create trigger warehouse_chat_prepare_message_trigger
 before insert on public.warehouse_chat_messages
 for each row execute function public.warehouse_chat_prepare_message();
 
+-- Hapus kebijakan lama dan pasang akses chat untuk guest serta akun login.
 drop policy if exists "Approved operators can read warehouse chat"
   on public.warehouse_chat_messages;
-
-create policy "Approved operators can read warehouse chat"
-on public.warehouse_chat_messages
-for select
-to authenticated
-using (public.warehouse_chat_is_approved_operator());
-
 drop policy if exists "Approved operators can send warehouse chat"
   on public.warehouse_chat_messages;
+drop policy if exists "Public visitors can read warehouse chat"
+  on public.warehouse_chat_messages;
+drop policy if exists "Public visitors can send warehouse chat"
+  on public.warehouse_chat_messages;
 
-create policy "Approved operators can send warehouse chat"
+create policy "Public visitors can read warehouse chat"
+on public.warehouse_chat_messages
+for select
+to anon, authenticated
+using (true);
+
+create policy "Public visitors can send warehouse chat"
 on public.warehouse_chat_messages
 for insert
-to authenticated
+to anon, authenticated
 with check (
-  sender_id = auth.uid()
-  and public.warehouse_chat_is_approved_operator()
+  (auth.uid() is null and sender_id is null)
+  or (auth.uid() is not null and sender_id = auth.uid())
 );
 
-grant select, insert on public.warehouse_chat_messages to authenticated;
+grant select, insert on public.warehouse_chat_messages to anon, authenticated;
 
--- Aktifkan perubahan realtime untuk tabel chat jika publication Supabase tersedia.
+-- Aktifkan Realtime untuk chat jika publication Supabase tersedia.
 do $block$
 begin
   if exists (
