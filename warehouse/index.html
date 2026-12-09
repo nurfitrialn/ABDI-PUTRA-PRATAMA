@@ -1352,7 +1352,7 @@ input[type=checkbox],input[type=radio]{
   <div class="stat"><div class="stat-head" id="r-stat-4-label">Grand Total</div><strong id="r-total">0</strong><small id="r-stat-4-note">Semua lokasi gudang</small></div>
  </div>
  <div class="panel report-filter-panel">
-  <div class="panel-head"><div><h2>Filter Laporan</h2><p>Filter tanggal, lokasi gudang, kategori, atau nama barang untuk semua jenis laporan.</p></div><span class="tag">FILTER DATA</span></div>
+  <div class="panel-head"><div><h2>Filter Laporan</h2><p>Kategori dan nama barang berlaku untuk semua laporan. Rentang tanggal digunakan pada laporan transaksi.</p></div><span class="tag">FILTER DATA</span></div>
   <div class="panel-body"><div class="report-filter-grid">
    <div class="field"><label for="report-date-from">Dari Tanggal</label><input id="report-date-from" type="date"></div>
    <div class="field"><label for="report-date-to">Sampai Tanggal</label><input id="report-date-to" type="date"></div>
@@ -2698,6 +2698,7 @@ function setReportTab(tab){
   transfer:'Pantau perpindahan barang antar-Plant beserta nomor Surat Jalan.'
  };
  put('report-page-subtitle',subtitles[tab]);
+ ['report-date-from','report-date-to'].forEach(function(id){document.getElementById(id).disabled=tab==='stock'});
  drawReport();
 }
 function resetReportFilters(){
@@ -2761,9 +2762,8 @@ function reportFilteredRows(){
  const q=cleanKey(document.getElementById('report-search').value),category=document.getElementById('report-category').value,plant=document.getElementById('report-plant').value,from=document.getElementById('report-date-from').value,to=document.getElementById('report-date-to').value;
  return grouped().filter(function(x){
   const transactions=records.filter(function(r){return itemVariantKey(r.name,r.size,r.unit)===itemVariantKey(x.name,x.size,x.unit)});
-  const datePass=!from&&!to||transactions.some(function(r){return (!from||String(r.date||'')>=from)&&(!to||String(r.date||'')<=to)});
   const plantPass=!plant||transactions.some(function(r){return r.plant===plant});
-  return datePass&&plantPass&&(!category||canonicalCategory(x.category)===category)&&(!q||cleanKey(x.name).includes(q)||cleanKey(x.size||'').includes(q));
+  return plantPass&&(!category||canonicalCategory(x.category)===category)&&(!q||cleanKey(x.name).includes(q)||cleanKey(x.size||'').includes(q));
  });
 }
 function drawStockReport(){
@@ -2825,7 +2825,7 @@ function updateItemVariantSuggestion(){
  const match=variants.find(function(x){return cleanKey(x.size||'')===cleanKey(size)});
  if(match){
   document.getElementById('category').value=canonicalCategory(match.category);
-  document.getElementById('unit').value=match.unit;
+  document.getElementById('unit').value=String(match.unit||'').toLowerCase();
   hint.textContent='Varian ditemukan: '+match.name+(match.size?' · Ukuran '+match.size:' tanpa ukuran')+'. Kategori dan satuan dipilih otomatis.';
   hint.style.color='#34734a';
  }else if(variants.length){
