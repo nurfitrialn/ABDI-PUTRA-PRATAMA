@@ -3986,7 +3986,7 @@ function stockOpnameRenderItems(){
  body.innerHTML=rows.map(function(i){
   const base=i.system_qty_at_count==null?i.system_qty_at_snapshot:i.system_qty_at_count;
   const variance=i.physical_qty==null?null:Number(i.physical_qty)-Number(base||0);
-  return '<tr><td>'+esc(i.item_code||'—')+'</td><td><b>'+esc(i.item_name)+'</b></td><td>'+esc(i.specification||'—')+'</td><td>'+esc(i.category)+'</td><td>'+Number(base||0).toLocaleString('id-ID')+' '+esc(i.unit)+'</td><td>'+(can?'<input type="number" min="0" step="0.000001" id="so-count-'+esc(i.id)+'" value="'+(i.physical_qty==null?'':i.physical_qty)+'">':(i.physical_qty==null?'—':Number(i.physical_qty).toLocaleString('id-ID')+' '+esc(i.unit)))+'</td><td>'+(variance==null?'—':(variance>0?'+':'')+variance.toLocaleString('id-ID'))+'</td><td>'+(can?'<button class="btn secondary" type="button" onclick="stockOpnameSaveCount(\''+esc(i.id)+'\')">Simpan</button>':'—')+'</td></tr>';
+  return '<tr><td>'+esc(i.item_code||'—')+'</td><td><b>'+esc(i.item_name)+'</b></td><td>'+esc(i.specification||'—')+'</td><td>'+esc(i.category)+'</td><td>'+Number(base||0).toLocaleString('id-ID')+' '+esc(i.unit)+'</td><td>'+(can?'<input type="number" min="0" step="0.000001" id="so-count-'+esc(i.id)+'" value="'+(i.physical_qty==null?'':i.physical_qty)+'">':(i.physical_qty==null?'—':Number(i.physical_qty).toLocaleString('id-ID')+' '+esc(i.unit)))+'</td><td>'+(variance==null?'—':(variance>0?'+':'')+variance.toLocaleString('id-ID'))+'</td><td>'+(can?'<button class="btn secondary" type="button" id="so-save-'+esc(i.id)+'" onclick="stockOpnameSaveCount(\''+esc(i.id)+'\')">Simpan</button>':'—')+'</td></tr>';
  }).join('')||'<tr><td colspan="8" class="empty">'+(stockOpnameItems.length?'Tidak ada barang yang sesuai filter.':'Belum ada item pemeriksaan.')+'</td></tr>';
 }
 function stockOpnameRenderPreview(){
@@ -4045,6 +4045,9 @@ async function stockOpnameDelete(id){
    document.getElementById('so-detail-actions').innerHTML='';
    document.getElementById('so-detail-notice').textContent='Sesi telah dihapus.';
    document.getElementById('so-item-rows').innerHTML='<tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr>';
+   document.getElementById('so-preview-session').textContent='Pilih sesi untuk melihat ringkasan hasil pemeriksaan.';
+   document.getElementById('so-preview-rows').innerHTML='<tr><td colspan="7" class="empty">Pilih sesi Stock Opname.</td></tr>';
+   stockOpnameSetTab('sessions');
   }
   await stockOpnameRefresh();
   const notice=document.getElementById('so-create-notice');notice.className='notice ok';notice.textContent='Sesi '+session.document_no+' berhasil dihapus.';
@@ -4085,10 +4088,19 @@ async function stockOpnameOpen(id){
  }catch(err){stockOpnameNotice('Gagal membuka sesi: '+(err.message||String(err)),'error')}
 }
 async function stockOpnameSaveCount(id){
- if(!stockOpnameCloudReady())return;const el=document.getElementById('so-count-'+id),qty=el&&el.value.trim()!==''?Number(el.value):NaN;
+ if(!stockOpnameCloudReady())return;
+ const el=document.getElementById('so-count-'+id),qty=el&&el.value.trim()!==''?Number(el.value):NaN,button=document.getElementById('so-save-'+id);
  if(!Number.isFinite(qty)||qty<0){stockOpnameNotice('Masukkan stok fisik nol atau lebih.','error');return}
- const r=await warehouseSupabase.rpc('warehouse_stock_opname_record_count',{p_item_id:id,p_physical_qty:qty,p_notes:null});
- if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameOpen(stockOpnameActiveSession.id);stockOpnameNotice('Hitungan tersimpan; saldo pembanding dan revision dicatat database.','ok');
+ if(button){button.disabled=true;button.textContent='Menyimpan...'}
+ try{
+  const r=await warehouseSupabase.rpc('warehouse_stock_opname_record_count',{p_item_id:id,p_physical_qty:qty,p_notes:null});
+  if(r.error)throw r.error;
+  await stockOpnameOpen(stockOpnameActiveSession.id);
+  stockOpnameNotice('Hitungan tersimpan; saldo pembanding dan revision dicatat database.','ok');
+ }catch(err){
+  if(button){button.disabled=false;button.textContent='Simpan'}
+  stockOpnameNotice('Gagal menyimpan hitungan: '+(err.message||String(err)),'error');
+ }
 }
 async function stockOpnameSubmit(){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;if(!confirm('Ajukan hasil pemeriksaan kepada Admin?'))return;const r=await warehouseSupabase.rpc('warehouse_stock_opname_submit',{p_session_id:stockOpnameActiveSession.id});if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id)}
 async function stockOpnameDecide(decision){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;const note=prompt(decision==='APPROVED'?'Catatan persetujuan (opsional):':'Alasan penolakan:','');if(note===null)return;if(decision==='REJECTED'&&!note.trim()){stockOpnameNotice('Alasan penolakan wajib diisi.','error');return}const r=await warehouseSupabase.rpc('warehouse_stock_opname_decide',{p_session_id:stockOpnameActiveSession.id,p_decision:decision,p_note:note});if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id)}
