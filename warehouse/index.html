@@ -3886,9 +3886,32 @@ async function stockOpnameRefresh(){
   document.getElementById('so-stat-progress').textContent=stockOpnameSessions.filter(x=>['DRAFT','IN_PROGRESS'].includes(x.status)).length;
   document.getElementById('so-stat-pending').textContent=stockOpnameSessions.filter(x=>x.status==='PENDING_APPROVAL').length;
   document.getElementById('so-stat-posted').textContent=stockOpnameSessions.filter(x=>x.status==='POSTED').length;
-  document.getElementById('so-session-rows').innerHTML=stockOpnameSessions.length?stockOpnameSessions.map(x=>'<tr><td><b>'+esc(x.document_no)+'</b></td><td>'+esc(x.plant)+'</td><td>'+esc(x.scope)+'</td><td><span class="stock-opname-status '+x.status.toLowerCase()+'">'+esc(stockOpnameStatusLabel(x.status))+'</span></td><td>'+esc(new Date(x.created_at).toLocaleDateString('id-ID'))+'</td><td><button class="btn secondary" onclick="stockOpnameOpen(\''+esc(x.id)+'\')">Buka</button></td></tr>').join(''):'<tr><td colspan="6" class="empty">Belum ada sesi.</td></tr>';
+  const canDeleteSession=x=>warehouseCloudProfile.role==='admin'&&['DRAFT','IN_PROGRESS'].includes(x.status);
+  document.getElementById('so-session-rows').innerHTML=stockOpnameSessions.length?stockOpnameSessions.map(x=>'<tr><td><b>'+esc(x.document_no)+'</b></td><td>'+esc(x.plant)+'</td><td>'+esc(x.scope)+'</td><td><span class="stock-opname-status '+x.status.toLowerCase()+'">'+esc(stockOpnameStatusLabel(x.status))+'</span></td><td>'+esc(new Date(x.created_at).toLocaleDateString('id-ID'))+'</td><td><div class="tools" style="gap:6px;flex-wrap:nowrap"><button class="btn secondary" onclick="stockOpnameOpen(\\''+esc(x.id)+'\\')">Buka</button>'+(canDeleteSession(x)?'<button class="btn danger" onclick="stockOpnameDelete(\\''+esc(x.id)+'\\')">Hapus</button>':'')+'</div></td></tr>').join(''):'<tr><td colspan="6" class="empty">Belum ada sesi.</td></tr>';
   if(stockOpnameActiveSession){const found=stockOpnameSessions.find(x=>x.id===stockOpnameActiveSession.id);if(found)await stockOpnameOpen(found.id)}
  }catch(e){document.getElementById('so-session-rows').innerHTML='<tr><td colspan="6" class="empty">Gagal memuat: '+esc(e.message||String(e))+'</td></tr>'}
+}
+async function stockOpnameDelete(id){
+ if(!stockOpnameCloudReady())return;
+ if(warehouseCloudProfile.role!=='admin'){alert('Hanya Admin yang dapat menghapus sesi Stock Opname.');return}
+ const session=stockOpnameSessions.find(x=>x.id===id);
+ if(!session){alert('Sesi tidak ditemukan. Refresh daftar sesi lalu coba kembali.');return}
+ if(!['DRAFT','IN_PROGRESS'].includes(session.status)){alert('Sesi dengan status '+stockOpnameStatusLabel(session.status)+' tidak dapat dihapus.');return}
+ if(!confirm('Hapus sesi '+session.document_no+' beserta seluruh item hitungannya? Tindakan ini permanen dan hanya tersedia untuk sesi yang belum diajukan ke Admin.'))return;
+ try{
+  const r=await warehouseSupabase.rpc('warehouse_stock_opname_delete_session',{p_session_id:id});
+  if(r.error)throw r.error;
+  if(stockOpnameActiveSession&&stockOpnameActiveSession.id===id){
+   stockOpnameActiveSession=null;stockOpnameItems=[];
+   document.getElementById('so-detail-title').textContent='Detail Stock Opname';
+   document.getElementById('so-detail-subtitle').textContent='Pilih sesi untuk melihat hasil pemeriksaan.';
+   document.getElementById('so-detail-actions').innerHTML='';
+   document.getElementById('so-detail-notice').textContent='Sesi telah dihapus.';
+   document.getElementById('so-item-rows').innerHTML='<tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr>';
+  }
+  await stockOpnameRefresh();
+  const notice=document.getElementById('so-create-notice');notice.className='notice ok';notice.textContent='Sesi '+session.document_no+' berhasil dihapus.';
+ }catch(err){alert('Gagal menghapus sesi: '+(err.message||String(err)))}
 }
 async function stockOpnameCreate(e){
  e.preventDefault();if(!stockOpnameCloudReady())return;
