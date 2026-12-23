@@ -1522,6 +1522,24 @@ table td *{
  #page-inventory .table-wrap td:last-child{min-width:104px;width:104px}
 }
 
+
+/* Stock Opname: stack session form above the session list */
+#page-stock-opname .stock-opname-layout{
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:16px;
+}
+#page-stock-opname .stock-opname-layout>.panel{
+ width:100%;
+ min-width:0;
+}
+#page-stock-opname .stock-opname-layout>.panel .panel-body,
+#page-stock-opname .stock-opname-layout>.panel .panel-head{
+ width:100%;
+}
+@media(max-width:900px){
+ #page-stock-opname .stock-opname-layout{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body class="cloud-lock">
