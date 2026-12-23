@@ -1990,10 +1990,13 @@ function masterItems(){
 }
 function ensureCodes(){
  records.forEach(function(r){r.category=canonicalCategory(r.category);r.size=String(r.size||'').trim()});
- const items=masterItems();
+ const codeByVariant=new Map();
+ masterItems().forEach(function(item){
+  codeByVariant.set(itemVariantKey(item.name,item.size,item.unit),item.code);
+ });
  records.forEach(function(r){
-  const item=items.find(function(x){return itemVariantKey(x.name,x.size,x.unit)===itemVariantKey(r.name,r.size,r.unit)});
-  if(item)r.code=item.code;
+  const code=codeByVariant.get(itemVariantKey(r.name,r.size,r.unit));
+  if(code)r.code=code;
  });
 }
 function codeFor(name,unit,category,size){
@@ -2083,7 +2086,7 @@ function go(page){
 }
 document.querySelectorAll('.nav button').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.page)})});
 const now=new Date();put('today',now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));document.getElementById('date').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');document.getElementById('transfer-date').value=document.getElementById('date').value;
-function grouped(){const map=new Map();records.forEach(function(r){const size=String(r.size||'').trim(),key=itemVariantKey(r.name,size,r.unit);if(!map.has(key))map.set(key,{code:codeFor(r.name,r.unit,r.category,size),name:r.name,size:size,category:canonicalCategory(r.category),unit:r.unit,p1:0,p2:0});const x=map.get(key);if(r.plant==='Plant 1')x.p1+=Number(r.qty);else if(r.plant==='Plant 2')x.p2+=Number(r.qty)});return Array.from(map.values()).sort(function(a,b){return a.name.localeCompare(b.name,'id')||a.size.localeCompare(b.size,'id')})}
+function grouped(){const map=new Map();records.forEach(function(r){const size=String(r.size||'').trim(),key=itemVariantKey(r.name,size,r.unit);if(!map.has(key))map.set(key,{code:r.code||'',name:r.name,size:size,category:canonicalCategory(r.category),unit:r.unit,p1:0,p2:0});const x=map.get(key);if(r.plant==='Plant 1')x.p1+=Number(r.qty);else if(r.plant==='Plant 2')x.p2+=Number(r.qty)});return Array.from(map.values()).sort(function(a,b){return a.name.localeCompare(b.name,'id')||a.size.localeCompare(b.size,'id')})}
 function render(){const sums=grouped(),p1=sums.reduce(function(s,x){return s+x.p1},0),p2=sums.reduce(function(s,x){return s+x.p2},0);
  put('s-items',sums.length);put('s-total',fmt(p1+p2));put('s-p1',fmt(p1));put('s-p2',fmt(p2));put('r-items',sums.length);put('r-p1',fmt(p1));put('r-p2',fmt(p2));put('r-total',fmt(p1+p2));
  document.getElementById('dashboard-rows').innerHTML=sums.length?sums.slice(0,8).map(function(x){return '<tr><td><span class="tag">'+esc(x.code)+'</span></td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.size||'—')+'</td><td>'+esc(x.category)+'</td><td>'+fmt(x.p1)+' '+esc(x.unit)+'</td><td>'+fmt(x.p2)+' '+esc(x.unit)+'</td><td class="num">'+fmt(x.p1+x.p2)+' '+esc(x.unit)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Belum ada data persediaan. Silakan mulai dengan transaksi Barang Masuk.</td></tr>';
@@ -2175,7 +2178,7 @@ function drawInventory(){
  document.getElementById('inventory-rows').innerHTML=rows.length?rows.map(function(r){
   const kind=r.movementType==='TRANSFER_OUT'?'Pindah Keluar':r.movementType==='TRANSFER_IN'?'Pindah Masuk':(Number(r.qty)<0?'Barang Keluar':'Barang Masuk');
   const checked=selectedInventoryIds.some(function(id){return Number(id)===Number(r.id)})?' checked':'';
-  return '<tr><td class="select-column"><input type="checkbox" class="inventory-row-select" data-id="'+Number(r.id)+'" aria-label="Pilih '+esc(r.name)+'"'+checked+' onchange="toggleInventorySelection(this)"></td><td>'+esc(r.date)+'</td><td>'+esc(kind)+'</td><td><span class="tag">'+esc(codeFor(r.name,r.unit,r.category,r.size))+'</span></td><td><strong>'+esc(r.name)+'</strong></td><td>'+esc(r.size||'—')+'</td><td>'+esc(r.category)+'</td><td><span class="tag">'+esc(r.plant)+'</span></td><td class="num">'+(Number(r.qty)<0?'−':'')+fmt(Math.abs(Number(r.qty)))+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.operator||'—')+'</td><td><button class="btn danger" type="button" onclick="deleteRecord('+Number(r.id)+')">Ke Sampah</button></td></tr>';
+  return '<tr><td class="select-column"><input type="checkbox" class="inventory-row-select" data-id="'+Number(r.id)+'" aria-label="Pilih '+esc(r.name)+'"'+checked+' onchange="toggleInventorySelection(this)"></td><td>'+esc(r.date)+'</td><td>'+esc(kind)+'</td><td><span class="tag">'+esc(r.code||'—')+'</span></td><td><strong>'+esc(r.name)+'</strong></td><td>'+esc(r.size||'—')+'</td><td>'+esc(r.category)+'</td><td><span class="tag">'+esc(r.plant)+'</span></td><td class="num">'+(Number(r.qty)<0?'−':'')+fmt(Math.abs(Number(r.qty)))+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.operator||'—')+'</td><td><button class="btn danger" type="button" onclick="deleteRecord('+Number(r.id)+')">Ke Sampah</button></td></tr>';
  }).join(''):'<tr><td colspan="12" class="empty">Data persediaan belum tersedia.</td></tr>';
  const selectAll=document.getElementById('inventory-select-all');
  if(selectAll){const visible=rows.map(function(r){return Number(r.id)});const selectedVisible=visible.filter(function(id){return selectedInventoryIds.some(function(x){return Number(x)===id})}).length;selectAll.checked=visible.length>0&&selectedVisible===visible.length;selectAll.indeterminate=selectedVisible>0&&selectedVisible<visible.length}
