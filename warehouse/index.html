@@ -2003,6 +2003,25 @@ function codeFor(name,unit,category,size){
  const prefix=categoryPrefix(category),count=items.filter(function(x){return categoryPrefix(x.category)===prefix}).length+1;
  return prefix+'-'+String(count).padStart(3,'0');
 }
+function assignImportCodes(rows){
+ const items=masterItems(),byVariant=new Map(),sequence={};
+ items.forEach(function(item){
+  const prefix=categoryPrefix(item.category);
+  sequence[prefix]=(sequence[prefix]||0)+1;
+  byVariant.set(itemVariantKey(item.name,item.size,item.unit),item.code);
+ });
+ return rows.map(function(row){
+  const key=itemVariantKey(row.name,row.size,row.unit);
+  let code=byVariant.get(key);
+  if(!code){
+   const prefix=categoryPrefix(row.category);
+   sequence[prefix]=(sequence[prefix]||0)+1;
+   code=prefix+'-'+String(sequence[prefix]).padStart(3,'0');
+   byVariant.set(key,code);
+  }
+  return Object.assign({},row,{code:code});
+ });
+}
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){return Number(n||0).toLocaleString('id-ID',{maximumFractionDigits:2})}
@@ -3326,9 +3345,9 @@ function previewImport(){
    }
    if(!rows.length&&!errors.length)errors.push('Tidak ditemukan baris data. Isi data mulai baris kedua pada sheet Data Barang.');
    if(errors.length){summary.className='notice error';summary.textContent='Import dibatalkan: ditemukan '+errors.length+' kesalahan. Perbaiki file lalu periksa kembali.';errBox.style.display='block';errBox.innerHTML='<b>Daftar kesalahan (maksimal 40 ditampilkan):</b><ul>'+errors.slice(0,40).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';return}
-   pendingImportRows=rows;pendingImportFile=file.name;
+   pendingImportRows=assignImportCodes(rows);pendingImportFile=file.name;
    summary.className='notice ok';summary.textContent='Validasi berhasil: '+rows.length+' baris siap diimpor dari '+file.name+'. Belum ada data yang disimpan.';
-   document.getElementById('import-preview-rows').innerHTML=rows.slice(0,20).map(function(r){return '<tr><td>'+esc(r.category)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.size||'—')+'</td><td>'+esc(r.plant)+'</td><td>'+fmt(r.qty)+'</td><td>'+esc(r.date)+'</td><td>'+(r.minStock===null?'—':fmt(r.minStock))+'</td><td>'+(r.maxStock===null?'—':fmt(r.maxStock))+'</td><td>'+esc(r.operator)+'</td><td>'+esc(r.notes)+'</td><td><span class="tag">'+esc(codeFor(r.name,r.unit,r.category,r.size))+'</span></td></tr>'}).join('');
+   document.getElementById('import-preview-rows').innerHTML=rows.slice(0,20).map(function(r){return '<tr><td>'+esc(r.category)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.size||'—')+'</td><td>'+esc(r.plant)+'</td><td>'+fmt(r.qty)+'</td><td>'+esc(r.date)+'</td><td>'+(r.minStock===null?'—':fmt(r.minStock))+'</td><td>'+(r.maxStock===null?'—':fmt(r.maxStock))+'</td><td>'+esc(r.operator)+'</td><td>'+esc(r.notes)+'</td><td><span class="tag">'+esc(r.code)+'</span></td></tr>'}).join('');
    document.getElementById('import-preview-note').textContent=rows.length>20?'Menampilkan 20 dari '+rows.length+' baris. Semua baris yang valid akan diimpor.':'Seluruh baris sudah ditampilkan.';
    preview.style.display='block';confirmBtn.disabled=false;
   }catch(e){summary.className='notice error';summary.textContent='File gagal diproses: '+(e&&e.message?e.message:'format tidak dikenali')}
@@ -3341,7 +3360,7 @@ function confirmImport(){
  const base=Date.now(),previousRecords=records,previousLimits=stockLimits,previousLimitJSON=localStorage.getItem(STOCK_LIMITS_KEY),nextLimits=Object.assign({},stockLimits),newRecords=records.slice();
  let savedLimits=0;
  pendingImportRows.forEach(function(r,i){
-  newRecords.push({id:base+i,code:codeFor(r.name,r.unit,r.category,r.size),name:r.name,size:r.size||'',category:r.category,unit:r.unit,qty:r.qty,plant:r.plant,date:r.date,operator:r.operator,notes:r.notes,source:'EXCEL_IMPORT'});
+  newRecords.push({id:base+i,code:r.code||codeFor(r.name,r.unit,r.category,r.size),name:r.name,size:r.size||'',category:r.category,unit:r.unit,qty:r.qty,plant:r.plant,date:r.date,operator:r.operator,notes:r.notes,source:'EXCEL_IMPORT'});
   if(r.minStock!==null&&r.maxStock!==null){nextLimits[stockLimitKey(r.name,r.unit,r.plant,r.size)]={min:r.minStock,max:r.maxStock,updatedAt:new Date().toISOString()};savedLimits++}
  });
  records=newRecords;ensureCodes();
