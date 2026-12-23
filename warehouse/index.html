@@ -1403,6 +1403,53 @@ table td *{
  font-size:12px!important;
  line-height:1.45!important;
 }
+
+/* Responsive layout — inventory page */
+.inventory-filters{
+ display:grid;
+ grid-template-columns:minmax(190px,1.35fr) repeat(2,minmax(145px,.8fr));
+ align-items:center;
+ gap:8px;
+ width:min(100%,650px);
+ min-width:0;
+}
+.inventory-filters .search{width:100%;min-width:0;box-sizing:border-box}
+#page-inventory .table-wrap{
+ width:100%;
+ max-width:100%;
+ overflow-x:auto;
+ overscroll-behavior-x:contain;
+ -webkit-overflow-scrolling:touch;
+}
+#page-inventory .table-wrap table{min-width:1040px}
+#page-inventory .panel-head>div:first-child{min-width:0}
+.inventory-movement-actions{justify-content:flex-end}
+@media(max-width:1000px){
+ .content{padding:22px 20px 34px}
+ #page-inventory .panel-head{align-items:stretch;flex-direction:column}
+ .inventory-filters{width:100%;max-width:none;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(130px,1fr))}
+ .inventory-bulk-actions{align-items:flex-start;flex-direction:column}
+ .inventory-bulk-actions>.tools{width:100%;flex-wrap:wrap}
+}
+@media(max-width:680px){
+ #page-inventory .welcome{align-items:flex-start;flex-direction:column;margin-bottom:17px}
+ #page-inventory .welcome>.tools{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ #page-inventory .welcome>.tools .btn{width:100%;min-width:0;padding:10px 8px}
+ #page-inventory .panel-head{padding:14px 13px;gap:12px}
+ .inventory-filters{grid-template-columns:minmax(0,1fr);gap:8px}
+ .inventory-filters .search{min-height:42px}
+ #page-inventory .table-wrap{margin:0;border-top:0}
+ #page-inventory .table-wrap table{min-width:980px}
+ #page-inventory .table-wrap th,
+ #page-inventory .table-wrap td{padding:10px 11px}
+ #page-inventory .inventory-bulk-actions{padding:11px 13px}
+ #page-inventory .inventory-bulk-actions>.tools{display:grid;grid-template-columns:1fr;width:100%}
+ #page-inventory .inventory-bulk-actions .btn{width:100%}
+}
+@media(max-width:380px){
+ #page-inventory .welcome>.tools{grid-template-columns:1fr}
+ #page-inventory .table-wrap table{min-width:940px}
+}
 </style>
 </head>
 <body class="cloud-lock">
