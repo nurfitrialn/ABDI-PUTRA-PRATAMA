@@ -4028,7 +4028,7 @@ async function stockOpnameRefresh(){
   if(stockOpnameActiveSession){const found=stockOpnameSessions.find(x=>x.id===stockOpnameActiveSession.id);if(found)await stockOpnameOpen(found.id)}
  }catch(e){document.getElementById('so-session-rows').innerHTML='<tr><td colspan="6" class="empty">Gagal memuat: '+esc(e.message||String(e))+'</td></tr>'}
 }
-async function stockOpnameDelete(id){async function stockOpnameDelete(id){
+async function stockOpnameDelete(id){
  if(!stockOpnameCloudReady())return;
  if(warehouseCloudProfile.role!=='admin'){alert('Hanya Admin yang dapat menghapus sesi Stock Opname.');return}
  const session=stockOpnameSessions.find(x=>x.id===id);
