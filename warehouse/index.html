@@ -1637,6 +1637,14 @@ input[type=checkbox],input[type=radio]{
  </div>
  <div class="panel" id="so-detail-panel" style="margin-top:16px"><div class="panel-head"><div><h2 id="so-detail-title">Detail Stock Opname</h2><p id="so-detail-subtitle">Pilih sesi untuk melihat hasil pemeriksaan.</p></div><div class="stock-opname-actions" id="so-detail-actions"></div></div>
   <div id="so-detail-notice" class="notice">Belum ada sesi yang dipilih.</div>
+  <div class="tools" style="margin:10px 0;flex-wrap:wrap">
+   <button class="btn secondary" type="button" onclick="stockOpnameExportExcel()">Export Hasil Excel</button>
+   <button class="btn secondary" type="button" onclick="stockOpnameDownloadTemplate()">Template Excel</button>
+   <input id="so-import-file" type="file" accept=".xlsx,.xls" hidden onchange="stockOpnamePreviewImport(event)">
+   <button class="btn secondary" type="button" onclick="document.getElementById('so-import-file').click()">Import Hasil Excel</button>
+   <button id="so-import-confirm" class="btn primary" type="button" disabled onclick="stockOpnameConfirmImport()">Terapkan Hasil Import</button>
+  </div>
+  <div id="so-import-preview" class="notice hidden"></div>
   <div class="stock-opname-table-wrap"><table class="stock-opname-table"><thead><tr><th>Kode</th><th>Nama Barang</th><th>Spesifikasi</th><th>Kategori</th><th>Saldo Saat Hitung</th><th>Fisik</th><th>Selisih</th><th>Aksi</th></tr></thead><tbody id="so-item-rows"><tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr></tbody></table></div>
  </div>
 </section>
@@ -3845,6 +3853,75 @@ async function stockOpnameSubmit(){if(!stockOpnameCloudReady()||!stockOpnameActi
 async function stockOpnameDecide(decision){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;const note=prompt(decision==='APPROVED'?'Catatan persetujuan (opsional):':'Alasan penolakan:','');if(note===null)return;if(decision==='REJECTED'&&!note.trim()){stockOpnameNotice('Alasan penolakan wajib diisi.','error');return}const r=await warehouseSupabase.rpc('warehouse_stock_opname_decide',{p_session_id:stockOpnameActiveSession.id,p_decision:decision,p_note:note});if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id)}
 async function stockOpnamePost(){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;if(!confirm('Posting penyesuaian stok ke inventory?'))return;const r=await warehouseSupabase.rpc('warehouse_stock_opname_post',{p_session_id:stockOpnameActiveSession.id});if(r.error){stockOpnameNotice('Posting ditolak: '+r.error.message+'. Jika stok berubah setelah hitung, gunakan Hitung Ulang.','error');return}await warehouseCloudRefresh();await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id);stockOpnameNotice('Penyesuaian berhasil diposting.','ok')}
 async function stockOpnameReopen(){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;const note=prompt('Alasan hitung ulang:','Inventory berubah setelah pemeriksaan');if(note===null)return;const r=await warehouseSupabase.rpc('warehouse_stock_opname_reopen_for_recount',{p_session_id:stockOpnameActiveSession.id,p_note:note});if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id)}
+
+
+let stockOpnamePendingImport=[];
+function stockOpnameExcelRows(includeCounts){
+ if(!stockOpnameActiveSession||!stockOpnameItems.length)throw new Error('Pilih sesi dan pastikan item sudah dimuat.');
+ return stockOpnameItems.map(i=>({
+  'Kode Barang':i.item_code||'',
+  'Nama Barang':i.item_name,
+  'Spesifikasi':i.specification||'',
+  'Kategori':i.category,
+  'Satuan':i.unit,
+  'Plant':i.plant,
+  'Stok Sistem Snapshot':Number(i.system_qty_at_snapshot),
+  'Stok Sistem Saat Hitung':i.system_qty_at_count==null?'':Number(i.system_qty_at_count),
+  'Stok Fisik':includeCounts&&i.physical_qty!=null?Number(i.physical_qty):'',
+  'Selisih':i.variance_qty==null?'':Number(i.variance_qty),
+  'Keterangan':i.notes||''
+ }));
+}
+function stockOpnameExportExcel(){
+ try{if(!window.XLSX)throw new Error('Library Excel belum tersedia.');const rows=stockOpnameExcelRows(true),ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Hasil Stock Opname');XLSX.writeFile(wb,(stockOpnameActiveSession.document_no||'Stock-Opname')+'.xlsx')}catch(e){stockOpnameNotice(e.message,'error')}
+}
+function stockOpnameDownloadTemplate(){
+ try{if(!window.XLSX)throw new Error('Library Excel belum tersedia.');const rows=stockOpnameExcelRows(false).map(r=>({'Kode Barang':r['Kode Barang'],'Nama Barang':r['Nama Barang'],'Spesifikasi':r['Spesifikasi'],'Satuan':r['Satuan'],'Plant':r['Plant'],'Stok Fisik':'','Keterangan':''}));const ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Template Hitung');XLSX.writeFile(wb,(stockOpnameActiveSession?stockOpnameActiveSession.document_no:'Template-Stock-Opname')+'-template.xlsx')}catch(e){stockOpnameNotice(e.message,'error')}
+}
+function stockOpnameNormalizeHeader(v){return String(v||'').trim().toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')}
+function stockOpnamePreviewImport(event){
+ stockOpnamePendingImport=[];document.getElementById('so-import-confirm').disabled=true;
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ if(!stockOpnameActiveSession||!['DRAFT','IN_PROGRESS','REJECTED'].includes(stockOpnameActiveSession.status)){stockOpnameNotice('Import hanya tersedia saat sesi masih dapat diedit.','error');return}
+ if(!window.XLSX){stockOpnameNotice('Library Excel belum tersedia.','error');return}
+ const reader=new FileReader();
+ reader.onload=function(e){
+  try{
+   const wb=XLSX.read(e.target.result,{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{defval:''});
+   if(!rows.length)throw new Error('File Excel tidak memiliki baris data.');
+   const keys=Object.keys(rows[0]),findKey=names=>keys.find(k=>names.includes(stockOpnameNormalizeHeader(k)));
+   const kCode=findKey(['kodebarang','code']),kName=findKey(['namabarang','nama']),kSpec=findKey(['spesifikasi','ukuranspesifikasi','ukuran']),kUnit=findKey(['satuan','unit']),kPlant=findKey(['plant','lokasi']),kQty=findKey(['stokfisik','jumlahfisik','qtyfisik']),kNotes=findKey(['keterangan','catatan','notes']);
+   if(!kName||!kUnit||!kPlant||!kQty)throw new Error('Kolom wajib: Nama Barang, Satuan, Plant, dan Stok Fisik.');
+   const seen=new Set(),errors=[],valid=[];
+   rows.forEach((r,index)=>{
+    const name=String(r[kName]||'').trim(),spec=String(kSpec?r[kSpec]:'').trim(),unit=String(r[kUnit]||'').trim(),plant=String(r[kPlant]||'').trim(),qtyRaw=r[kQty],qty=Number(qtyRaw);
+    const item=stockOpnameItems.find(i=>(kCode&&String(i.item_code||'').trim()===String(r[kCode]||'').trim()||i.item_name.trim().toLocaleLowerCase('id-ID')===name.toLocaleLowerCase('id-ID'))&&(i.specification||'').trim().toLocaleLowerCase('id-ID')===spec.toLocaleLowerCase('id-ID')&&i.unit.trim().toLocaleLowerCase('id-ID')===unit.toLocaleLowerCase('id-ID')&&i.plant===plant);
+    const identity=item?item.id:[name,spec,unit,plant].join('|');
+    if(!item){errors.push('Baris '+(index+2)+': barang tidak cocok dengan daftar sesi.');return}
+    if(seen.has(identity)){errors.push('Baris '+(index+2)+': barang duplikat.');return}seen.add(identity);
+    if(qtyRaw===''||!Number.isFinite(qty)||qty<0){errors.push('Baris '+(index+2)+': Stok Fisik harus angka nol atau lebih.');return}
+    valid.push({itemId:item.id,itemName:item.item_name,qty:qty,notes:String(kNotes?r[kNotes]:'').trim()});
+   });
+   stockOpnamePendingImport=errors.length?[]:valid;
+   const preview=document.getElementById('so-import-preview');preview.classList.remove('hidden');preview.className='notice '+(errors.length?'error':'ok');
+   preview.innerHTML='<b>Preview '+rows.length+' baris:</b> '+valid.length+' valid, '+errors.length+' kesalahan.'+(errors.length?'<ul>'+errors.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div class="table-wrap"><table><thead><tr><th>Barang</th><th>Stok Fisik</th><th>Keterangan</th></tr></thead><tbody>'+valid.slice(0,20).map(x=>'<tr><td>'+esc(x.itemName)+'</td><td>'+x.qty+'</td><td>'+esc(x.notes)+'</td></tr>').join('')+'</tbody></table></div>');
+   document.getElementById('so-import-confirm').disabled=errors.length>0||!valid.length;
+  }catch(err){stockOpnameNotice('Preview Excel gagal: '+(err.message||String(err)),'error')}
+ };
+ reader.readAsArrayBuffer(file);
+}
+async function stockOpnameConfirmImport(){
+ if(!stockOpnamePendingImport.length||!stockOpnameCloudReady())return;
+ if(!confirm('Terapkan '+stockOpnamePendingImport.length+' hasil hitung dari preview Excel?'))return;
+ const rows=stockOpnamePendingImport.slice();document.getElementById('so-import-confirm').disabled=true;
+ for(let i=0;i<rows.length;i++){
+  const r=await warehouseSupabase.rpc('warehouse_stock_opname_record_count',{p_item_id:rItemId(rows[i]),p_physical_qty:rows[i].qty,p_notes:rows[i].notes||null});
+  if(r.error){stockOpnameNotice('Import berhenti pada baris '+(i+1)+': '+r.error.message+'. Baris sebelumnya sudah tersimpan; periksa sesi sebelum mengulang.','error');stockOpnamePendingImport=[];await stockOpnameOpen(stockOpnameActiveSession.id);return}
+ }
+ stockOpnamePendingImport=[];document.getElementById('so-import-preview').classList.add('hidden');document.getElementById('so-import-file').value='';
+ await stockOpnameOpen(stockOpnameActiveSession.id);stockOpnameNotice('Import selesai. '+rows.length+' hasil hitung tersimpan.','ok');
+}
+function rItemId(row){return row.itemId}
 
 async function warehouseCloudInit(){
  try{
