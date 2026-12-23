@@ -1392,6 +1392,20 @@ input[type=checkbox],input[type=radio]{
 .stock-opname-actions{display:flex;flex-wrap:wrap;gap:7px}
 @media(max-width:900px){.stock-opname-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stock-opname-layout{grid-template-columns:1fr}}
 
+
+/* Unified typography for warehouse data tables across all modules */
+table th{
+ font-size:11px!important;
+ line-height:1.35;
+}
+table td,
+table td strong,
+table td b,
+table td label,
+table td span:not(.tag){
+ font-size:12px!important;
+ line-height:1.45;
+}
 </style>
 </head>
 <body class="cloud-lock">
