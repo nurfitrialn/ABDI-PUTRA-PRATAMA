@@ -1483,6 +1483,45 @@ table td *{
  .stock-opname-preview-toolbar select{width:100%}
  .stock-opname-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Inventory table: keep action controls fully visible */
+#page-inventory .table-wrap{
+ width:100%;
+ max-width:100%;
+ overflow-x:auto;
+ overflow-y:visible;
+ -webkit-overflow-scrolling:touch;
+}
+#page-inventory .table-wrap>table{
+ min-width:1260px;
+ width:max-content;
+}
+#page-inventory .table-wrap th:last-child,
+#page-inventory .table-wrap td:last-child{
+ position:sticky;
+ right:0;
+ min-width:112px;
+ width:112px;
+ z-index:2;
+ background:#fff;
+ box-shadow:-6px 0 10px rgba(18,52,86,.06);
+}
+#page-inventory .table-wrap th:last-child{
+ z-index:3;
+ background:#f3f7fc;
+}
+#page-inventory .table-wrap td:last-child .btn{
+ white-space:nowrap;
+ min-width:88px;
+ padding:9px 10px;
+}
+@media(max-width:680px){
+ #page-inventory .table-wrap>table{min-width:1180px}
+ #page-inventory .table-wrap th:last-child,
+ #page-inventory .table-wrap td:last-child{min-width:104px;width:104px}
+}
+
 </style>
 </head>
 <body class="cloud-lock">
