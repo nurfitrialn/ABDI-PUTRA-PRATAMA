@@ -1450,6 +1450,39 @@ table td *{
  #page-inventory .welcome>.tools{grid-template-columns:1fr}
  #page-inventory .table-wrap table{min-width:940px}
 }
+
+/* Three-tab Stock Opname workflow */
+.stock-opname-tabs{display:flex;gap:8px;margin:15px 0 12px;padding:6px;background:#edf3f8;border:1px solid #dfe8f0;border-radius:13px;overflow-x:auto}
+.stock-opname-tab{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-width:185px;padding:12px 14px;border:1px solid transparent;border-radius:9px;background:transparent;color:#425a70;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+.stock-opname-tab span{display:grid;place-items:center;width:25px;height:25px;border-radius:7px;background:#dce7f0;color:#36536e;font-size:11px}
+.stock-opname-tab.active{background:#fff;border-color:#d7e3ee;color:#155b91;box-shadow:0 2px 8px rgba(20,55,85,.08)}
+.stock-opname-tab.active span{background:#176da8;color:#fff}
+.stock-opname-tab-panel{min-width:0}
+.stock-opname-session-filters,.stock-opname-input-filters{display:grid;grid-template-columns:minmax(180px,1.4fr) repeat(2,minmax(145px,.8fr));gap:8px;padding:12px 14px}
+.stock-opname-input-filters{grid-template-columns:minmax(220px,1.4fr) minmax(180px,.8fr);padding:12px 0}
+.stock-opname-session-filters .search,.stock-opname-input-filters .search{width:100%;min-width:0}
+.stock-opname-preview-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:14px 16px}
+.stock-opname-preview-stats .stock-opname-stat{padding:12px}
+.stock-opname-preview-stats .stock-opname-stat strong{font-size:21px}
+.stock-opname-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px}
+.stock-opname-preview-toolbar .stock-opname-actions{align-items:center}
+.stock-opname-preview-toolbar select{min-width:180px}
+#so-detail-notice:empty{display:none}
+@media(max-width:1050px){
+ .stock-opname-layout{grid-template-columns:1fr}
+ .stock-opname-preview-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ .stock-opname-tabs{margin:12px 0;gap:5px;padding:5px}
+ .stock-opname-tab{flex:0 0 auto;min-width:172px;padding:10px 12px;font-size:12px}
+ .stock-opname-session-filters,.stock-opname-input-filters{grid-template-columns:1fr;padding:10px 12px}
+ .stock-opname-preview-stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+ .stock-opname-preview-toolbar{align-items:stretch;padding:12px}
+ .stock-opname-preview-toolbar .stock-opname-actions{display:grid;grid-template-columns:1fr;width:100%}
+ .stock-opname-preview-toolbar .btn{width:100%}
+ .stock-opname-preview-toolbar select{width:100%}
+ .stock-opname-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body class="cloud-lock">
@@ -1673,37 +1706,76 @@ table td *{
 
 <section id="page-stock-opname" class="page hidden">
  <div class="welcome"><div><div class="eyebrow">INVENTORY CONTROL</div><h1 class="title">Stock Opname</h1><div class="subtitle">Pemeriksaan fisik Plant 1 dan Plant 2 dengan persetujuan Admin.</div></div><div class="tools"><button class="btn secondary" type="button" onclick="stockOpnameRefresh()">↻ Refresh</button></div></div>
- <div class="stock-opname-grid">
-  <div class="stock-opname-stat"><small>Total Sesi</small><strong id="so-stat-total">0</strong></div>
-  <div class="stock-opname-stat"><small>Dalam Pemeriksaan</small><strong id="so-stat-progress">0</strong></div>
-  <div class="stock-opname-stat"><small>Menunggu Admin</small><strong id="so-stat-pending">0</strong></div>
-  <div class="stock-opname-stat"><small>Selesai Diposting</small><strong id="so-stat-posted">0</strong></div>
+ <div class="stock-opname-tabs" role="tablist" aria-label="Tahapan Stock Opname">
+  <button type="button" id="so-tab-sessions" class="stock-opname-tab active" role="tab" aria-selected="true" aria-controls="so-panel-sessions" onclick="stockOpnameSetTab('sessions')"><span>01</span> Sesi Stock Opname</button>
+  <button type="button" id="so-tab-input" class="stock-opname-tab" role="tab" aria-selected="false" aria-controls="so-panel-input" onclick="stockOpnameSetTab('input')"><span>02</span> Input Stock Opname</button>
+  <button type="button" id="so-tab-preview" class="stock-opname-tab" role="tab" aria-selected="false" aria-controls="so-panel-preview" onclick="stockOpnameSetTab('preview')"><span>03</span> Pratinjau Stock Opname</button>
  </div>
- <div class="stock-opname-layout">
-  <div class="panel"><div class="panel-head"><div><h2>Buat Sesi Stock Opname</h2><p>Pilih Plant dan cakupan pemeriksaan.</p></div></div>
-   <form class="form-grid" onsubmit="stockOpnameCreate(event)">
-    <label>Plant<select id="so-plant" class="search"><option>Plant 1</option><option>Plant 2</option></select></label>
-    <label>Jenis<select id="so-scope" class="search"><option value="FULL">Full</option><option value="PARTIAL">Partial</option></select></label>
-    <label id="so-category-wrap" class="hidden">Kategori<select id="so-category" class="search"><option value="">Pilih kategori</option><option>Consumable</option><option>Bahan Baku/Material</option><option>Maintenance</option><option>Work In Progress</option><option>Barang Jadi</option><option>Asset</option></select></label>
-    <label class="full">Keterangan<textarea id="so-notes" class="search" rows="2"></textarea></label>
-    <div class="full"><button class="btn primary" id="so-create-button" type="submit">+ Buat Sesi & Ambil Snapshot</button></div>
-   </form><div id="so-create-notice" class="notice"></div>
+ <div id="so-detail-notice" class="notice">Pilih sesi atau buat sesi Stock Opname baru.</div>
+ <div id="so-panel-sessions" class="stock-opname-tab-panel" role="tabpanel" aria-labelledby="so-tab-sessions">
+  <div class="stock-opname-grid">
+   <div class="stock-opname-stat"><small>Total Sesi</small><strong id="so-stat-total">0</strong></div>
+   <div class="stock-opname-stat"><small>Dalam Pemeriksaan</small><strong id="so-stat-progress">0</strong></div>
+   <div class="stock-opname-stat"><small>Menunggu Admin</small><strong id="so-stat-pending">0</strong></div>
+   <div class="stock-opname-stat"><small>Selesai Diposting</small><strong id="so-stat-posted">0</strong></div>
   </div>
-  <div class="panel"><div class="panel-head"><div><h2>Daftar Sesi</h2><p>Riwayat pemeriksaan kedua Plant.</p></div><div class="tools"><select id="so-filter-plant" class="search" onchange="stockOpnameRefresh()"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select><select id="so-filter-status" class="search" onchange="stockOpnameRefresh()"><option value="">Semua Status</option><option value="IN_PROGRESS">Dalam Pemeriksaan</option><option value="PENDING_APPROVAL">Menunggu Admin</option><option value="APPROVED">Disetujui</option><option value="POSTED">Selesai</option><option value="REJECTED">Ditolak</option></select></div></div>
-   <div class="table-wrap"><table><thead><tr><th>No. Dokumen</th><th>Plant</th><th>Cakupan</th><th>Status</th><th>Tanggal</th><th></th></tr></thead><tbody id="so-session-rows"><tr><td colspan="6" class="empty">Memuat sesi...</td></tr></tbody></table></div>
+  <div class="stock-opname-layout">
+   <div class="panel"><div class="panel-head"><div><h2>Buat Sesi Stock Opname</h2><p>Pilih Plant dan cakupan pemeriksaan.</p></div></div>
+    <form class="form-grid" onsubmit="stockOpnameCreate(event)">
+     <label>Plant<select id="so-plant" class="search"><option>Plant 1</option><option>Plant 2</option></select></label>
+     <label>Jenis<select id="so-scope" class="search"><option value="FULL">Full</option><option value="PARTIAL">Parsial</option></select></label>
+     <label id="so-category-wrap" class="hidden">Kategori<select id="so-category" class="search"><option value="">Pilih kategori</option><option>Consumable</option><option>Bahan Baku/Material</option><option>Maintenance</option><option>Work In Progress</option><option>Barang Jadi</option><option>Asset</option></select></label>
+     <label class="full">Keterangan<textarea id="so-notes" class="search" rows="2"></textarea></label>
+     <div class="full"><button class="btn primary" id="so-create-button" type="submit">+ Buat Sesi & Ambil Snapshot</button></div>
+    </form><div id="so-create-notice" class="notice"></div>
+   </div>
+   <div class="panel"><div class="panel-head"><div><h2>Daftar Sesi Stock Opname</h2><p>Riwayat pemeriksaan Plant 1 dan Plant 2.</p></div></div>
+    <div class="stock-opname-session-filters">
+     <input id="so-filter-search" class="search" type="search" placeholder="Cari nomor dokumen..." aria-label="Cari nomor dokumen" oninput="stockOpnameRenderSessions()">
+     <select id="so-filter-plant" class="search" aria-label="Filter Plant" onchange="stockOpnameRefresh()"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select>
+     <select id="so-filter-status" class="search" aria-label="Filter status" onchange="stockOpnameRefresh()"><option value="">Semua Status</option><option value="DRAFT">Draft</option><option value="IN_PROGRESS">Dalam Pemeriksaan</option><option value="PENDING_APPROVAL">Menunggu Admin</option><option value="APPROVED">Disetujui</option><option value="POSTED">Selesai Diposting</option><option value="REJECTED">Ditolak</option></select>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>No. Dokumen</th><th>Plant</th><th>Cakupan</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody id="so-session-rows"><tr><td colspan="6" class="empty">Memuat sesi...</td></tr></tbody></table></div>
+   </div>
   </div>
  </div>
- <div class="panel" id="so-detail-panel" style="margin-top:16px"><div class="panel-head"><div><h2 id="so-detail-title">Detail Stock Opname</h2><p id="so-detail-subtitle">Pilih sesi untuk melihat hasil pemeriksaan.</p></div><div class="stock-opname-actions" id="so-detail-actions"></div></div>
-  <div id="so-detail-notice" class="notice">Belum ada sesi yang dipilih.</div>
-  <div class="tools" style="margin:10px 0;flex-wrap:wrap">
-   <button class="btn secondary" type="button" onclick="stockOpnameExportExcel()">Export Hasil Excel</button>
-   <button class="btn secondary" type="button" onclick="stockOpnameDownloadTemplate()">Template Excel</button>
-   <input id="so-import-file" type="file" accept=".xlsx,.xls" hidden onchange="stockOpnamePreviewImport(event)">
-   <button class="btn secondary" type="button" onclick="document.getElementById('so-import-file').click()">Import Hasil Excel</button>
-   <button id="so-import-confirm" class="btn primary" type="button" disabled onclick="stockOpnameConfirmImport()">Terapkan Hasil Import</button>
+ <div id="so-panel-input" class="stock-opname-tab-panel hidden" role="tabpanel" aria-labelledby="so-tab-input">
+  <div class="panel" id="so-detail-panel">
+   <div class="panel-head"><div><h2 id="so-detail-title">Input Stock Opname</h2><p id="so-detail-subtitle">Pilih sesi dari Tab Sesi Stock Opname.</p></div></div>
+   <div class="stock-opname-input-filters">
+    <input id="so-item-search" class="search" type="search" placeholder="Cari kode atau nama barang..." aria-label="Cari barang" oninput="stockOpnameRenderItems()">
+    <select id="so-item-category" class="search" aria-label="Filter kategori barang" onchange="stockOpnameRenderItems()"><option value="">Semua Kategori</option><option>Consumable</option><option>Bahan Baku/Material</option><option>Maintenance</option><option>Work In Progress</option><option>Barang Jadi</option><option>Asset</option></select>
+   </div>
+   <div class="stock-opname-table-wrap"><table class="stock-opname-table"><thead><tr><th>Kode</th><th>Nama Barang</th><th>Spesifikasi</th><th>Kategori</th><th>Saldo Saat Hitung</th><th>Fisik</th><th>Selisih</th><th>Aksi</th></tr></thead><tbody id="so-item-rows"><tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr></tbody></table></div>
   </div>
-  <div id="so-import-preview" class="notice hidden"></div>
-  <div class="stock-opname-table-wrap"><table class="stock-opname-table"><thead><tr><th>Kode</th><th>Nama Barang</th><th>Spesifikasi</th><th>Kategori</th><th>Saldo Saat Hitung</th><th>Fisik</th><th>Selisih</th><th>Aksi</th></tr></thead><tbody id="so-item-rows"><tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr></tbody></table></div>
+ </div>
+ <div id="so-panel-preview" class="stock-opname-tab-panel hidden" role="tabpanel" aria-labelledby="so-tab-preview">
+  <div class="panel">
+   <div class="panel-head"><div><h2>Pratinjau Stock Opname</h2><p id="so-preview-session">Pilih sesi untuk melihat ringkasan hasil pemeriksaan.</p></div><div class="stock-opname-actions" id="so-detail-actions"></div></div>
+   <div class="stock-opname-preview-stats">
+    <div class="stock-opname-stat"><small>Total Item</small><strong id="so-preview-total">0</strong></div>
+    <div class="stock-opname-stat"><small>Diperiksa</small><strong id="so-preview-counted">0</strong></div>
+    <div class="stock-opname-stat"><small>Sesuai</small><strong id="so-preview-match">0</strong></div>
+    <div class="stock-opname-stat"><small>Lebih</small><strong id="so-preview-more">0</strong></div>
+    <div class="stock-opname-stat"><small>Kurang</small><strong id="so-preview-less">0</strong></div>
+    <div class="stock-opname-stat"><small>Belum Dihitung</small><strong id="so-preview-uncounted">0</strong></div>
+   </div>
+   <div class="stock-opname-preview-toolbar">
+    <div class="stock-opname-actions">
+     <button class="btn secondary" type="button" onclick="stockOpnameSetTab('input')">← Kembali ke Input</button>
+     <button class="btn secondary" type="button" onclick="stockOpnameExportExcel()">Export Hasil Excel</button>
+     <button class="btn secondary" type="button" onclick="stockOpnameDownloadTemplate()">Template Excel</button>
+     <input id="so-import-file" type="file" accept=".xlsx,.xls" hidden onchange="stockOpnamePreviewImport(event)">
+     <button class="btn secondary" type="button" onclick="document.getElementById('so-import-file').click()">Import Hasil Excel</button>
+     <button id="so-import-confirm" class="btn primary" type="button" disabled onclick="stockOpnameConfirmImport()">Terapkan Hasil Import</button>
+    </div>
+    <select id="so-preview-filter" class="search" aria-label="Filter hasil pemeriksaan" onchange="stockOpnameRenderPreview()">
+     <option value="">Semua Barang</option><option value="match">Sesuai</option><option value="more">Lebih</option><option value="less">Kurang</option><option value="uncounted">Belum Dihitung</option>
+    </select>
+   </div>
+   <div id="so-import-preview" class="notice hidden"></div>
+   <div class="stock-opname-table-wrap"><table class="stock-opname-table"><thead><tr><th>Kode Barang</th><th>Nama Barang</th><th>Kategori</th><th>Saldo Sistem</th><th>Jumlah Fisik</th><th>Selisih</th><th>Status</th></tr></thead><tbody id="so-preview-rows"><tr><td colspan="7" class="empty">Pilih sesi Stock Opname.</td></tr></tbody></table></div>
+  </div>
  </div>
 </section>
 <section id="page-inventory" class="page hidden">
