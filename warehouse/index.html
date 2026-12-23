@@ -1774,7 +1774,7 @@ table td *{
     </select>
    </div>
    <div id="so-import-preview" class="notice hidden"></div>
-   <div class="stock-opname-table-wrap"><table class="stock-opname-table"><thead><tr><th>Kode Barang</th><th>Nama Barang</th><th>Kategori</th><th>Saldo Sistem</th><th>Jumlah Fisik</th><th>Selisih</th><th>Status</th></tr></thead><tbody id="so-preview-rows"><tr><td colspan="7" class="empty">Pilih sesi Stock Opname.</td></tr></tbody></table></div>
+   <div class="stock-opname-table-wrap"><table class="stock-opname-table"><thead><tr><th>Kode Barang</th><th>Nama Barang</th><th>Spesifikasi</th><th>Kategori</th><th>Saldo Sistem</th><th>Jumlah Fisik</th><th>Selisih</th><th>Status</th></tr></thead><tbody id="so-preview-rows"><tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr></tbody></table></div>
   </div>
  </div>
 </section>
@@ -3995,7 +3995,7 @@ function stockOpnameRenderPreview(){
  if(!stockOpnameActiveSession){
   Object.keys(statIds).forEach(function(k){setStat(k,0)});
   document.getElementById('so-preview-session').textContent='Pilih sesi untuk melihat ringkasan hasil pemeriksaan.';
-  document.getElementById('so-preview-rows').innerHTML='<tr><td colspan="7" class="empty">Pilih sesi Stock Opname.</td></tr>';return;
+  document.getElementById('so-preview-rows').innerHTML='<tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr>';return;
  }
  const all=stockOpnameItems.map(function(i){
   const rawBase=i.system_qty_at_count==null?i.system_qty_at_snapshot:i.system_qty_at_count;
@@ -4010,8 +4010,8 @@ function stockOpnameRenderPreview(){
  const filter=document.getElementById('so-preview-filter').value,rows=all.filter(function(r){return !filter||r.status===filter});
  const labels={match:'Sesuai',more:'Lebih',less:'Kurang',uncounted:'Belum Dihitung'};
  document.getElementById('so-preview-rows').innerHTML=rows.map(function(r){
-  return '<tr><td>'+esc(r.item.item_code||'—')+'</td><td><b>'+esc(r.item.item_name)+'</b></td><td>'+esc(r.item.category)+'</td><td>'+r.base.toLocaleString('id-ID')+' '+esc(r.item.unit)+'</td><td>'+(r.physical==null?'—':r.physical.toLocaleString('id-ID')+' '+esc(r.item.unit))+'</td><td>'+(r.variance==null?'—':(r.variance>0?'+':'')+r.variance.toLocaleString('id-ID'))+'</td><td><span class="stock-opname-status '+r.status+'">'+labels[r.status]+'</span></td></tr>';
- }).join('')||'<tr><td colspan="7" class="empty">Tidak ada barang pada filter ini.</td></tr>';
+  return '<tr><td>'+esc(r.item.item_code||'—')+'</td><td><b>'+esc(r.item.item_name)+'</b></td><td>'+esc(r.item.specification||'—')+'</td><td>'+esc(r.item.category)+'</td><td>'+r.base.toLocaleString('id-ID')+' '+esc(r.item.unit)+'</td><td>'+(r.physical==null?'—':r.physical.toLocaleString('id-ID')+' '+esc(r.item.unit))+'</td><td>'+(r.variance==null?'—':(r.variance>0?'+':'')+r.variance.toLocaleString('id-ID'))+'</td><td><span class="stock-opname-status '+r.status+'">'+labels[r.status]+'</span></td></tr>';
+ }).join('')||'<tr><td colspan="8" class="empty">Tidak ada barang pada filter ini.</td></tr>';
 }
 async function stockOpnameRefresh(){
  if(!stockOpnameCloudReady())return;
