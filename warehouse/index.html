@@ -3808,7 +3808,7 @@ async function stockOpnameCreate(e){
  btn.disabled=true;notice.className='notice';notice.textContent='Membuat sesi dan mengambil snapshot saldo dari Supabase...';
  try{
   const doc='SO-'+plant.replace(/\s/g,'')+'-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+Date.now().toString().slice(-6);
-  const c=await warehouseSupabase.rpc('warehouse_stock_opname_create_session',{p_document_no:doc,p_plant:plant,p_scope:scope,p_category_filter:scope==='PARTIAL'?cat:null,p_assigned_to:warehouseCloudUserId,p_notes:document.getElementById('so-notes').value.trim()||null});if(c.error)throw c.error;
+  const c=await warehouseSupabase.rpc('warehouse_stock_opname_create_session',{p_document_no:doc,p_plant:plant,p_scope:scope,p_category_filter:scope==='PARTIAL'?cat:null,p_assigned_to:null,p_notes:document.getElementById('so-notes').value.trim()||null});if(c.error)throw c.error;
   for(const item of items){const a=await warehouseSupabase.rpc('warehouse_stock_opname_add_item',{p_session_id:c.data,p_item_ref:itemVariantKey(item.name,item.size,item.unit),p_item_code:item.code,p_item_name:item.name,p_specification:item.size||'',p_category:canonicalCategory(item.category),p_unit:item.unit,p_system_qty:0,p_snapshot_at:new Date().toISOString()});if(a.error)throw a.error}
   notice.className='notice ok';notice.textContent='Sesi '+doc+' dibuat. '+items.length+' item berhasil dimasukkan; saldo snapshot dihitung di database.';
   document.getElementById('so-notes').value='';await stockOpnameRefresh();await stockOpnameOpen(c.data);
