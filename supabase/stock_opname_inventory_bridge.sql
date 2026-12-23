@@ -7,6 +7,9 @@ begin;
 
 -- The PR #3 status check did not include POSTED. Extend it additively.
 alter table public.warehouse_stock_opname_sessions
+  add column if not exists posted_at timestamptz;
+
+alter table public.warehouse_stock_opname_sessions
   drop constraint if exists warehouse_stock_opname_sessions_status_check;
 alter table public.warehouse_stock_opname_sessions
   add constraint warehouse_stock_opname_sessions_status_check
