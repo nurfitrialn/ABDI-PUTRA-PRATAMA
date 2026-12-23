@@ -1665,7 +1665,7 @@ table td span:not(.tag){
 <section id="page-inventory" class="page hidden">
  <div class="welcome"><div><div class="eyebrow">INVENTORY CONTROL</div><h1 class="title">Persediaan</h1><div class="subtitle">Pantau stok dan catat transaksi barang masuk maupun barang keluar.</div></div><div class="tools inventory-movement-actions"><button class="btn primary" type="button" onclick="openStockMovement('incoming')">↓ Barang Masuk</button><button class="btn danger" type="button" onclick="openStockMovement('outgoing')">↑ Barang Keluar</button></div></div>
  <div class="panel">
-  <div class="panel-head"><div><h2>Rincian Stok per Lokasi</h2><p>Centang beberapa baris untuk mengedit atau memindahkan data ke Sampah</p></div><div class="tools"><input class="search" id="inventory-search" placeholder="Cari nama barang..."><select class="search" id="inventory-plant"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select></div></div>
+  <div class="panel-head"><div><h2>Rincian Stok per Lokasi</h2><p>Centang beberapa baris untuk mengedit atau memindahkan data ke Sampah</p></div><div class="tools inventory-filters"><input class="search" id="inventory-search" placeholder="Cari nama barang..." aria-label="Cari nama barang"><select class="search" id="inventory-plant" aria-label="Filter Plant"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select><select class="search" id="inventory-category" aria-label="Filter kategori"><option value="">Semua Kategori</option><option value="Consumable">CS – Consumable</option><option value="Bahan Baku/Material">BB – Bahan Baku</option><option value="Maintenance">MTC – Maintenance</option><option value="Work In Progress">WIP – Work In Progress</option><option value="Barang Jadi">BJ – Barang Jadi</option><option value="Asset">AST – Asset</option></select></div></div>
   <div id="inventory-bulk-actions" class="inventory-bulk-actions hidden"><div class="bulk-selection-label"><strong id="inventory-selected-count">0</strong> data dipilih</div><div class="tools"><button class="btn secondary" type="button" onclick="openBulkEditor()">✎ Edit Terpilih</button><button class="btn danger" type="button" onclick="moveSelectedToTrash()">♻ Pindahkan ke Sampah</button><button class="btn" type="button" onclick="clearInventorySelection()">Batal Pilih</button></div></div>
   <div class="table-wrap"><table><thead><tr><th class="select-column"><input type="checkbox" id="inventory-select-all" aria-label="Pilih semua data yang terlihat" onchange="toggleAllInventory(this.checked)"></th><th>Tanggal</th><th>Jenis Transaksi</th><th>Kode Barang</th><th>Nama Barang</th><th>Ukuran</th><th>Kategori</th><th>Gudang</th><th>Jumlah</th><th>Satuan</th><th>Operator</th><th>Aksi</th></tr></thead><tbody id="inventory-rows"></tbody></table></div>
  </div>
@@ -2186,8 +2186,11 @@ function commitTrashChanges(nextRecords,nextTrash){
  }
 }
 function drawInventory(){
- const q=cleanKey(document.getElementById('inventory-search').value),pl=document.getElementById('inventory-plant').value;
- const rows=records.filter(function(r){return (cleanKey(r.name).includes(q)||cleanKey(r.size||'').includes(q))&&(!pl||r.plant===pl)}).slice().reverse();
+ const q=cleanKey(document.getElementById('inventory-search').value),pl=document.getElementById('inventory-plant').value,category=document.getElementById('inventory-category').value;
+ const rows=records.filter(function(r){
+  const categoryMatch=!category||canonicalCategory(r.category)===category;
+  return (cleanKey(r.name).includes(q)||cleanKey(r.size||'').includes(q))&&(!pl||r.plant===pl)&&categoryMatch;
+ }).slice().reverse();
  selectedInventoryIds=selectedInventoryIds.filter(function(id){return records.some(function(r){return Number(r.id)===Number(id)})});
  document.getElementById('inventory-rows').innerHTML=rows.length?rows.map(function(r){
   const kind=r.movementType==='TRANSFER_OUT'?'Pindah Keluar':r.movementType==='TRANSFER_IN'?'Pindah Masuk':(Number(r.qty)<0?'Barang Keluar':'Barang Masuk');
@@ -3214,7 +3217,7 @@ function drawReport(){
  if(activeReportTab==='stock')drawStockReport();
  else drawMovementReport(activeReportTab);
 }
-document.getElementById('inventory-search').addEventListener('input',drawInventory);document.getElementById('recycle-search').addEventListener('input',drawRecycle);document.getElementById('inventory-plant').addEventListener('change',drawInventory);['report-search','report-category','report-date-from','report-date-to','report-plant'].forEach(function(id){document.getElementById(id).addEventListener('input',drawReport);document.getElementById(id).addEventListener('change',drawReport)});
+document.getElementById('inventory-search').addEventListener('input',drawInventory);document.getElementById('recycle-search').addEventListener('input',drawRecycle);document.getElementById('inventory-plant').addEventListener('change',drawInventory);document.getElementById('inventory-category').addEventListener('change',drawInventory);['report-search','report-category','report-date-from','report-date-to','report-plant'].forEach(function(id){document.getElementById(id).addEventListener('input',drawReport);document.getElementById(id).addEventListener('change',drawReport)});
 ['history-date-from','history-date-to','history-search'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){drawDailyMovementHistory(activeHistoryTab)})});
 document.getElementById('history-plant').addEventListener('change',function(){drawDailyMovementHistory(activeHistoryTab)});
 ['history-delivery-from','history-delivery-to','history-delivery-search'].forEach(function(id){document.getElementById(id).addEventListener('input',drawDeliveryHistoryList)});
