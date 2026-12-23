@@ -1540,6 +1540,44 @@ table td *{
 @media(max-width:900px){
  #page-stock-opname .stock-opname-layout{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Stock Opname create-session form spacing and alignment */
+#page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid{
+ padding:20px 24px 24px;
+ margin:0;
+ gap:14px 16px;
+ align-items:end;
+}
+#page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid>label{
+ min-width:0;
+}
+#page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid>label.full{
+ grid-column:1/-1;
+}
+#page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid>div.full{
+ grid-column:1/-1;
+}
+#page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid .search{
+ width:100%;
+ min-width:0;
+}
+#page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid button{
+ min-width:190px;
+}
+@media(max-width:680px){
+ #page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid{
+  padding:16px;
+  grid-template-columns:1fr;
+ }
+ #page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid>label.full,
+ #page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid>div.full{
+  grid-column:1;
+ }
+ #page-stock-opname #so-panel-sessions .stock-opname-layout> .panel:first-child>form.form-grid button{
+  width:100%;
+ }
+}
+
 </style>
 </head>
 <body class="cloud-lock">
