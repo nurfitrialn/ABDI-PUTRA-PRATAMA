@@ -1375,6 +1375,23 @@ input[type=checkbox],input[type=radio]{
 .password-visibility-toggle:focus-visible{outline:2px solid #4a91c8;outline-offset:1px}
 .password-eye-icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 
+
+.stock-opname-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.stock-opname-stat{background:#fff;border:1px solid #e4ebf2;border-radius:14px;padding:16px}
+.stock-opname-stat small{display:block;color:#718096;font-size:11px;font-weight:700;text-transform:uppercase}
+.stock-opname-stat strong{display:block;color:#173a5e;font-size:25px;margin-top:7px}
+.stock-opname-layout{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,1.5fr);gap:16px}
+.stock-opname-table-wrap{overflow:auto}.stock-opname-table{width:100%;border-collapse:collapse;min-width:760px}
+.stock-opname-table th,.stock-opname-table td{padding:10px 9px;border-bottom:1px solid #e8edf2;text-align:left;font-size:12px}
+.stock-opname-table th{color:#61758a;background:#f7f9fb;white-space:nowrap}
+.stock-opname-table input{width:100px;padding:8px;border:1px solid #d7e0e9;border-radius:8px}
+.stock-opname-status{display:inline-flex;padding:4px 8px;border-radius:20px;background:#edf3f8;color:#36536e;font-size:10px;font-weight:800}
+.stock-opname-status.approved,.stock-opname-status.posted{background:#e8f6ee;color:#187344}
+.stock-opname-status.pending_approval{background:#fff4df;color:#96600b}
+.stock-opname-status.rejected{background:#fff0ef;color:#b33b32}
+.stock-opname-actions{display:flex;flex-wrap:wrap;gap:7px}
+@media(max-width:900px){.stock-opname-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stock-opname-layout{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body class="cloud-lock">
@@ -1387,6 +1404,7 @@ input[type=checkbox],input[type=radio]{
  <div><div class="nav-label">MENU UTAMA</div><nav class="nav">
   <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
   <button data-page="inventory"><span class="ico">▤</span>Persediaan</button>
+  <button data-page="stock-opname"><span class="ico">☑</span>Stock Opname</button>
   <button data-page="recycle"><span class="ico">♻</span>Recycle Bin <span class="nav-count" id="recycle-nav-count">0</span></button>
   <button data-page="transfer"><span class="ico">⇄</span>Perpindahan Barang</button>
   <button data-page="history"><span class="ico">◷</span>Riwayat</button>
@@ -1594,6 +1612,34 @@ input[type=checkbox],input[type=radio]{
  </div>
 </section>
 
+
+<section id="page-stock-opname" class="page hidden">
+ <div class="welcome"><div><div class="eyebrow">INVENTORY CONTROL</div><h1 class="title">Stock Opname</h1><div class="subtitle">Pemeriksaan fisik Plant 1 dan Plant 2 dengan persetujuan Admin.</div></div><div class="tools"><button class="btn secondary" type="button" onclick="stockOpnameRefresh()">↻ Refresh</button></div></div>
+ <div class="stock-opname-grid">
+  <div class="stock-opname-stat"><small>Total Sesi</small><strong id="so-stat-total">0</strong></div>
+  <div class="stock-opname-stat"><small>Dalam Pemeriksaan</small><strong id="so-stat-progress">0</strong></div>
+  <div class="stock-opname-stat"><small>Menunggu Admin</small><strong id="so-stat-pending">0</strong></div>
+  <div class="stock-opname-stat"><small>Selesai Diposting</small><strong id="so-stat-posted">0</strong></div>
+ </div>
+ <div class="stock-opname-layout">
+  <div class="panel"><div class="panel-head"><div><h2>Buat Sesi Stock Opname</h2><p>Pilih Plant dan cakupan pemeriksaan.</p></div></div>
+   <form class="form-grid" onsubmit="stockOpnameCreate(event)">
+    <label>Plant<select id="so-plant" class="search"><option>Plant 1</option><option>Plant 2</option></select></label>
+    <label>Jenis<select id="so-scope" class="search"><option value="FULL">Full</option><option value="PARTIAL">Partial</option></select></label>
+    <label id="so-category-wrap" class="hidden">Kategori<select id="so-category" class="search"><option value="">Pilih kategori</option><option>Consumable</option><option>Bahan Baku/Material</option><option>Maintenance</option><option>Work In Progress</option><option>Barang Jadi</option><option>Asset</option></select></label>
+    <label class="full">Keterangan<textarea id="so-notes" class="search" rows="2"></textarea></label>
+    <div class="full"><button class="btn primary" id="so-create-button" type="submit">+ Buat Sesi & Ambil Snapshot</button></div>
+   </form><div id="so-create-notice" class="notice"></div>
+  </div>
+  <div class="panel"><div class="panel-head"><div><h2>Daftar Sesi</h2><p>Riwayat pemeriksaan kedua Plant.</p></div><div class="tools"><select id="so-filter-plant" class="search" onchange="stockOpnameRefresh()"><option value="">Semua Plant</option><option>Plant 1</option><option>Plant 2</option></select><select id="so-filter-status" class="search" onchange="stockOpnameRefresh()"><option value="">Semua Status</option><option value="IN_PROGRESS">Dalam Pemeriksaan</option><option value="PENDING_APPROVAL">Menunggu Admin</option><option value="APPROVED">Disetujui</option><option value="POSTED">Selesai</option><option value="REJECTED">Ditolak</option></select></div></div>
+   <div class="table-wrap"><table><thead><tr><th>No. Dokumen</th><th>Plant</th><th>Cakupan</th><th>Status</th><th>Tanggal</th><th></th></tr></thead><tbody id="so-session-rows"><tr><td colspan="6" class="empty">Memuat sesi...</td></tr></tbody></table></div>
+  </div>
+ </div>
+ <div class="panel" id="so-detail-panel" style="margin-top:16px"><div class="panel-head"><div><h2 id="so-detail-title">Detail Stock Opname</h2><p id="so-detail-subtitle">Pilih sesi untuk melihat hasil pemeriksaan.</p></div><div class="stock-opname-actions" id="so-detail-actions"></div></div>
+  <div id="so-detail-notice" class="notice">Belum ada sesi yang dipilih.</div>
+  <div class="stock-opname-table-wrap"><table class="stock-opname-table"><thead><tr><th>Kode</th><th>Nama Barang</th><th>Spesifikasi</th><th>Kategori</th><th>Saldo Saat Hitung</th><th>Fisik</th><th>Selisih</th><th>Aksi</th></tr></thead><tbody id="so-item-rows"><tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr></tbody></table></div>
+ </div>
+</section>
 <section id="page-inventory" class="page hidden">
  <div class="welcome"><div><div class="eyebrow">INVENTORY CONTROL</div><h1 class="title">Persediaan</h1><div class="subtitle">Pantau stok dan catat transaksi barang masuk maupun barang keluar.</div></div><div class="tools inventory-movement-actions"><button class="btn primary" type="button" onclick="openStockMovement('incoming')">↓ Barang Masuk</button><button class="btn danger" type="button" onclick="openStockMovement('outgoing')">↑ Barang Keluar</button></div></div>
  <div class="panel">
@@ -2003,9 +2049,10 @@ function go(page){
  document.querySelectorAll('.nav button').forEach(function(b){
   b.classList.toggle('active',b.dataset.page===page||(page==='input'&&b.dataset.page==='inventory'));
  });
- const names={dashboard:'Dashboard',input:activeStockMovementMode==='outgoing'?'Barang Keluar':'Barang Masuk',inventory:'Persediaan',recycle:'Recycle Bin',transfer:'Perpindahan Barang',history:'Riwayat',report:'Laporan Keseluruhan'};
+ const names={dashboard:'Dashboard',input:activeStockMovementMode==='outgoing'?'Barang Keluar':'Barang Masuk',inventory:'Persediaan','stock-opname':'Stock Opname',recycle:'Recycle Bin',transfer:'Perpindahan Barang',history:'Riwayat',report:'Laporan Keseluruhan'};
  put('breadcrumb',names[page]||'Warehouse');
- render()
+ render();
+ if(page==='stock-opname')stockOpnameRefresh()
 }
 document.querySelectorAll('.nav button').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.page)})});
 const now=new Date();put('today',now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));document.getElementById('date').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');document.getElementById('transfer-date').value=document.getElementById('date').value;
@@ -3732,6 +3779,73 @@ async function warehouseCloudRetry(){
  warehouseCloudActivationPromise=null;
  await warehouseCloudActivate(result.data.session);
 }
+
+let stockOpnameActiveSession=null,stockOpnameSessions=[],stockOpnameItems=[];
+function stockOpnameStatusLabel(v){return ({DRAFT:'Draft',IN_PROGRESS:'Dalam Pemeriksaan',PENDING_APPROVAL:'Menunggu Admin',APPROVED:'Disetujui',REJECTED:'Ditolak',POSTED:'Selesai Diposting',CANCELLED:'Dibatalkan'})[v]||v}
+function stockOpnameNotice(msg,kind){const e=document.getElementById('so-detail-notice');if(e){e.className='notice'+(kind?' '+kind:'');e.textContent=msg}}
+function stockOpnameCloudReady(){if(!warehouseSupabase||!warehouseCloudReady||warehouseCloudPaused||!warehouseCloudUser){alert('Pastikan akun Warehouse sudah login dan Cloud aktif.');return false}if(warehouseCloudDirty||warehouseCloudSaving){alert('Tunggu sinkronisasi inventory selesai sebelum melanjutkan Stock Opname.');return false}return true}
+document.getElementById('so-scope').addEventListener('change',function(){document.getElementById('so-category-wrap').classList.toggle('hidden',this.value!=='PARTIAL')});
+async function stockOpnameRefresh(){
+ if(!stockOpnameCloudReady())return;
+ try{
+  let q=warehouseSupabase.from('warehouse_stock_opname_sessions').select('*').order('created_at',{ascending:false}).limit(200);
+  const p=document.getElementById('so-filter-plant').value,st=document.getElementById('so-filter-status').value;if(p)q=q.eq('plant',p);if(st)q=q.eq('status',st);
+  const r=await q;if(r.error)throw r.error;stockOpnameSessions=r.data||[];
+  document.getElementById('so-stat-total').textContent=stockOpnameSessions.length;
+  document.getElementById('so-stat-progress').textContent=stockOpnameSessions.filter(x=>['DRAFT','IN_PROGRESS'].includes(x.status)).length;
+  document.getElementById('so-stat-pending').textContent=stockOpnameSessions.filter(x=>x.status==='PENDING_APPROVAL').length;
+  document.getElementById('so-stat-posted').textContent=stockOpnameSessions.filter(x=>x.status==='POSTED').length;
+  document.getElementById('so-session-rows').innerHTML=stockOpnameSessions.length?stockOpnameSessions.map(x=>'<tr><td><b>'+esc(x.document_no)+'</b></td><td>'+esc(x.plant)+'</td><td>'+esc(x.scope)+'</td><td><span class="stock-opname-status '+x.status.toLowerCase()+'">'+esc(stockOpnameStatusLabel(x.status))+'</span></td><td>'+esc(new Date(x.created_at).toLocaleDateString('id-ID'))+'</td><td><button class="btn secondary" onclick="stockOpnameOpen(\''+esc(x.id)+'\')">Buka</button></td></tr>').join(''):'<tr><td colspan="6" class="empty">Belum ada sesi.</td></tr>';
+  if(stockOpnameActiveSession){const found=stockOpnameSessions.find(x=>x.id===stockOpnameActiveSession.id);if(found)await stockOpnameOpen(found.id)}
+ }catch(e){document.getElementById('so-session-rows').innerHTML='<tr><td colspan="6" class="empty">Gagal memuat: '+esc(e.message||String(e))+'</td></tr>'}
+}
+async function stockOpnameCreate(e){
+ e.preventDefault();if(!stockOpnameCloudReady())return;
+ const plant=document.getElementById('so-plant').value,scope=document.getElementById('so-scope').value,cat=document.getElementById('so-category').value,notice=document.getElementById('so-create-notice'),btn=document.getElementById('so-create-button');
+ if(warehouseCloudProfile.role!=='admin'&&plant!==warehouseCloudProfile.plant){notice.className='notice error';notice.textContent='Operator hanya dapat membuat sesi untuk Plant pada profilnya.';return}
+ if(scope==='PARTIAL'&&!cat){notice.className='notice error';notice.textContent='Pilih kategori untuk pemeriksaan parsial.';return}
+ const items=masterItems().filter(x=>scope==='FULL'||canonicalCategory(x.category)===cat);if(!items.length){notice.className='notice error';notice.textContent='Tidak ada master barang pada cakupan tersebut.';return}
+ btn.disabled=true;notice.className='notice';notice.textContent='Membuat sesi dan mengambil snapshot saldo dari Supabase...';
+ try{
+  const doc='SO-'+plant.replace(/\s/g,'')+'-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+Date.now().toString().slice(-6);
+  const c=await warehouseSupabase.rpc('warehouse_stock_opname_create_session',{p_document_no:doc,p_plant:plant,p_scope:scope,p_category_filter:scope==='PARTIAL'?cat:null,p_assigned_to:null,p_notes:document.getElementById('so-notes').value.trim()||null});if(c.error)throw c.error;
+  for(const item of items){const a=await warehouseSupabase.rpc('warehouse_stock_opname_add_item',{p_session_id:c.data,p_item_ref:itemVariantKey(item.name,item.size,item.unit),p_item_code:item.code,p_item_name:item.name,p_specification:item.size||'',p_category:canonicalCategory(item.category),p_unit:item.unit,p_system_qty:0,p_snapshot_at:new Date().toISOString()});if(a.error)throw a.error}
+  notice.className='notice ok';notice.textContent='Sesi '+doc+' dibuat. '+items.length+' item berhasil dimasukkan; saldo snapshot dihitung di database.';
+  document.getElementById('so-notes').value='';await stockOpnameRefresh();await stockOpnameOpen(c.data);
+ }catch(err){notice.className='notice error';notice.textContent='Proses belum selesai: '+(err.message||String(err))+'. Refresh daftar sesi untuk memeriksa apakah sesi sudah terbentuk.';await stockOpnameRefresh()}
+ finally{btn.disabled=false}
+}
+async function stockOpnameOpen(id){
+ if(!stockOpnameCloudReady())return;
+ try{
+  const [sr,ir]=await Promise.all([warehouseSupabase.from('warehouse_stock_opname_sessions').select('*').eq('id',id).single(),warehouseSupabase.from('warehouse_stock_opname_items').select('*').eq('session_id',id).order('created_at')]);
+  if(sr.error)throw sr.error;if(ir.error)throw ir.error;stockOpnameActiveSession=sr.data;stockOpnameItems=ir.data||[];
+  const x=sr.data,admin=warehouseCloudProfile.role==='admin';
+  document.getElementById('so-detail-title').textContent='Stock Opname · '+x.document_no;
+  document.getElementById('so-detail-subtitle').textContent=x.plant+' · '+x.scope+' · '+stockOpnameStatusLabel(x.status);
+  let actions='';
+  if(['DRAFT','IN_PROGRESS','REJECTED'].includes(x.status))actions+='<button class="btn primary" onclick="stockOpnameSubmit()">Ajukan ke Admin</button>';
+  if(admin&&x.status==='PENDING_APPROVAL')actions+='<button class="btn primary" onclick="stockOpnameDecide(\'APPROVED\')">Setujui</button><button class="btn danger" onclick="stockOpnameDecide(\'REJECTED\')">Tolak</button>';
+  if(admin&&x.status==='APPROVED')actions+='<button class="btn primary" onclick="stockOpnamePost()">Posting Penyesuaian</button><button class="btn secondary" onclick="stockOpnameReopen()">Hitung Ulang</button>';
+  document.getElementById('so-detail-actions').innerHTML=actions;
+  stockOpnameNotice('Status: '+stockOpnameStatusLabel(x.status)+' · '+stockOpnameItems.length+' item.');
+  document.getElementById('so-item-rows').innerHTML=stockOpnameItems.map(i=>{
+   const can=['DRAFT','IN_PROGRESS','REJECTED'].includes(x.status),base=i.system_qty_at_count==null?i.system_qty_at_snapshot:i.system_qty_at_count,variance=i.physical_qty==null?null:Number(i.physical_qty)-Number(base);
+   return '<tr><td>'+esc(i.item_code||'—')+'</td><td><b>'+esc(i.item_name)+'</b></td><td>'+esc(i.specification||'—')+'</td><td>'+esc(i.category)+'</td><td>'+Number(base).toLocaleString('id-ID')+' '+esc(i.unit)+'</td><td>'+(can?'<input type="number" min="0" step="0.000001" id="so-count-'+esc(i.id)+'" value="'+(i.physical_qty==null?'':i.physical_qty)+'">':(i.physical_qty==null?'—':Number(i.physical_qty).toLocaleString('id-ID')+' '+esc(i.unit)))+'</td><td>'+(variance==null?'—':(variance>0?'+':'')+variance.toLocaleString('id-ID'))+'</td><td>'+(can?'<button class="btn secondary" onclick="stockOpnameSaveCount(\''+esc(i.id)+'\')">Simpan</button>':'—')+'</td></tr>'
+  }).join('')||'<tr><td colspan="8" class="empty">Belum ada item pemeriksaan.</td></tr>';
+ }catch(err){stockOpnameNotice('Gagal membuka sesi: '+(err.message||String(err)),'error')}
+}
+async function stockOpnameSaveCount(id){
+ if(!stockOpnameCloudReady())return;const el=document.getElementById('so-count-'+id),qty=el&&el.value.trim()!==''?Number(el.value):NaN;
+ if(!Number.isFinite(qty)||qty<0){stockOpnameNotice('Masukkan stok fisik nol atau lebih.','error');return}
+ const r=await warehouseSupabase.rpc('warehouse_stock_opname_record_count',{p_item_id:id,p_physical_qty:qty,p_notes:null});
+ if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameOpen(stockOpnameActiveSession.id);stockOpnameNotice('Hitungan tersimpan; saldo pembanding dan revision dicatat database.','ok');
+}
+async function stockOpnameSubmit(){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;if(!confirm('Ajukan hasil pemeriksaan kepada Admin?'))return;const r=await warehouseSupabase.rpc('warehouse_stock_opname_submit',{p_session_id:stockOpnameActiveSession.id});if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id)}
+async function stockOpnameDecide(decision){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;const note=prompt(decision==='APPROVED'?'Catatan persetujuan (opsional):':'Alasan penolakan:','');if(note===null)return;if(decision==='REJECTED'&&!note.trim()){stockOpnameNotice('Alasan penolakan wajib diisi.','error');return}const r=await warehouseSupabase.rpc('warehouse_stock_opname_decide',{p_session_id:stockOpnameActiveSession.id,p_decision:decision,p_note:note});if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id)}
+async function stockOpnamePost(){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;if(!confirm('Posting penyesuaian stok ke inventory?'))return;const r=await warehouseSupabase.rpc('warehouse_stock_opname_post',{p_session_id:stockOpnameActiveSession.id});if(r.error){stockOpnameNotice('Posting ditolak: '+r.error.message+'. Jika stok berubah setelah hitung, gunakan Hitung Ulang.','error');return}await warehouseCloudRefresh();await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id);stockOpnameNotice('Penyesuaian berhasil diposting.','ok')}
+async function stockOpnameReopen(){if(!stockOpnameCloudReady()||!stockOpnameActiveSession)return;const note=prompt('Alasan hitung ulang:','Inventory berubah setelah pemeriksaan');if(note===null)return;const r=await warehouseSupabase.rpc('warehouse_stock_opname_reopen_for_recount',{p_session_id:stockOpnameActiveSession.id,p_note:note});if(r.error){stockOpnameNotice(r.error.message,'error');return}await stockOpnameRefresh();await stockOpnameOpen(stockOpnameActiveSession.id)}
+
 async function warehouseCloudInit(){
  try{
   if(!window.supabase||typeof window.supabase.createClient!=='function')throw new Error('Library Supabase belum termuat. Periksa koneksi internet lalu refresh halaman.');
