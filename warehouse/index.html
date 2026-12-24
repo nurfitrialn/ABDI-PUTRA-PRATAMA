@@ -2550,8 +2550,8 @@ function saveBulkEdits(){
  nextRecords.forEach(function(r){
   const variant=itemVariantKey(r.name,r.size,r.unit),code=String(r.code||'').trim().toUpperCase();
   if(!code)return;
-  if(codeVariants.has(code)&&codeVariants.get(code)!==variant){alert('Perubahan ditolak: kode '+code+' akan digunakan oleh lebih dari satu varian.');throw new Error('Code collision')}
-  if(variantCodes.has(variant)&&variantCodes.get(variant)!==code){alert('Perubahan ditolak: satu varian akan memiliki lebih dari satu kode barang.');throw new Error('Variant has multiple codes')}
+  if(codeVariants.has(code)&&codeVariants.get(code)!==variant){alert('Perubahan ditolak: kode '+code+' akan digunakan oleh lebih dari satu varian.');return}
+  if(variantCodes.has(variant)&&variantCodes.get(variant)!==code){alert('Perubahan ditolak: satu varian akan memiliki lebih dari satu kode barang.');return}
   codeVariants.set(code,variant);variantCodes.set(variant,code);
  });
  const impacted=new Map();
