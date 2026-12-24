@@ -37,7 +37,8 @@ create or replace function public.warehouse_stock_opname_qty_from_payload(
   p_item_name text,
   p_specification text,
   p_unit text,
-  p_plant text
+  p_plant text,
+  p_item_code text default null
 )
 returns numeric
 language sql
@@ -54,8 +55,16 @@ as $function$
   from jsonb_array_elements(
     case when jsonb_typeof(p_payload->'records')='array' then p_payload->'records' else '[]'::jsonb end
   ) as r
-  where lower(regexp_replace(trim(coalesce(r->>'name','')), '\\s+', ' ', 'g'))
-        = lower(regexp_replace(trim(coalesce(p_item_name,'')), '\\s+', ' ', 'g'))
+  where (
+      (nullif(trim(coalesce(p_item_code,'')),'') is not null
+       and upper(trim(coalesce(r->>'code',''))) = upper(trim(p_item_code)))
+      or
+      (nullif(trim(coalesce(p_item_code,'')),'') is null
+       and lower(regexp_replace(trim(coalesce(r->>'name','')), '\\s+', ' ', 'g'))
+         = lower(regexp_replace(trim(coalesce(p_item_name,'')), '\\s+', ' ', 'g'))
+       and lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
+         = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g')))
+    )
     and lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
         = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g'))
     and lower(regexp_replace(trim(coalesce(r->>'unit','')), '\\s+', ' ', 'g'))
@@ -63,7 +72,7 @@ as $function$
     and coalesce(r->>'plant','') = p_plant;
 $function$;
 
-revoke all on function public.warehouse_stock_opname_qty_from_payload(jsonb,text,text,text,text) from public, anon;
+revoke all on function public.warehouse_stock_opname_qty_from_payload(jsonb,text,text,text,text,text) from public, anon;
 
 -- Replace PR #3 item creation so the system quantity is calculated from the authoritative cloud snapshot.
 -- p_system_qty and p_snapshot_at are retained for API compatibility but deliberately ignored.
@@ -119,7 +128,7 @@ begin
   if not found then raise exception 'WAREHOUSE_CLOUD_STATE_NOT_INITIALIZED'; end if;
 
   v_qty := public.warehouse_stock_opname_qty_from_payload(
-    v_payload,p_item_name,coalesce(p_specification,''),p_unit,v_session.plant
+    v_payload,p_item_name,coalesce(p_specification,''),p_unit,v_session.plant,p_item_code
   );
 
   insert into public.warehouse_stock_opname_items
@@ -189,7 +198,7 @@ begin
   if not found then raise exception 'WAREHOUSE_CLOUD_STATE_NOT_INITIALIZED'; end if;
 
   v_qty := public.warehouse_stock_opname_qty_from_payload(
-    v_payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant
+    v_payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant,v_item.item_code
   );
 
   update public.warehouse_stock_opname_items
@@ -325,7 +334,7 @@ begin
      for update
   loop
     v_current_qty := public.warehouse_stock_opname_qty_from_payload(
-      v_state.payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant
+      v_state.payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant,v_item.item_code
     );
     if v_current_qty <> v_item.system_qty_at_count then
       raise exception 'INVENTORY_BALANCE_CHANGED_RECOUNT_REQUIRED';
