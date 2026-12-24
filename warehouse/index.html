@@ -2547,13 +2547,19 @@ function saveBulkEdits(){
   else{const x=itemMap.get(key);if(x.unit!==cleanKey(r.unit)||x.category!==canonicalCategory(r.category)){alert('Varian "'+r.name+(r.size?' · '+r.size:'')+'" memiliki satuan atau kategori berbeda pada transaksi lain. Samakan sebelum menyimpan.');return}}
  }
  const variantCodes=new Map(),codeVariants=new Map();
- nextRecords.forEach(function(r){
-  const variant=itemVariantKey(r.name,r.size,r.unit),code=String(r.code||'').trim().toUpperCase();
-  if(!code)return;
-  if(codeVariants.has(code)&&codeVariants.get(code)!==variant){alert('Perubahan ditolak: kode '+code+' akan digunakan oleh lebih dari satu varian.');return}
-  if(variantCodes.has(variant)&&variantCodes.get(variant)!==code){alert('Perubahan ditolak: satu varian akan memiliki lebih dari satu kode barang.');return}
+ for(let i=0;i<nextRecords.length;i++){
+  const r=nextRecords[i],variant=itemVariantKey(r.name,r.size,r.unit),code=String(r.code||'').trim().toUpperCase();
+  if(!code)continue;
+  if(codeVariants.has(code)&&codeVariants.get(code)!==variant){
+   alert('Perubahan ditolak: kode '+code+' akan digunakan oleh lebih dari satu varian.');
+   return;
+  }
+  if(variantCodes.has(variant)&&variantCodes.get(variant)!==code){
+   alert('Perubahan ditolak: satu varian akan memiliki lebih dari satu kode barang.');
+   return;
+  }
   codeVariants.set(code,variant);variantCodes.set(variant,code);
- });
+ }
  const impacted=new Map();
  records.concat(nextRecords).forEach(function(r){impacted.set(itemVariantKey(r.name,r.size,r.unit)+'|'+r.plant,{name:r.name,size:r.size||'',unit:r.unit,plant:r.plant})});
  for(const x of impacted.values()){
