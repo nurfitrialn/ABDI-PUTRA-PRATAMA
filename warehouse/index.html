@@ -2485,25 +2485,65 @@ function saveBulkEdits(){
   const read=function(field){const el=row.querySelector('[data-edit-field="'+field+'"]');return el?el.value.trim():''};
   const name=read('name').replace(/\s+/g,' '),size=read('size').replace(/\s+/g,' '),category=canonicalCategory(read('category')),plant=read('plant'),qty=Number(read('qty')),unit=read('unit').toUpperCase(),date=read('date'),operator=read('operator'),notes=read('notes');
   if(!name||!unit||!date||!['Plant 1','Plant 2'].includes(plant)||!Number.isFinite(qty)||qty<0){alert('Periksa baris '+(i+1)+'. Nama, gudang, satuan, tanggal, dan quantity 0 atau lebih wajib valid.');return}
-  changes.push({id:id,values:{name:name,size:size,category:category,plant:plant,qty:Math.sign(Number(original.qty)||1)*qty,unit:unit,date:date,operator:operator,notes:notes}});
+  changes.push({id:id,original:original,values:{name:name,size:size,category:category,plant:plant,qty:Math.sign(Number(original.qty)||1)*qty,unit:unit,date:date,operator:operator,notes:notes}});
  }
  const changeMap=new Map(changes.map(function(x){return [Number(x.id),x.values]}));
- const nextRecords=records.map(function(r){const v=changeMap.get(Number(r.id));return v?Object.assign({},r,v,{code:codeFor(v.name,v.unit,v.category,v.size)}):Object.assign({},r)});
+ const selectedIds=new Set(changes.map(function(x){return Number(x.id)}));
+ const changedCodes=new Set();
+ changes.forEach(function(change){
+  const original=change.original,oldVariant=itemVariantKey(original.name,original.size,original.unit),newVariant=itemVariantKey(change.values.name,change.values.size,change.values.unit);
+  if(oldVariant===newVariant)return;
+  const code=String(original.code||'').trim().toUpperCase();
+  if(!code){alert('Perubahan master ditolak karena data terpilih belum memiliki kode barang permanen. Periksa dan tetapkan identitas barang terlebih dahulu.');throw new Error('Missing persistent item code')}
+  const ownerRows=records.filter(function(r){return String(r.code||'').trim().toUpperCase()===code});
+  const unselected=ownerRows.filter(function(r){return !selectedIds.has(Number(r.id))});
+  if(unselected.length){
+   alert('Perubahan spesifikasi/nama untuk kode '+code+' ditolak. Pilih seluruh '+ownerRows.length+' transaksi dengan kode tersebut agar riwayat satu barang tidak terpecah.');
+   throw new Error('Partial master item edit')
+  }
+  changedCodes.add(code);
+  const collision=records.find(function(r){
+   return String(r.code||'').trim().toUpperCase()!==code
+    && itemVariantKey(r.name,r.size,r.unit)===newVariant
+    && !selectedIds.has(Number(r.id));
+  });
+  if(collision){
+   alert('Perubahan ditolak. Varian tujuan sudah digunakan kode '+String(collision.code||'—')+'. Gunakan identitas barang yang sudah ada atau lakukan penggabungan melalui prosedur terkontrol.');
+   throw new Error('Target variant already exists')
+  }
+ });
+ const nextRecords=records.map(function(r){
+  const v=changeMap.get(Number(r.id));
+  return v?Object.assign({},r,v):Object.assign({},r);
+ });
  const itemMap=new Map();
  for(let i=0;i<nextRecords.length;i++){
   const r=nextRecords[i],key=itemNameSizeKey(r.name,r.size);
   if(!itemMap.has(key))itemMap.set(key,{unit:cleanKey(r.unit),category:canonicalCategory(r.category),name:r.name,size:r.size||''});
   else{const x=itemMap.get(key);if(x.unit!==cleanKey(r.unit)||x.category!==canonicalCategory(r.category)){alert('Varian "'+r.name+(r.size?' · '+r.size:'')+'" memiliki satuan atau kategori berbeda pada transaksi lain. Samakan sebelum menyimpan.');return}}
  }
+ const variantCodes=new Map(),codeVariants=new Map();
+ nextRecords.forEach(function(r){
+  const variant=itemVariantKey(r.name,r.size,r.unit),code=String(r.code||'').trim().toUpperCase();
+  if(!code)return;
+  if(codeVariants.has(code)&&codeVariants.get(code)!==variant){alert('Perubahan ditolak: kode '+code+' akan digunakan oleh lebih dari satu varian.');throw new Error('Code collision')}
+  if(variantCodes.has(variant)&&variantCodes.get(variant)!==code){alert('Perubahan ditolak: satu varian akan memiliki lebih dari satu kode barang.');throw new Error('Variant has multiple codes')}
+  codeVariants.set(code,variant);variantCodes.set(variant,code);
+ });
  const impacted=new Map();
  records.concat(nextRecords).forEach(function(r){impacted.set(itemVariantKey(r.name,r.size,r.unit)+'|'+r.plant,{name:r.name,size:r.size||'',unit:r.unit,plant:r.plant})});
  for(const x of impacted.values()){
   const stock=stockAt(x.name,x.unit,x.plant,nextRecords,x.size);
   if(stock<0){alert('Perubahan ditolak karena stok '+x.name+(x.size?' · '+x.size:'')+' di '+x.plant+' menjadi minus.');return}
  }
- const previous=records;
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(nextRecords));records=nextRecords;ensureCodes();selectedInventoryIds=[];closeBulkEditor();render();alert(changes.length+' data berhasil diperbarui.')}
- catch(e){records=previous;alert('Perubahan gagal disimpan. Penyimpanan browser penuh atau tidak tersedia.')}
+ const previous=records,previousJson=localStorage.getItem(STORAGE_KEY);
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(nextRecords));records=nextRecords;ensureCodes();selectedInventoryIds=[];closeBulkEditor();render();alert(changes.length+' data berhasil diperbarui. Kode barang tetap dipertahankan.');
+ }catch(e){
+  records=previous;
+  try{if(previousJson===null)localStorage.removeItem(STORAGE_KEY);else localStorage.setItem(STORAGE_KEY,previousJson)}catch(ignore){}
+  alert('Perubahan gagal disimpan: '+(e.message||'penyimpanan browser penuh atau tidak tersedia.'));
+ }
 }
 function moveSelectedToTrash(){
  const chosen=records.filter(function(r){return selectedInventoryIds.some(function(id){return Number(id)===Number(r.id)})});
