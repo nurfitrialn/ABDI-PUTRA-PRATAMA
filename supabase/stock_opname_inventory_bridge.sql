@@ -65,8 +65,11 @@ as $function$
        and lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
          = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g')))
     )
-    and lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
-        = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g'))
+    and (
+      nullif(trim(coalesce(p_item_code,'')),'') is not null
+      or lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
+         = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g'))
+    )
     and lower(regexp_replace(trim(coalesce(r->>'unit','')), '\\s+', ' ', 'g'))
         = lower(regexp_replace(trim(coalesce(p_unit,'')), '\\s+', ' ', 'g'))
     and coalesce(r->>'plant','') = p_plant;
