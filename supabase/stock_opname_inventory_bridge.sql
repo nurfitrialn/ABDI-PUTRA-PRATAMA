@@ -60,19 +60,18 @@ as $function$
     case when jsonb_typeof(p_payload->'records')='array' then p_payload->'records' else '[]'::jsonb end
   ) as r
   where (
-      (nullif(trim(coalesce(p_item_code,'')),'') is not null
-       and upper(trim(coalesce(r->>'code',''))) = upper(trim(p_item_code)))
+      (
+        nullif(trim(coalesce(p_item_code,'')),'') is not null
+        and upper(trim(coalesce(r->>'code',''))) = upper(trim(p_item_code))
+      )
       or
-      (nullif(trim(coalesce(p_item_code,'')),'') is null
-       and lower(regexp_replace(trim(coalesce(r->>'name','')), '\\s+', ' ', 'g'))
-         = lower(regexp_replace(trim(coalesce(p_item_name,'')), '\\s+', ' ', 'g'))
-       and lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
-         = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g')))
-    )
-    and (
-      nullif(trim(coalesce(p_item_code,'')),'') is not null
-      or lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
-         = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g'))
+      (
+        nullif(trim(coalesce(p_item_code,'')),'') is null
+        and lower(regexp_replace(trim(coalesce(r->>'name','')), '\\s+', ' ', 'g'))
+          = lower(regexp_replace(trim(coalesce(p_item_name,'')), '\\s+', ' ', 'g'))
+        and lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
+          = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g'))
+      )
     )
     and lower(regexp_replace(trim(coalesce(r->>'unit','')), '\\s+', ' ', 'g'))
         = lower(regexp_replace(trim(coalesce(p_unit,'')), '\\s+', ' ', 'g'))
