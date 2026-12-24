@@ -4159,7 +4159,6 @@ async function stockOpnameOpenAndGo(id){
  await stockOpnameOpen(id);
  if(stockOpnameActiveSession&&stockOpnameActiveSession.id===id)stockOpnameSetTab('input');
 }
-function stockOpnameItemCodeLabel(item){return String(item&&item.item_code||'').trim().toUpperCase()||'KODE BELUM TERSEDIA'}
 function stockOpnameRenderItems(){
  const body=document.getElementById('so-item-rows');if(!body)return;
  if(!stockOpnameActiveSession){body.innerHTML='<tr><td colspan="8" class="empty">Pilih sesi Stock Opname.</td></tr>';return}
