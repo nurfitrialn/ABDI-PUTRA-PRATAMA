@@ -2207,26 +2207,47 @@ function masterItems(){
    map.set(key,{
     name:String(r.name).trim(),size:size,unit:r.unit,
     category:canonicalCategory(r.category),
-    code:String(r.code||'').trim(),
+    code:String(r.code||'').trim().toUpperCase(),
     first:Number(r.id)||index
    });
+  }else{
+   const current=map.get(key),nextCode=String(r.code||'').trim().toUpperCase();
+   if(nextCode){
+    if(current.code&&current.code!==nextCode)throw new Error('Varian '+r.name+(size?' · '+size:'')+' memiliki lebih dari satu kode barang.');
+    current.code=nextCode;
+   }
   }
  });
  const items=Array.from(map.values()).sort(function(a,b){
   return a.first-b.first||a.name.localeCompare(b.name,'id')||a.size.localeCompare(b.size,'id');
  });
- const used=new Set(items.map(function(x){return x.code}).filter(Boolean));
+ const used=new Set(items.map(function(x){return String(x.code||'').trim().toUpperCase()}).filter(Boolean));
  const sequence={};
  items.forEach(function(x){
+  if(x.code)return;
   const prefix=categoryPrefix(x.category);
-  const existing=String(x.code||'').trim().toUpperCase();
-  if(existing){
-   x.code=existing;
-   return;
-  }
   let maxNumber=0;
   used.forEach(function(value){
-   const match=String(value).match(new RegExp('^'+prefix+'-(\\d+)
+   const match=String(value).match(new RegExp('^'+prefix+'-(\\d+)$'));
+   if(match)maxNumber=Math.max(maxNumber,Number(match[1])||0);
+  });
+  sequence[prefix]=Math.max(sequence[prefix]||0,maxNumber)+1;
+  let candidate=prefix+'-'+String(sequence[prefix]).padStart(3,'0');
+  while(used.has(candidate)){
+   sequence[prefix]++;
+   candidate=prefix+'-'+String(sequence[prefix]).padStart(3,'0');
+  }
+  x.code=candidate;
+  used.add(candidate);
+ });
+ const codeOwners=new Map();
+ items.forEach(function(item){
+  const code=String(item.code||'').trim().toUpperCase();
+  const key=itemVariantKey(item.name,item.size,item.unit);
+  if(codeOwners.has(code)&&codeOwners.get(code)!==key){
+   throw new Error('Konflik kode barang '+code+' digunakan oleh lebih dari satu varian. Data tidak diubah.');
+  }
+  codeOwners.set(code,key);
  });
  return items;
 }
