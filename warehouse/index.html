@@ -2515,19 +2515,17 @@ function saveBulkEdits(){
  }
  const changeMap=new Map(changes.map(function(x){return [Number(x.id),x.values]}));
  const selectedIds=new Set(changes.map(function(x){return Number(x.id)}));
- const changedCodes=new Set();
- changes.forEach(function(change){
-  const original=change.original,oldVariant=itemVariantKey(original.name,original.size,original.unit),newVariant=itemVariantKey(change.values.name,change.values.size,change.values.unit);
-  if(oldVariant===newVariant)return;
+ for(let i=0;i<changes.length;i++){
+  const change=changes[i],original=change.original,oldVariant=itemVariantKey(original.name,original.size,original.unit),newVariant=itemVariantKey(change.values.name,change.values.size,change.values.unit);
+  if(oldVariant===newVariant)continue;
   const code=String(original.code||'').trim().toUpperCase();
-  if(!code){alert('Perubahan master ditolak karena data terpilih belum memiliki kode barang permanen. Periksa dan tetapkan identitas barang terlebih dahulu.');throw new Error('Missing persistent item code')}
+  if(!code){alert('Perubahan master ditolak karena data terpilih belum memiliki kode barang permanen. Periksa dan tetapkan identitas barang terlebih dahulu.');return}
   const ownerRows=records.filter(function(r){return String(r.code||'').trim().toUpperCase()===code});
   const unselected=ownerRows.filter(function(r){return !selectedIds.has(Number(r.id))});
   if(unselected.length){
    alert('Perubahan spesifikasi/nama untuk kode '+code+' ditolak. Pilih seluruh '+ownerRows.length+' transaksi dengan kode tersebut agar riwayat satu barang tidak terpecah.');
-   throw new Error('Partial master item edit')
+   return;
   }
-  changedCodes.add(code);
   const collision=records.find(function(r){
    return String(r.code||'').trim().toUpperCase()!==code
     && itemVariantKey(r.name,r.size,r.unit)===newVariant
@@ -2535,9 +2533,9 @@ function saveBulkEdits(){
   });
   if(collision){
    alert('Perubahan ditolak. Varian tujuan sudah digunakan kode '+String(collision.code||'—')+'. Gunakan identitas barang yang sudah ada atau lakukan penggabungan melalui prosedur terkontrol.');
-   throw new Error('Target variant already exists')
+   return;
   }
- });
+ }
  const nextRecords=records.map(function(r){
   const v=changeMap.get(Number(r.id));
   return v?Object.assign({},r,v):Object.assign({},r);
