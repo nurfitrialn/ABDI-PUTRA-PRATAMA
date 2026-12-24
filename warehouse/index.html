@@ -3518,6 +3518,10 @@ document.querySelectorAll('input[name="plant"]').forEach(function(r){r.addEventL
 document.getElementById('form').addEventListener('submit',function(e){
  e.preventDefault();
  const name=itemInput.value.trim().replace(/\s+/g,' '),size=itemSizeInput.value.trim().replace(/\s+/g,' '),category=document.getElementById('category').value,unit=document.getElementById('unit').value.toUpperCase(),qty=Number(document.getElementById('qty').value),plant=document.querySelector('input[name="plant"]:checked').value,old=records.find(function(r){return itemNameSizeKey(r.name,r.size)===itemNameSizeKey(name,size)}),notice=document.getElementById('notice'),outgoing=activeStockMovementMode==='outgoing',purchaseType=outgoing?'':document.getElementById('purchase-type').value,poNumber=outgoing?'':document.getElementById('po-number').value.trim();
+ const existingVariant=masterItems().find(function(x){return itemVariantKey(x.name,x.size,x.unit)===itemVariantKey(name,size,unit)});
+ const existingCode=existingVariant?String(existingVariant.code||'').trim().toUpperCase():'';
+ const codeOwner=existingCode?records.find(function(r){return String(r.code||'').trim().toUpperCase()===existingCode&&itemVariantKey(r.name,r.size,r.unit)!==itemVariantKey(name,size,unit)}):null;
+ if(existingCode&&codeOwner){notice.className='notice error';notice.textContent='Kode barang '+existingCode+' sudah terhubung ke varian lain. Transaksi ditahan agar identitas barang tidak tertukar.';return}
  const minRaw=document.getElementById('stock-min').value,maxRaw=document.getElementById('stock-max').value,min=Number(minRaw),max=Number(maxRaw);
  if(!name||!category||!unit||!Number.isFinite(qty)||qty<=0){notice.className='notice error';notice.textContent='Periksa kembali kolom wajib. Jumlah barang harus lebih dari 0.';return}
  if(!outgoing&&!purchaseType){notice.className='notice error';notice.textContent='Pilih jenis pembelian Cash Online atau PO untuk transaksi Barang Masuk.';return}
@@ -3536,7 +3540,7 @@ document.getElementById('form').addEventListener('submit',function(e){
  const signedQty=outgoing?-qty:qty;
  const operatorInput=document.getElementById('operator-name');
  const operator=(operatorInput.value.trim()||(warehouseCloudProfile&&warehouseCloudProfile.full_name)||'');
- records.push({id:Date.now(),code:codeFor(name,unit,category,size),name:name,size:size,category:canonicalCategory(category),unit:unit,qty:signedQty,plant:plant,date:document.getElementById('date').value,operator:operator,notes:document.getElementById('notes').value.trim(),purchaseType:purchaseType,poNumber:poNumber});
+ records.push({id:Date.now(),code:existingVariant?existingVariant.code:codeFor(name,unit,category,size),name:name,size:size,category:canonicalCategory(category),unit:unit,qty:signedQty,plant:plant,date:document.getElementById('date').value,operator:operator,notes:document.getElementById('notes').value.trim(),purchaseType:purchaseType,poNumber:poNumber});
  persist();
  notice.className='notice ok';
  notice.textContent=(outgoing?'Pengeluaran ':'Penerimaan ')+name+(size?' · '+size:'')+' sebanyak '+fmt(qty)+' '+unit+' berhasil dicatat untuk '+plant+'.'+(!outgoing?' Metode pembelian: '+purchaseType+(purchaseType==='PO'&&poNumber?' · No. PO '+poNumber:'')+'.':'')+' Stok dan laporan telah diperbarui.';
