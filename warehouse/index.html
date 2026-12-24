@@ -2260,22 +2260,24 @@ function ensureCodes(){
  masterItems().forEach(function(item){
   const variant=itemVariantKey(item.name,item.size,item.unit);
   const code=String(item.code||'').trim().toUpperCase();
-  if(code){
-   if(byCode.has(code)&&byCode.get(code)!==variant){
-    throw new Error('Konflik kode barang '+code+' digunakan oleh lebih dari satu varian. Data tidak diubah.');
-   }
-   byCode.set(code,variant);
-   byVariant.set(variant,code);
+  if(!code)return;
+  if(byCode.has(code)&&byCode.get(code)!==variant){
+   throw new Error('Konflik kode barang '+code+' digunakan oleh lebih dari satu varian. Data tidak diubah.');
   }
+  byCode.set(code,variant);
+  byVariant.set(variant,code);
  });
  records.forEach(function(r){
   const variant=itemVariantKey(r.name,r.size,r.unit);
   const stored=String(r.code||'').trim().toUpperCase();
-  const code=byVariant.get(variant);
-  if(stored&&byCode.has(stored)&&byCode.get(stored)!==variant){
+  const owner=stored?byCode.get(stored):null;
+  if(stored&&owner&&owner!==variant){
    throw new Error('Konflik kode barang '+stored+' pada transaksi '+(r.id||'tanpa ID')+'. Data tidak diubah.');
   }
-  if(!stored&&code)r.code=code;
+  if(!stored){
+   const code=byVariant.get(variant);
+   if(code)r.code=code;
+  }
  });
 }
 function codeFor(name,unit,category,size){
