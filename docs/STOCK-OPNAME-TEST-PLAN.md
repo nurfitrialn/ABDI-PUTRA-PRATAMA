@@ -89,6 +89,20 @@ Gunakan akun dan data uji, bukan akun/stock operasional asli.
 - [ ] Refresh browser tidak menghilangkan sesi atau hitungan.
 - [ ] Akun sign-out tidak dapat membuka halaman Stock Opname.
 
+
+### F. Master item identity and specification synchronization
+- [ ] Existing item codes are preserved when the app loads cloud data and runs `ensureCodes()`.
+- [ ] Editing the name/specification of a master item preserves its existing code.
+- [ ] A master edit is blocked when only a subset of transaction rows belonging to the same code is selected.
+- [ ] One code cannot be assigned to two different name/specification/unit variants.
+- [ ] Excel import rejects a supplied code that belongs to a different variant.
+- [ ] A new Stock Opname session sends the permanent item code as `item_ref`.
+- [ ] New-session balance lookup uses item code + unit + Plant and remains correct when the stored transaction label has an older specification.
+- [ ] Legacy Stock Opname sessions whose `item_ref` is still name/specification/unit continue to use the old specification-sensitive lookup.
+- [ ] Existing session snapshots and physical counts remain unchanged after master edits.
+- [ ] BB-179 staging test: Inventory master Plate Strip 30x3, code BB-179, Plant 2; create a new Stock Opname session and verify item code BB-179, specification 30x3, and the corresponding Plant 2 balance.
+- [ ] Verify that the above test does not rewrite any historic Stock Opname session.
+
 ## SQL smoke check
 Run `supabase/stock_opname_smoke_test.sql` di Supabase staging setelah empat migrasi di atas. Script memeriksa tabel, RLS, RPC, dan helper saldo. Script ini bukan pengganti tes otorisasi menggunakan akun nyata.
 

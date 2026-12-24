@@ -2203,54 +2203,52 @@ function masterItems(){
  records.forEach(function(r,index){
   if(!r||!String(r.name||'').trim())return;
   const size=String(r.size||'').trim(),key=itemVariantKey(r.name,size,r.unit);
-  if(!map.has(key))map.set(key,{name:r.name,size:size,unit:r.unit,category:canonicalCategory(r.category),first:Number(r.id)||index});
+  if(!map.has(key))map.set(key,{name:String(r.name).trim(),size:size,unit:r.unit,category:canonicalCategory(r.category),code:String(r.code||'').trim().toUpperCase(),first:Number(r.id)||index});
+  else{
+   const current=map.get(key),nextCode=String(r.code||'').trim().toUpperCase();
+   if(nextCode){if(current.code&&current.code!==nextCode)throw new Error('Varian '+r.name+(size?' · '+size:'')+' memiliki lebih dari satu kode barang.');current.code=nextCode}
+  }
  });
  const items=Array.from(map.values()).sort(function(a,b){return a.first-b.first||a.name.localeCompare(b.name,'id')||a.size.localeCompare(b.size,'id')});
- const seq={};
+ const used=new Set(items.map(function(x){return String(x.code||'').trim().toUpperCase()}).filter(Boolean));
+ const sequence={};
  items.forEach(function(x){
-  const prefix=categoryPrefix(x.category);seq[prefix]=(seq[prefix]||0)+1;
-  x.code=prefix+'-'+String(seq[prefix]).padStart(3,'0');
+  if(x.code)return;
+  const prefix=categoryPrefix(x.category);let maxNumber=0;
+  used.forEach(function(value){const match=String(value).match(new RegExp('^'+prefix+'-(\\d+)$'));if(match)maxNumber=Math.max(maxNumber,Number(match[1])||0)});
+  sequence[prefix]=Math.max(sequence[prefix]||0,maxNumber)+1;
+  let candidate=prefix+'-'+String(sequence[prefix]).padStart(3,'0');
+  while(used.has(candidate)){sequence[prefix]++;candidate=prefix+'-'+String(sequence[prefix]).padStart(3,'0')}
+  x.code=candidate;used.add(candidate);
  });
+ const owners=new Map();
+ items.forEach(function(item){const code=String(item.code||'').trim().toUpperCase(),variant=itemVariantKey(item.name,item.size,item.unit);if(owners.has(code)&&owners.get(code)!==variant)throw new Error('Konflik kode barang '+code+' digunakan oleh lebih dari satu varian.');owners.set(code,variant)});
  return items;
 }
 function ensureCodes(){
  records.forEach(function(r){r.category=canonicalCategory(r.category);r.size=String(r.size||'').trim()});
- const codeByVariant=new Map();
- masterItems().forEach(function(item){
-  codeByVariant.set(itemVariantKey(item.name,item.size,item.unit),item.code);
- });
- records.forEach(function(r){
-  const code=codeByVariant.get(itemVariantKey(r.name,r.size,r.unit));
-  if(code)r.code=code;
- });
+ const byVariant=new Map(),byCode=new Map();
+ masterItems().forEach(function(item){const variant=itemVariantKey(item.name,item.size,item.unit),code=String(item.code||'').trim().toUpperCase();if(!code)return;if(byCode.has(code)&&byCode.get(code)!==variant)throw new Error('Konflik kode barang '+code+' digunakan oleh lebih dari satu varian.');byCode.set(code,variant);byVariant.set(variant,code)});
+ records.forEach(function(r){const variant=itemVariantKey(r.name,r.size,r.unit),stored=String(r.code||'').trim().toUpperCase(),owner=stored?byCode.get(stored):null;if(stored&&owner&&owner!==variant)throw new Error('Konflik kode barang '+stored+' pada transaksi '+(r.id||'tanpa ID')+'.');if(!stored){const code=byVariant.get(variant);if(code)r.code=code}});
 }
 function codeFor(name,unit,category,size){
- const items=masterItems();
- const found=items.find(function(x){return itemVariantKey(x.name,x.size,x.unit)===itemVariantKey(name,size,unit)});
+ const items=masterItems(),found=items.find(function(x){return itemVariantKey(x.name,x.size,x.unit)===itemVariantKey(name,size,unit)});
  if(found)return found.code;
- const prefix=categoryPrefix(category),count=items.filter(function(x){return categoryPrefix(x.category)===prefix}).length+1;
- return prefix+'-'+String(count).padStart(3,'0');
+ const prefix=categoryPrefix(category),used=new Set(items.map(function(x){return String(x.code||'').trim().toUpperCase()}).filter(Boolean));
+ let maxNumber=0;used.forEach(function(value){const match=value.match(new RegExp('^'+prefix+'-(\\d+)$'));if(match)maxNumber=Math.max(maxNumber,Number(match[1])||0)});
+ let next=maxNumber+1,candidate=prefix+'-'+String(next).padStart(3,'0');
+ while(used.has(candidate.toUpperCase())){next++;candidate=prefix+'-'+String(next).padStart(3,'0')}
+ return candidate;
 }
 function assignImportCodes(rows){
- const items=masterItems(),byVariant=new Map(),sequence={};
- items.forEach(function(item){
-  const prefix=categoryPrefix(item.category);
-  sequence[prefix]=(sequence[prefix]||0)+1;
-  byVariant.set(itemVariantKey(item.name,item.size,item.unit),item.code);
- });
+ const items=masterItems(),byVariant=new Map(),used=new Set();
+ items.forEach(function(item){const code=String(item.code||'').trim().toUpperCase();byVariant.set(itemVariantKey(item.name,item.size,item.unit),code);if(code)used.add(code)});
  return rows.map(function(row){
-  const key=itemVariantKey(row.name,row.size,row.unit);
-  let code=byVariant.get(key);
-  if(!code){
-   const prefix=categoryPrefix(row.category);
-   sequence[prefix]=(sequence[prefix]||0)+1;
-   code=prefix+'-'+String(sequence[prefix]).padStart(3,'0');
-   byVariant.set(key,code);
-  }
+  const key=itemVariantKey(row.name,row.size,row.unit);let code=byVariant.get(key);
+  if(!code){const prefix=categoryPrefix(row.category);let maxNumber=0;used.forEach(function(value){const match=String(value).match(new RegExp('^'+prefix+'-(\\d+)$'));if(match)maxNumber=Math.max(maxNumber,Number(match[1])||0)});let next=maxNumber+1;code=prefix+'-'+String(next).padStart(3,'0');while(used.has(code.toUpperCase())){next++;code=prefix+'-'+String(next).padStart(3,'0')}used.add(code.toUpperCase());byVariant.set(key,code)}
   return Object.assign({},row,{code:code});
  });
 }
-
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){return Number(n||0).toLocaleString('id-ID',{maximumFractionDigits:2})}
 function put(id,value){document.getElementById(id).textContent=value}
@@ -2458,25 +2456,33 @@ function saveBulkEdits(){
   const read=function(field){const el=row.querySelector('[data-edit-field="'+field+'"]');return el?el.value.trim():''};
   const name=read('name').replace(/\s+/g,' '),size=read('size').replace(/\s+/g,' '),category=canonicalCategory(read('category')),plant=read('plant'),qty=Number(read('qty')),unit=read('unit').toUpperCase(),date=read('date'),operator=read('operator'),notes=read('notes');
   if(!name||!unit||!date||!['Plant 1','Plant 2'].includes(plant)||!Number.isFinite(qty)||qty<0){alert('Periksa baris '+(i+1)+'. Nama, gudang, satuan, tanggal, dan quantity 0 atau lebih wajib valid.');return}
-  changes.push({id:id,values:{name:name,size:size,category:category,plant:plant,qty:Math.sign(Number(original.qty)||1)*qty,unit:unit,date:date,operator:operator,notes:notes}});
+  changes.push({id:id,original:original,values:{name:name,size:size,category:category,plant:plant,qty:Math.sign(Number(original.qty)||1)*qty,unit:unit,date:date,operator:operator,notes:notes}});
  }
- const changeMap=new Map(changes.map(function(x){return [Number(x.id),x.values]}));
- const nextRecords=records.map(function(r){const v=changeMap.get(Number(r.id));return v?Object.assign({},r,v,{code:codeFor(v.name,v.unit,v.category,v.size)}):Object.assign({},r)});
- const itemMap=new Map();
+ const changeMap=new Map(changes.map(function(x){return [Number(x.id),x.values]})),selectedIds=new Set(changes.map(function(x){return Number(x.id)}));
+ for(let i=0;i<changes.length;i++){
+  const c=changes[i],r=c.original,newVariant=itemVariantKey(c.values.name,c.values.size,c.values.unit);
+  if(itemVariantKey(r.name,r.size,r.unit)===newVariant)continue;
+  const code=String(r.code||'').trim().toUpperCase();
+  if(!code){alert('Perubahan master ditolak karena data belum memiliki kode barang permanen.');return}
+  const sameCode=records.filter(function(x){return String(x.code||'').trim().toUpperCase()===code});
+  if(sameCode.some(function(x){return !selectedIds.has(Number(x.id))})){alert('Perubahan untuk kode '+code+' ditolak. Pilih seluruh '+sameCode.length+' transaksi dengan kode tersebut agar riwayat tidak terpecah.');return}
+  const collision=records.find(function(x){return String(x.code||'').trim().toUpperCase()!==code&&itemVariantKey(x.name,x.size,x.unit)===newVariant&&!selectedIds.has(Number(x.id))});
+  if(collision){alert('Varian tujuan sudah dimiliki kode '+String(collision.code||'—')+'. Penggabungan otomatis tidak diizinkan.');return}
+ }
+ const nextRecords=records.map(function(r){const v=changeMap.get(Number(r.id));return v?Object.assign({},r,v):Object.assign({},r)});
+ const variantCodes=new Map(),codeVariants=new Map();
  for(let i=0;i<nextRecords.length;i++){
-  const r=nextRecords[i],key=itemNameSizeKey(r.name,r.size);
-  if(!itemMap.has(key))itemMap.set(key,{unit:cleanKey(r.unit),category:canonicalCategory(r.category),name:r.name,size:r.size||''});
-  else{const x=itemMap.get(key);if(x.unit!==cleanKey(r.unit)||x.category!==canonicalCategory(r.category)){alert('Varian "'+r.name+(r.size?' · '+r.size:'')+'" memiliki satuan atau kategori berbeda pada transaksi lain. Samakan sebelum menyimpan.');return}}
+  const r=nextRecords[i],v=itemVariantKey(r.name,r.size,r.unit),code=String(r.code||'').trim().toUpperCase();
+  if(!code)continue;
+  if(codeVariants.has(code)&&codeVariants.get(code)!==v){alert('Kode '+code+' akan digunakan oleh lebih dari satu varian.');return}
+  if(variantCodes.has(v)&&variantCodes.get(v)!==code){alert('Satu varian akan memiliki lebih dari satu kode barang.');return}
+  codeVariants.set(code,v);variantCodes.set(v,code);
  }
- const impacted=new Map();
- records.concat(nextRecords).forEach(function(r){impacted.set(itemVariantKey(r.name,r.size,r.unit)+'|'+r.plant,{name:r.name,size:r.size||'',unit:r.unit,plant:r.plant})});
- for(const x of impacted.values()){
-  const stock=stockAt(x.name,x.unit,x.plant,nextRecords,x.size);
-  if(stock<0){alert('Perubahan ditolak karena stok '+x.name+(x.size?' · '+x.size:'')+' di '+x.plant+' menjadi minus.');return}
- }
- const previous=records;
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(nextRecords));records=nextRecords;ensureCodes();selectedInventoryIds=[];closeBulkEditor();render();alert(changes.length+' data berhasil diperbarui.')}
- catch(e){records=previous;alert('Perubahan gagal disimpan. Penyimpanan browser penuh atau tidak tersedia.')}
+ const impacted=new Map();records.concat(nextRecords).forEach(function(r){impacted.set(itemVariantKey(r.name,r.size,r.unit)+'|'+r.plant,{name:r.name,size:r.size||'',unit:r.unit,plant:r.plant})});
+ for(const x of impacted.values()){if(stockAt(x.name,x.unit,x.plant,nextRecords,x.size)<0){alert('Perubahan ditolak karena stok '+x.name+(x.size?' · '+x.size:'')+' di '+x.plant+' menjadi minus.');return}}
+ const previous=records,previousJson=localStorage.getItem(STORAGE_KEY);
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(nextRecords));records=nextRecords;ensureCodes();selectedInventoryIds=[];closeBulkEditor();render();alert(changes.length+' data berhasil diperbarui. Kode barang tetap dipertahankan.')}
+ catch(e){records=previous;try{if(previousJson===null)localStorage.removeItem(STORAGE_KEY);else localStorage.setItem(STORAGE_KEY,previousJson)}catch(ignore){}alert('Perubahan gagal disimpan: '+(e.message||'penyimpanan browser penuh atau tidak tersedia.'))}
 }
 function moveSelectedToTrash(){
  const chosen=records.filter(function(r){return selectedInventoryIds.some(function(id){return Number(id)===Number(r.id)})});
@@ -3483,6 +3489,10 @@ document.querySelectorAll('input[name="plant"]').forEach(function(r){r.addEventL
 document.getElementById('form').addEventListener('submit',function(e){
  e.preventDefault();
  const name=itemInput.value.trim().replace(/\s+/g,' '),size=itemSizeInput.value.trim().replace(/\s+/g,' '),category=document.getElementById('category').value,unit=document.getElementById('unit').value.toUpperCase(),qty=Number(document.getElementById('qty').value),plant=document.querySelector('input[name="plant"]:checked').value,old=records.find(function(r){return itemNameSizeKey(r.name,r.size)===itemNameSizeKey(name,size)}),notice=document.getElementById('notice'),outgoing=activeStockMovementMode==='outgoing',purchaseType=outgoing?'':document.getElementById('purchase-type').value,poNumber=outgoing?'':document.getElementById('po-number').value.trim();
+ const existingVariant=masterItems().find(function(x){return itemVariantKey(x.name,x.size,x.unit)===itemVariantKey(name,size,unit)});
+ const existingCode=existingVariant?String(existingVariant.code||'').trim().toUpperCase():'';
+ const codeOwner=existingCode?records.find(function(r){return String(r.code||'').trim().toUpperCase()===existingCode&&itemVariantKey(r.name,r.size,r.unit)!==itemVariantKey(name,size,unit)}):null;
+ if(existingCode&&codeOwner){notice.className='notice error';notice.textContent='Kode barang '+existingCode+' sudah terhubung ke varian lain. Transaksi ditahan.';return}
  const minRaw=document.getElementById('stock-min').value,maxRaw=document.getElementById('stock-max').value,min=Number(minRaw),max=Number(maxRaw);
  if(!name||!category||!unit||!Number.isFinite(qty)||qty<=0){notice.className='notice error';notice.textContent='Periksa kembali kolom wajib. Jumlah barang harus lebih dari 0.';return}
  if(!outgoing&&!purchaseType){notice.className='notice error';notice.textContent='Pilih jenis pembelian Cash Online atau PO untuk transaksi Barang Masuk.';return}
@@ -3501,7 +3511,7 @@ document.getElementById('form').addEventListener('submit',function(e){
  const signedQty=outgoing?-qty:qty;
  const operatorInput=document.getElementById('operator-name');
  const operator=(operatorInput.value.trim()||(warehouseCloudProfile&&warehouseCloudProfile.full_name)||'');
- records.push({id:Date.now(),code:codeFor(name,unit,category,size),name:name,size:size,category:canonicalCategory(category),unit:unit,qty:signedQty,plant:plant,date:document.getElementById('date').value,operator:operator,notes:document.getElementById('notes').value.trim(),purchaseType:purchaseType,poNumber:poNumber});
+ records.push({id:Date.now(),code:existingVariant?existingVariant.code:codeFor(name,unit,category,size),name:name,size:size,category:canonicalCategory(category),unit:unit,qty:signedQty,plant:plant,date:document.getElementById('date').value,operator:operator,notes:document.getElementById('notes').value.trim(),purchaseType:purchaseType,poNumber:poNumber});
  persist();
  notice.className='notice ok';
  notice.textContent=(outgoing?'Pengeluaran ':'Penerimaan ')+name+(size?' · '+size:'')+' sebanyak '+fmt(qty)+' '+unit+' berhasil dicatat untuk '+plant+'.'+(!outgoing?' Metode pembelian: '+purchaseType+(purchaseType==='PO'&&poNumber?' · No. PO '+poNumber:'')+'.':'')+' Stok dan laporan telah diperbarui.';
@@ -3540,7 +3550,8 @@ function previewImport(){
     if(map.name>=0&&map.warehouse>=0&&map.unit>=0&&map.qty>=0){chosen=mat;headerRow=mat[0];idx=map;break}
    }
    if(!chosen)throw new Error('Kolom wajib tidak ditemukan. Gunakan template dengan header Kategori Barang, Satuan, Nama Barang, Lokasi Gudang, dan Jumlah Barang.');
-   const errors=[],rows=[],seen=new Map();
+   const errors=[],rows=[],seen=new Map(),existingItemCodes=new Map(),knownCodes=new Set();
+   masterItems().forEach(function(item){const code=String(item.code||'').trim().toUpperCase();existingItemCodes.set(itemVariantKey(item.name,item.size,item.unit),code);if(code)knownCodes.add(code)});
    for(let i=1;i<chosen.length;i++){
     const raw=chosen[i]||[];
     if(!raw.some(function(v){return v!==''&&v!==null&&v!==undefined}))continue;
@@ -3568,6 +3579,10 @@ function previewImport(){
     if(!date)rowErrors.push('Tanggal tidak valid');
     const old=records.find(function(r){return itemNameSizeKey(r.name,r.size)===itemNameSizeKey(name,size)});
     if(old&&name&&(canonicalCategory(old.category)!==category||old.unit!==unit))rowErrors.push('Varian nama dan ukuran barang sudah ada dengan kategori/satuan berbeda');
+    const variantKey=itemVariantKey(name,size,unit),expectedCode=existingItemCodes.get(variantKey);
+    if(code&&expectedCode&&code.toUpperCase()!==expectedCode)rowErrors.push('Kode barang '+code+' tidak sesuai dengan master varian ini (seharusnya '+expectedCode+').');
+    if(code&&!expectedCode&&knownCodes.has(code.toUpperCase()))rowErrors.push('Kode barang '+code+' sudah dimiliki varian lain.');
+    if(code&&records.some(function(r){return String(r.code||'').trim().toUpperCase()===code.toUpperCase()&&itemVariantKey(r.name,r.size,r.unit)!==variantKey}))rowErrors.push('Kode barang '+code+' sudah digunakan oleh varian lain.');
     const k=itemNameSizeKey(name,size);
     if(seen.has(k)){const prev=seen.get(k);if(prev.category!==category||prev.unit!==unit)rowErrors.push('Varian nama dan ukuran yang sama pada file menggunakan kategori/satuan berbeda')}
     else if(name)seen.set(k,{category:category,unit:unit});
@@ -4158,7 +4173,7 @@ async function stockOpnameCreate(e){
  try{
   const doc='SO-'+plant.replace(/\s/g,'')+'-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+Date.now().toString().slice(-6);
   const c=await warehouseSupabase.rpc('warehouse_stock_opname_create_session',{p_document_no:doc,p_plant:plant,p_scope:scope,p_category_filter:scope==='PARTIAL'?cat:null,p_assigned_to:null,p_notes:document.getElementById('so-notes').value.trim()||null});if(c.error)throw c.error;
-  for(const item of items){const a=await warehouseSupabase.rpc('warehouse_stock_opname_add_item',{p_session_id:c.data,p_item_ref:itemVariantKey(item.name,item.size,item.unit),p_item_code:item.code,p_item_name:item.name,p_specification:item.size||'',p_category:canonicalCategory(item.category),p_unit:item.unit,p_system_qty:0,p_snapshot_at:new Date().toISOString()});if(a.error)throw a.error}
+  for(const item of items){const a=await warehouseSupabase.rpc('warehouse_stock_opname_add_item',{p_session_id:c.data,p_item_ref:String(item.code||'').trim().toUpperCase(),p_item_code:item.code,p_item_name:item.name,p_specification:item.size||'',p_category:canonicalCategory(item.category),p_unit:item.unit,p_system_qty:0,p_snapshot_at:new Date().toISOString()});if(a.error)throw a.error}
   notice.className='notice ok';notice.textContent='Sesi '+doc+' dibuat. '+items.length+' item berhasil dimasukkan; saldo snapshot dihitung di database.';
   document.getElementById('so-notes').value='';await stockOpnameRefresh();await stockOpnameOpenAndGo(c.data);
  }catch(err){notice.className='notice error';notice.textContent='Proses belum selesai: '+(err.message||String(err))+'. Refresh daftar sesi untuk memeriksa apakah sesi sudah terbentuk.';await stockOpnameRefresh()}

@@ -1,3 +1,7 @@
+-- Compatibility: new sessions identify items by preserved item_code; legacy item_ref values remain untouched.
+-- Existing historical item rows are intentionally not backfilled or rewritten by this migration.
+-- Review duplicate item_code values in legacy sessions before any separately approved backfill.
+
 -- WAREHOUSE PT ABDI PUTRA PRATAMA
 -- PR #4: connect Stock Opname adjustments to the existing records-based inventory.
 -- Additive migration. Test in Supabase staging before production.
@@ -37,7 +41,8 @@ create or replace function public.warehouse_stock_opname_qty_from_payload(
   p_item_name text,
   p_specification text,
   p_unit text,
-  p_plant text
+  p_plant text,
+  p_item_code text
 )
 returns numeric
 language sql
@@ -54,13 +59,44 @@ as $function$
   from jsonb_array_elements(
     case when jsonb_typeof(p_payload->'records')='array' then p_payload->'records' else '[]'::jsonb end
   ) as r
-  where lower(regexp_replace(trim(coalesce(r->>'name','')), '\\s+', ' ', 'g'))
-        = lower(regexp_replace(trim(coalesce(p_item_name,'')), '\\s+', ' ', 'g'))
-    and lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
-        = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g'))
+  where (
+      (
+        nullif(trim(coalesce(p_item_code,'')),'') is not null
+        and upper(trim(coalesce(r->>'code',''))) = upper(trim(p_item_code))
+      )
+      or
+      (
+        nullif(trim(coalesce(p_item_code,'')),'') is null
+        and lower(regexp_replace(trim(coalesce(r->>'name','')), '\\s+', ' ', 'g'))
+          = lower(regexp_replace(trim(coalesce(p_item_name,'')), '\\s+', ' ', 'g'))
+        and lower(regexp_replace(trim(coalesce(r->>'size','')), '\\s+', ' ', 'g'))
+          = lower(regexp_replace(trim(coalesce(p_specification,'')), '\\s+', ' ', 'g'))
+      )
+    )
     and lower(regexp_replace(trim(coalesce(r->>'unit','')), '\\s+', ' ', 'g'))
         = lower(regexp_replace(trim(coalesce(p_unit,'')), '\\s+', ' ', 'g'))
     and coalesce(r->>'plant','') = p_plant;
+$function$;
+
+revoke all on function public.warehouse_stock_opname_qty_from_payload(jsonb,text,text,text,text,text) from public, anon;
+
+-- Keep the original five-argument helper available for historical rows and callers.
+-- The six-argument overload is called only by new code-based Stock Opname sessions.
+create or replace function public.warehouse_stock_opname_qty_from_payload(
+  p_payload jsonb,
+  p_item_name text,
+  p_specification text,
+  p_unit text,
+  p_plant text
+)
+returns numeric
+language sql
+immutable
+set search_path = public
+as $function$
+  select public.warehouse_stock_opname_qty_from_payload(
+    p_payload,p_item_name,p_specification,p_unit,p_plant,null::text
+  );
 $function$;
 
 revoke all on function public.warehouse_stock_opname_qty_from_payload(jsonb,text,text,text,text) from public, anon;
@@ -112,6 +148,21 @@ begin
     raise exception 'INVALID_STOCK_OPNAME_ITEM';
   end if;
 
+  if exists (
+    select 1
+      from public.warehouse_stock_opname_items existing
+     where existing.session_id=p_session_id
+       and (
+         existing.item_ref=trim(p_item_ref)
+         or (
+           nullif(trim(coalesce(p_item_code,'')),'') is not null
+           and upper(trim(coalesce(existing.item_code,'')))=upper(trim(p_item_code))
+         )
+       )
+  ) then
+    raise exception 'DUPLICATE_STOCK_OPNAME_ITEM_IDENTITY';
+  end if;
+
   select payload,revision into v_payload,v_revision
     from public.warehouse_app_state
    where id='pt-abdi-putra-pratama'
@@ -119,7 +170,7 @@ begin
   if not found then raise exception 'WAREHOUSE_CLOUD_STATE_NOT_INITIALIZED'; end if;
 
   v_qty := public.warehouse_stock_opname_qty_from_payload(
-    v_payload,p_item_name,coalesce(p_specification,''),p_unit,v_session.plant
+    v_payload,p_item_name,coalesce(p_specification,''),p_unit,v_session.plant,case when upper(trim(coalesce(p_item_ref,'')))=upper(trim(coalesce(p_item_code,''))) then p_item_code else null end
   );
 
   insert into public.warehouse_stock_opname_items
@@ -189,7 +240,7 @@ begin
   if not found then raise exception 'WAREHOUSE_CLOUD_STATE_NOT_INITIALIZED'; end if;
 
   v_qty := public.warehouse_stock_opname_qty_from_payload(
-    v_payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant
+    v_payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant,case when upper(trim(coalesce(v_item.item_ref,'')))=upper(trim(coalesce(v_item.item_code,''))) then v_item.item_code else null end
   );
 
   update public.warehouse_stock_opname_items
@@ -325,7 +376,7 @@ begin
      for update
   loop
     v_current_qty := public.warehouse_stock_opname_qty_from_payload(
-      v_state.payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant
+      v_state.payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant,case when upper(trim(coalesce(v_item.item_ref,'')))=upper(trim(coalesce(v_item.item_code,''))) then v_item.item_code else null end
     );
     if v_current_qty <> v_item.system_qty_at_count then
       raise exception 'INVENTORY_BALANCE_CHANGED_RECOUNT_REQUIRED';

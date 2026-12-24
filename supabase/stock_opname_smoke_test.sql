@@ -59,6 +59,34 @@ begin
     raise exception 'Plant isolation mismatch: expected 0, got %',v_qty;
   end if;
 
+  -- Code-based identity must follow the item code even when the current master specification differs from the transaction label.
+  v_qty := public.warehouse_stock_opname_qty_from_payload(
+    '{
+      "records":[
+        {"id":1,"code":"BB-179","name":"Plate Strip","size":"30x3","unit":"BTG","plant":"Plant 2","qty":60},
+        {"id":2,"code":"BB-180","name":"Plate Strip","size":"30x5","unit":"BTG","plant":"Plant 2","qty":17}
+      ]
+    }'::jsonb,
+    'Plate Strip','30x5','BTG','Plant 2','BB-179'
+  );
+  if v_qty <> 60 then
+    raise exception 'Stable item-code lookup mismatch: expected 60, got %',v_qty;
+  end if;
+
+  -- Legacy five-argument lookup remains specification-sensitive for historical sessions.
+  v_qty := public.warehouse_stock_opname_qty_from_payload(
+    '{
+      "records":[
+        {"id":1,"code":"BB-179","name":"Plate Strip","size":"30x3","unit":"BTG","plant":"Plant 2","qty":60},
+        {"id":2,"code":"BB-180","name":"Plate Strip","size":"30x5","unit":"BTG","plant":"Plant 2","qty":17}
+      ]
+    }'::jsonb,
+    'Plate Strip','30x5','BTG','Plant 2'
+  );
+  if v_qty <> 17 then
+    raise exception 'Legacy specification lookup mismatch: expected 17, got %',v_qty;
+  end if;
+
   raise notice 'Stock Opname schema/RLS/RPC/helper smoke checks passed.';
 end $$;
 
