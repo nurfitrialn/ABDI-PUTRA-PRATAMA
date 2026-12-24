@@ -134,7 +134,7 @@ begin
   if not found then raise exception 'WAREHOUSE_CLOUD_STATE_NOT_INITIALIZED'; end if;
 
   v_qty := public.warehouse_stock_opname_qty_from_payload(
-    v_payload,p_item_name,coalesce(p_specification,''),p_unit,v_session.plant,p_item_code
+    v_payload,p_item_name,coalesce(p_specification,''),p_unit,v_session.plant,case when upper(trim(coalesce(p_item_ref,'')))=upper(trim(coalesce(p_item_code,''))) then p_item_code else null end
   );
 
   insert into public.warehouse_stock_opname_items
@@ -204,7 +204,7 @@ begin
   if not found then raise exception 'WAREHOUSE_CLOUD_STATE_NOT_INITIALIZED'; end if;
 
   v_qty := public.warehouse_stock_opname_qty_from_payload(
-    v_payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant,v_item.item_code
+    v_payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant,case when upper(trim(coalesce(v_item.item_ref,'')))=upper(trim(coalesce(v_item.item_code,''))) then v_item.item_code else null end
   );
 
   update public.warehouse_stock_opname_items
@@ -340,7 +340,7 @@ begin
      for update
   loop
     v_current_qty := public.warehouse_stock_opname_qty_from_payload(
-      v_state.payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant,v_item.item_code
+      v_state.payload,v_item.item_name,v_item.specification,v_item.unit,v_item.plant,case when upper(trim(coalesce(v_item.item_ref,'')))=upper(trim(coalesce(v_item.item_code,''))) then v_item.item_code else null end
     );
     if v_current_qty <> v_item.system_qty_at_count then
       raise exception 'INVENTORY_BALANCE_CHANGED_RECOUNT_REQUIRED';
