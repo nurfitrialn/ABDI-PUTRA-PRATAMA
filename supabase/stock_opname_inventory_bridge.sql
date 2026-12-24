@@ -148,6 +148,21 @@ begin
     raise exception 'INVALID_STOCK_OPNAME_ITEM';
   end if;
 
+  if exists (
+    select 1
+      from public.warehouse_stock_opname_items existing
+     where existing.session_id=p_session_id
+       and (
+         existing.item_ref=trim(p_item_ref)
+         or (
+           nullif(trim(coalesce(p_item_code,'')),'') is not null
+           and upper(trim(coalesce(existing.item_code,'')))=upper(trim(p_item_code))
+         )
+       )
+  ) then
+    raise exception 'DUPLICATE_STOCK_OPNAME_ITEM_IDENTITY';
+  end if;
+
   select payload,revision into v_payload,v_revision
     from public.warehouse_app_state
    where id='pt-abdi-putra-pratama'
