@@ -2249,9 +2249,12 @@ function ensureCodes(){
  });
  records.forEach(function(r){
   const variant=itemVariantKey(r.name,r.size,r.unit);
+  const stored=String(r.code||'').trim().toUpperCase();
   const code=byVariant.get(variant);
-  if(code&&!String(r.code||'').trim())r.code=code;
-  else if(code&&String(r.code).trim().toUpperCase()!==code)r.code=code;
+  if(stored&&byCode.has(stored)&&byCode.get(stored)!==variant){
+   throw new Error('Konflik kode barang '+stored+' pada transaksi '+(r.id||'tanpa ID')+'. Data tidak diubah.');
+  }
+  if(!stored&&code)r.code=code;
  });
 }
 function codeFor(name,unit,category,size){
