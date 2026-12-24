@@ -2203,25 +2203,60 @@ function masterItems(){
  records.forEach(function(r,index){
   if(!r||!String(r.name||'').trim())return;
   const size=String(r.size||'').trim(),key=itemVariantKey(r.name,size,r.unit);
-  if(!map.has(key))map.set(key,{name:r.name,size:size,unit:r.unit,category:canonicalCategory(r.category),first:Number(r.id)||index});
+  if(!map.has(key)){
+   map.set(key,{
+    name:String(r.name).trim(),size:size,unit:r.unit,
+    category:canonicalCategory(r.category),
+    code:String(r.code||'').trim(),
+    first:Number(r.id)||index
+   });
+  }
  });
- const items=Array.from(map.values()).sort(function(a,b){return a.first-b.first||a.name.localeCompare(b.name,'id')||a.size.localeCompare(b.size,'id')});
- const seq={};
+ const items=Array.from(map.values()).sort(function(a,b){
+  return a.first-b.first||a.name.localeCompare(b.name,'id')||a.size.localeCompare(b.size,'id');
+ });
+ const used=new Set(items.map(function(x){return x.code}).filter(Boolean));
+ const sequence={};
  items.forEach(function(x){
-  const prefix=categoryPrefix(x.category);seq[prefix]=(seq[prefix]||0)+1;
-  x.code=prefix+'-'+String(seq[prefix]).padStart(3,'0');
+  const prefix=categoryPrefix(x.category);
+  const existing=String(x.code||'').trim().toUpperCase();
+  if(existing){
+   x.code=existing;
+   return;
+  }
+  sequence[prefix]=(sequence[prefix]||0)+1;
+  let candidate=prefix+'-'+String(sequence[prefix]).padStart(3,'0');
+  while(used.has(candidate)){
+   sequence[prefix]++;
+   candidate=prefix+'-'+String(sequence[prefix]).padStart(3,'0');
+  }
+  x.code=candidate;
+  used.add(candidate);
  });
  return items;
 }
 function ensureCodes(){
- records.forEach(function(r){r.category=canonicalCategory(r.category);r.size=String(r.size||'').trim()});
- const codeByVariant=new Map();
+ records.forEach(function(r){
+  r.category=canonicalCategory(r.category);
+  r.size=String(r.size||'').trim();
+ });
+ const byVariant=new Map(),byCode=new Map();
  masterItems().forEach(function(item){
-  codeByVariant.set(itemVariantKey(item.name,item.size,item.unit),item.code);
+  const variant=itemVariantKey(item.name,item.size,item.unit);
+  const code=String(item.code||'').trim().toUpperCase();
+  if(code){
+   if(byCode.has(code)&&byCode.get(code)!==variant){
+    throw new Error('Konflik kode barang '+code+' digunakan oleh lebih dari satu varian. Data tidak diubah.');
+   }
+   byCode.set(code,variant);
+   byVariant.set(variant,code);
+  }
  });
  records.forEach(function(r){
-  const code=codeByVariant.get(itemVariantKey(r.name,r.size,r.unit));
-  if(code)r.code=code;
+  const variant=itemVariantKey(r.name,r.size,r.unit);
+  const code=byVariant.get(variant);
+  if(code&&!String(r.code||'').trim())r.code=code;
+  else if(code&&String(r.code).trim().toUpperCase()!==code)r.code=code;
  });
 }
 function codeFor(name,unit,category,size){
