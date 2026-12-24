@@ -3570,8 +3570,12 @@ function previewImport(){
     if(map.name>=0&&map.warehouse>=0&&map.unit>=0&&map.qty>=0){chosen=mat;headerRow=mat[0];idx=map;break}
    }
    if(!chosen)throw new Error('Kolom wajib tidak ditemukan. Gunakan template dengan header Kategori Barang, Satuan, Nama Barang, Lokasi Gudang, dan Jumlah Barang.');
-   const errors=[],rows=[],seen=new Map(),existingItemCodes=new Map();
-   masterItems().forEach(function(item){existingItemCodes.set(itemVariantKey(item.name,item.size,item.unit),String(item.code||'').trim().toUpperCase())});
+   const errors=[],rows=[],seen=new Map(),existingItemCodes=new Map(),knownCodes=new Set();
+   masterItems().forEach(function(item){
+    const code=String(item.code||'').trim().toUpperCase();
+    existingItemCodes.set(itemVariantKey(item.name,item.size,item.unit),code);
+    if(code)knownCodes.add(code);
+   });
    for(let i=1;i<chosen.length;i++){
     const raw=chosen[i]||[];
     if(!raw.some(function(v){return v!==''&&v!==null&&v!==undefined}))continue;
@@ -3604,6 +3608,16 @@ function previewImport(){
     if(code&&!expectedCode&&Array.from(existingItemCodes.values()).includes(code.toUpperCase()))rowErrors.push('Kode barang '+code+' sudah dimiliki varian lain.');
     if(code){const duplicateCodeOwner=records.find(function(r){return String(r.code||'').trim().toUpperCase()===code.toUpperCase()&&itemVariantKey(r.name,r.size,r.unit)!==variantKey});if(duplicateCodeOwner)rowErrors.push('Kode barang '+code+' sudah digunakan oleh varian lain.')}
 
+    const variantKey=itemVariantKey(name,size,unit),expectedCode=existingItemCodes.get(variantKey);
+    if(code&&expectedCode&&code.toUpperCase()!==expectedCode)rowErrors.push('Kode barang '+code+' tidak sesuai dengan master varian ini (seharusnya '+expectedCode+').');
+    if(code&&!expectedCode&&knownCodes.has(code.toUpperCase()))rowErrors.push('Kode barang '+code+' sudah dimiliki varian lain.');
+    if(code){
+     const duplicateCodeOwner=records.find(function(r){
+      return String(r.code||'').trim().toUpperCase()===code.toUpperCase()
+       && itemVariantKey(r.name,r.size,r.unit)!==variantKey;
+     });
+     if(duplicateCodeOwner)rowErrors.push('Kode barang '+code+' sudah digunakan oleh varian lain.');
+    }
     const k=itemNameSizeKey(name,size);
     if(seen.has(k)){const prev=seen.get(k);if(prev.category!==category||prev.unit!==unit)rowErrors.push('Varian nama dan ukuran yang sama pada file menggunakan kategori/satuan berbeda')}
     else if(name)seen.set(k,{category:category,unit:unit});
