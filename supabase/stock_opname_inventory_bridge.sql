@@ -80,6 +80,27 @@ $function$;
 
 revoke all on function public.warehouse_stock_opname_qty_from_payload(jsonb,text,text,text,text,text) from public, anon;
 
+-- Keep the original five-argument helper available for historical rows and callers.
+-- The six-argument overload is called only by new code-based Stock Opname sessions.
+create or replace function public.warehouse_stock_opname_qty_from_payload(
+  p_payload jsonb,
+  p_item_name text,
+  p_specification text,
+  p_unit text,
+  p_plant text
+)
+returns numeric
+language sql
+immutable
+set search_path = public
+as $function$
+  select public.warehouse_stock_opname_qty_from_payload(
+    p_payload,p_item_name,p_specification,p_unit,p_plant,null::text
+  );
+$function$;
+
+revoke all on function public.warehouse_stock_opname_qty_from_payload(jsonb,text,text,text,text) from public, anon;
+
 -- Replace PR #3 item creation so the system quantity is calculated from the authoritative cloud snapshot.
 -- p_system_qty and p_snapshot_at are retained for API compatibility but deliberately ignored.
 create or replace function public.warehouse_stock_opname_add_item(
