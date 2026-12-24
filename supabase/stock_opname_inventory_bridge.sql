@@ -1,3 +1,7 @@
+-- Compatibility: new sessions identify items by preserved item_code; legacy item_ref values remain untouched.
+-- Existing historical item rows are intentionally not backfilled or rewritten by this migration.
+-- Review duplicate item_code values in legacy sessions before any separately approved backfill.
+
 -- WAREHOUSE PT ABDI PUTRA PRATAMA
 -- PR #4: connect Stock Opname adjustments to the existing records-based inventory.
 -- Additive migration. Test in Supabase staging before production.
