@@ -42,7 +42,7 @@ create or replace function public.warehouse_stock_opname_qty_from_payload(
   p_specification text,
   p_unit text,
   p_plant text,
-  p_item_code text default null
+  p_item_code text
 )
 returns numeric
 language sql
